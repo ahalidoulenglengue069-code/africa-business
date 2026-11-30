@@ -4859,7 +4859,7 @@ function shareMarketProduct(productId){
  if(!p){openModal('Produit indisponible','<div class="notice warning">Recharge le Marché pour partager ce produit.</div>');return;}
  if(!canInvite()){openModal('Connexion requise','<div class="notice warning">Connecte-toi pour partager un produit avec ton code de parrainage.</div><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
  const link=location.origin+location.pathname+'#signup?invite='+encodeURIComponent(invitationCode())+'&product='+encodeURIComponent(productId);
- const message='Découvre ce produit sur BuSAF : '+(p.nom||'Produit')+' — '+money(Number(p.prix||0))+' FCFA\nCrée ton compte avec mon invitation :\n'+link;
+ const message='Découvre ce produit sur BuSAF : '+(p.nom||'Produit')+' — '+money(Number(p.prix||0))+'\nCrée ton compte avec mon invitation :\n'+link;
  if(navigator.share){navigator.share({title:'Produit BuSAF',text:message}).catch(e=>{if(e.name!=="AbortError")openModal('Partager le produit',`<textarea readonly>${esc(message)}</textarea><button class="btn" onclick="copyBuSAFText()">COPIER LE LIEN</button>`);});return;}
  openModal('Partager le produit',`<textarea id="busafShareText" readonly>${esc(message)}</textarea><button class="btn" onclick="copyBuSAFText()">COPIER LE LIEN</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
