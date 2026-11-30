@@ -4626,7 +4626,7 @@ async function loadMemberProfits(){
   const referral=confirmed.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Number(x.montant||0),0);
   const balance=Number(balanceResult);
   if(!Number.isFinite(balance))throw new Error('Solde du portefeuille invalide.');
-  sellerEl.textContent=money(seller)+' FCFA';referralEl.textContent=money(referral)+' FCFA';walletEl.textContent=money(Math.max(0,balance))+' FCFA';
+  sellerEl.textContent=money(seller);referralEl.textContent=money(referral);walletEl.textContent=money(Math.max(0,balance));
   message.textContent='Commissions et solde confirmés synchronisés depuis Supabase.';
  }catch(e){message.textContent='Chargement impossible : '+(e.message||'Erreur Supabase');}
 }
