@@ -3377,7 +3377,7 @@ async function loadFounderWithdrawals(){
    const actions=status==='en_attente'
     ? '<button class="btn" onclick="processFounderWithdrawal(\''+r.id+'\',\'approuve\')">APPROUVER LA DEMANDE</button> <button class="btn red" onclick="processFounderWithdrawal(\''+r.id+'\',\'refuse\')">REFUSER</button>'
     : '<button class="btn" onclick="processFounderWithdrawal(\''+r.id+'\',\'paye\')">ENREGISTRER LE PAIEMENT EFFECTUÉ</button>';
-   return '<div class="rule"><strong>'+money(r.montant)+' FCFA</strong> — '+esc(status.replace(/_/g,' '))+'<br>Compte : '+esc(r.compte||'—')+'<br>Opérateur : '+esc(r.operateur||'—')+' · Numéro : '+esc(r.numero_mobile_money||'—')+'<br><small>Profil : '+esc(r.profil_id||'—')+' · '+esc(r.created_at||'')+'</small>'+(r.reference_paiement?'<br>Référence paiement : '+esc(r.reference_paiement):'')+'<div style="margin-top:8px">'+actions+'</div></div>';
+   return '<div class="rule"><strong>'+money(r.montant)+'</strong> — '+esc(status.replace(/_/g,' '))+'<br>Compte : '+esc(r.compte||'—')+'<br>Opérateur : '+esc(r.operateur||'—')+' · Numéro : '+esc(r.numero_mobile_money||'—')+'<br><small>Profil : '+esc(r.profil_id||'—')+' · '+esc(r.created_at||'')+'</small>'+(r.reference_paiement?'<br>Référence paiement : '+esc(r.reference_paiement):'')+'<div style="margin-top:8px">'+actions+'</div></div>';
   }).join(''):'<div class="empty">Aucune demande de retrait en attente.</div>';
  }catch(e){if(el)el.innerHTML='<div class="notice error">'+esc(e.message||'Chargement impossible')+'</div>';}
 }
@@ -3405,7 +3405,7 @@ async function loadFounderResales(){
   const items=Array.isArray(rows)?rows:[];
   if(el)el.innerHTML=items.length?items.map(r=>{
    const product=(state.marketCatalog||[]).find(p=>String(p.id)===String(r.produit_id));
-   return `<div class="rule"><strong>${esc(product?.nom||'Produit BuSAF')}</strong><br>Vendeur : ${esc(r.vendeur_id)}<br>Client : ${esc(r.nom_client)}<br>Quantité : ${Number(r.quantite||0)}<br>Montant : ${money(r.montant)} FCFA<br>Paiement déclaré : ${esc(r.moyen_paiement)}<br>Réf. : ${esc(r.reference)}<br><button class="btn" onclick="processFounderResale('${r.id}',true)">VÉRIFIER ET CONFIRMER</button> <button class="btn red" onclick="processFounderResale('${r.id}',false)">REFUSER</button></div>`;
+   return `<div class="rule"><strong>${esc(product?.nom||'Produit BuSAF')}</strong><br>Vendeur : ${esc(r.vendeur_id)}<br>Client : ${esc(r.nom_client)}<br>Quantité : ${Number(r.quantite||0)}<br>Montant : ${money(r.montant)}<br>Paiement déclaré : ${esc(r.moyen_paiement)}<br>Réf. : ${esc(r.reference)}<br><button class="btn" onclick="processFounderResale('${r.id}',true)">VÉRIFIER ET CONFIRMER</button> <button class="btn red" onclick="processFounderResale('${r.id}',false)">REFUSER</button></div>`;
   }).join(''):'<div class="empty">Aucune revente en attente.</div>';
  }catch(e){if(el)el.innerHTML='<div class="notice error">'+esc(e.message||'Chargement impossible')+'</div>';}
 }
@@ -3423,7 +3423,7 @@ async function processFounderResale(id,confirmSale){
   if(confirmSale)payload.p_reference_paiement=paymentReference;
   const result=await api('/rest/v1/rpc/busaf_confirmer_revente',{method:'POST',body:JSON.stringify(payload),timeoutMs:15000});
   await loadFounderResales();
-  alert(confirmSale?'Paiement vérifié manuellement et revente confirmée. Référence : '+paymentReference+'. Bénéfice vendeur ('+Number(result?.taux_benefice||40)+' %) : '+money(result?.benefice_vendeur||0)+' FCFA. Commission parrain direct (7 %) : '+money(result?.commission_parrain||0)+' FCFA.':'Demande de revente refusée.');
+  alert(confirmSale?'Paiement vérifié manuellement et revente confirmée. Référence : '+paymentReference+'. Bénéfice vendeur ('+Number(result?.taux_benefice||40)+' %) : '+money(result?.benefice_vendeur||0). Commission parrain direct (7 %) : '+money(result?.commission_parrain||0).':'Demande de revente refusée.');
  }catch(e){alert('Opération impossible : '+(e.message||'Erreur inconnue'));}
 }
 function founderWallet(){
@@ -3470,7 +3470,7 @@ async function submitFounderWithdrawal(){
  if(!isFounder()||!state.profile?.id)return;
  const amount=Number(document.getElementById('fwAmount')?.value||0),phone=(document.getElementById('fwPhone')?.value||'').trim(),operator=document.getElementById('fwOperator')?.value||'',account=document.getElementById('fwAccount')?.value||'Fonds BuSAF';
  if(!Number.isInteger(amount)||amount<=0||phone.length<6||phone.length>30){alert('Entre un montant entier positif et un numéro Mobile Money valide.');return;}
- if(!confirm('Envoyer une demande de retrait de '+money(amount)+' FCFA vers '+phone+' ? Le serveur vérifiera le solde disponible.'))return;
+ if(!confirm('Envoyer une demande de retrait de '+money(amount)+' vers '+phone+' ? Le serveur vérifiera le solde disponible.'))return;
  const btn=document.querySelector('.founder-withdraw-action button');if(btn){btn.disabled=true;btn.textContent='VÉRIFICATION DU SOLDE…';}
  try{
   const saved=await api('/rest/v1/rpc/busaf_demander_retrait',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({p_montant:amount,p_numero_mobile_money:phone,p_operateur:operator,p_compte:account})});
@@ -3977,7 +3977,7 @@ function viewMarketProduct(id){
 function openSponsorEligibleProducts(ids,errorMessage){
  const allowed=new Set((Array.isArray(ids)?ids:[]).map(String));
  const products=(state.marketCatalog||[]).filter(p=>allowed.has(String(p.id)));
- const content=products.length?'<div class="notice">Pour ton premier achat, choisis un produit déjà acheté et confirmé par ton parrain direct.</div><div class="productgrid">'+products.map(p=>'<div class="product">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy">':'<div class="emoji">📦</div>')+'<h3>'+esc(p.nom||'Produit BuSAF')+'</h3><div class="price">'+money(p.prix||0)+' FCFA</div><button class="btn" onclick="closeModal();startMarketPurchase(\''+String(p.id).replace(/'/g,"\\\\'")+'\')">CHOISIR CE PRODUIT</button></div>').join('')+'</div>':'<div class="notice warning">Ton parrain direct n’a pas encore de produit éligible confirmé. Il doit d’abord acheter un produit du Marché. Dès que son paiement sera confirmé, ses produits apparaîtront ici automatiquement.</div>';
+ const content=products.length?'<div class="notice">Pour ton premier achat, choisis un produit déjà acheté et confirmé par ton parrain direct.</div><div class="productgrid">'+products.map(p=>'<div class="product">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy">':'<div class="emoji">📦</div>')+'<h3>'+esc(p.nom||'Produit BuSAF')+'</h3><div class="price">'+money(p.prix||0)+'</div><button class="btn" onclick="closeModal();startMarketPurchase(\''+String(p.id).replace(/'/g,"\\\\'")+'\')">CHOISIR CE PRODUIT</button></div>').join('')+'</div>':'<div class="notice warning">Ton parrain direct n’a pas encore de produit éligible confirmé. Il doit d’abord acheter un produit du Marché. Dès que son paiement sera confirmé, ses produits apparaîtront ici automatiquement.</div>';
  openModal('🛒 Produits de ton parrain direct',content+'<button class="btn alt" onclick="closeModal()">FERMER</button>');
 }
 async function startMarketPurchase(productId){
@@ -4252,7 +4252,7 @@ async function saveBoutiqueProduct(){
  };
  reader.readAsDataURL(f);
 }
-function openBoutiqueSale(i){const p=state.boutiqueProducts[i];if(!p)return;openModal("🏪 Boutique physique suspendue",`<div class="notice warning"><strong>Cette fonction est temporairement suspendue.</strong><br>BuSAF ne doit pas enregistrer une vente physique ni créditer un bénéfice sans paiement vérifié côté serveur.</div><div class="rule"><strong>${esc(p.name)}</strong><br>Prix affiché : ${money(p.price)} FCFA</div><p>Les ventes de la Boutique physique seront réactivées uniquement après mise en place d’un parcours de paiement sécurisé.</p><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
+function openBoutiqueSale(i){const p=state.boutiqueProducts[i];if(!p)return;openModal("🏪 Boutique physique suspendue",`<div class="notice warning"><strong>Cette fonction est temporairement suspendue.</strong><br>BuSAF ne doit pas enregistrer une vente physique ni créditer un bénéfice sans paiement vérifié côté serveur.</div><div class="rule"><strong>${esc(p.name)}</strong><br>Prix affiché : ${money(p.price)}</div><p>Les ventes de la Boutique physique seront réactivées uniquement après mise en place d’un parcours de paiement sécurisé.</p><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
 function confirmBoutiqueSale(i){openModal("Vente non enregistrée",`<div class="notice warning">La Boutique physique est suspendue. Aucune vente, commande, notification de paiement ou augmentation de portefeuille n’a été créée.</div><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
 
 async function loadDirectInvites(){
@@ -4642,7 +4642,7 @@ async function loadMemberCommissions(){
   const confirmed=(Array.isArray(rows)?rows:[]).filter(x=>x.statut==='confirmee');
   const referral=confirmed.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Number(x.montant||0),0);
   const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo')).reduce((n,x)=>n+Number(x.montant||0),0);
-  summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct<strong>'+money(referral)+' FCFA</strong></div><div class="stat">Bénéfices vendeur<strong>'+money(seller)+' FCFA</strong></div></div>';
+  summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct<strong>'+money(referral)+'</strong></div><div class="stat">Bénéfices vendeur<strong>'+money(seller)+'</strong></div></div>';
   rowsBox.innerHTML=confirmed.length?'<h3 class="section-title">Historique confirmé</h3><div class="list">'+confirmed.map(x=>'<li><strong>'+(x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':(x.type_commission==='benefice_vendeur_40'?'💰 Bénéfice vendeur (40 %)':(x.type_commission==='benefice_vendeur_promo'?'🎉 Bénéfice promotionnel ('+Number(x.taux||0)+' %)':'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)')))+'</strong><br>'+money(x.montant)+' FCFA<br><small>'+esc(x.created_at||'')+'</small></li>').join('')+'</div>':'<div class="empty">Aucune commission confirmée pour le moment. Elles apparaîtront automatiquement après confirmation du paiement.</div>';
  }catch(e){
   summary.innerHTML='<div class="notice error">Chargement des commissions impossible : '+esc(e.message||'Erreur Supabase')+'</div>';
@@ -4804,7 +4804,7 @@ async function finalizeStockSale(productId,qty){
  try{
   const result=await api('/rest/v1/rpc/busaf_demander_revente',{method:'POST',body:JSON.stringify({p_produit_id:productId,p_quantite:qty,p_nom_client:customer,p_moyen_paiement:pm}),timeoutMs:15000});
   closeModal();
-  openModal("⏳ Revente en attente",`<div class="notice success">La demande de revente est enregistrée dans Supabase.</div><div class="rule">Référence : <strong>${esc(result?.reference||result?.id||"Enregistrée")}</strong><br>Montant : <strong>${money(result?.montant||item.price*qty)} FCFA</strong><br>Statut : <strong>En attente de confirmation</strong></div><div class="notice warning">Le dépôt ne sera diminué qu'après confirmation par le fondateur. Aucun bénéfice n'est crédité avant cette validation.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">RETOUR AU DÉPÔT</button>`);
+  openModal("⏳ Revente en attente",`<div class="notice success">La demande de revente est enregistrée dans Supabase.</div><div class="rule">Référence : <strong>${esc(result?.reference||result?.id||"Enregistrée")}</strong><br>Montant : <strong>${money(result?.montant||item.price*qty)}</strong><br>Statut : <strong>En attente de confirmation</strong></div><div class="notice warning">Le dépôt ne sera diminué qu'après confirmation par le fondateur. Aucun bénéfice n'est crédité avant cette validation.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">RETOUR AU DÉPÔT</button>`);
  }catch(e){
   if(btn){btn.disabled=false;btn.textContent="VALIDER LA VENTE";}
   openModal("❌ Revente non enregistrée",`<div class="notice error">${esc(e.message||"Impossible d'enregistrer la revente.")}</div><button class="btn" onclick="closeModal()">OK</button>`);
@@ -4841,7 +4841,7 @@ async function loadMemberResales(){
   el.innerHTML=items.length?items.map(r=>{
    const product=(state.marketCatalog||[]).find(p=>String(p.id)===String(r.produit_id));
    const status=r.statut==='confirmee'?'Confirmée':r.statut==='refusee'?'Refusée':'En attente';
-   return `<div class="rule"><strong>${esc(product?.nom||'Produit BuSAF')}</strong><br>Quantité : ${Number(r.quantite||0)} · ${money(r.montant)} FCFA<br>Client : ${esc(r.nom_client)}<br>Statut : <strong>${status}</strong><br><span class="small">${esc(r.reference||'')}</span></div>`;
+   return `<div class="rule"><strong>${esc(product?.nom||'Produit BuSAF')}</strong><br>Quantité : ${Number(r.quantite||0)} · ${money(r.montant)}<br>Client : ${esc(r.nom_client)}<br>Statut : <strong>${status}</strong><br><span class="small">${esc(r.reference||'')}</span></div>`;
   }).join(''):'<div class="empty">Aucune revente enregistrée pour le moment.</div>';
  }catch(e){el.innerHTML='<div class="notice error">'+esc(e.message||'Historique indisponible')+'</div>';}
 }
