@@ -2484,7 +2484,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests"];
+ const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","trainingCenter","sellerAcademy"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3636,6 +3636,24 @@ async function loadMemberHomeMetrics(){
 
 function busafWorkspaceTheme(scope){const key=scope==='founder'?'busaf_founder_theme':'busaf_member_theme';try{return localStorage.getItem(key)==='dark'?'dark':'light';}catch(e){return 'light';}}
 function toggleWorkspaceTheme(scope){const key=scope==='founder'?'busaf_founder_theme':'busaf_member_theme';const next=busafWorkspaceTheme(scope)==='dark'?'light':'dark';try{localStorage.setItem(key,next);}catch(e){}render();}
+function trainingCenter(){
+ const lessons=[
+  {n:"01",t:"Comprendre le commerce numérique",d:"Découvrir les produits numériques, leur valeur et les besoins auxquels ils répondent.",items:["Un produit numérique se livre sous forme de fichier, d’accès ou de contenu en ligne.","Vérifier la description, le format, les conditions d’utilisation et la qualité avant de le partager.","Ne jamais promettre un résultat que le produit ne garantit pas."]},
+  {n:"02",t:"Choisir et présenter un produit",d:"Apprendre à lire une fiche produit et à expliquer clairement son utilité.",items:["Identifier le public auquel le produit peut être utile.","Présenter les avantages réels avec des mots simples.","Vérifier le prix, le contenu et les modalités de livraison numérique."]},
+  {n:"03",t:"Partager un produit correctement",d:"Utiliser le parcours de partage BuSAF pour conserver l’attribution du vendeur.",items:["Partager depuis la fiche du produit dans BuSAF.","Éviter de remplacer ou de modifier le lien de partage.","Vérifier que le client arrive bien sur le bon produit avant son achat."]},
+  {n:"04",t:"Accompagner un acheteur",d:"Adopter une communication professionnelle avant et après la commande.",items:["Répondre aux questions sans pression et sans tromperie.","Expliquer le processus d’achat et de réception du produit.","Orienter vers l’assistance BuSAF en cas de difficulté."]},
+  {n:"05",t:"Sécurité et bonnes pratiques",d:"Protéger son compte et comprendre les statuts de transaction.",items:["Ne jamais communiquer son mot de passe ou un code de vérification.","Ne pas considérer une transaction en attente ou expirée comme une vente confirmée.","Ne jamais annoncer un paiement reçu sans confirmation réelle dans BuSAF."]}
+ ];
+ return page("🎓 Centre de formation",`<div class="rule"><h3>Apprendre à vendre des produits numériques</h3><p>Un parcours pratique pour comprendre le marché BuSAF, présenter les produits et accompagner les acheteurs avec sérieux.</p><p><b>Conseil :</b> suivez les modules dans l’ordre et appliquez les étapes à votre activité.</p></div>`+lessons.map(x=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:22px;font-weight:900;color:#9a7432">${x.n}</span><div><h3 style="margin:0 0 6px">${x.t}</h3><p>${x.d}</p><ul>${x.items.map(v=>`<li>${v}</li>`).join("")}</ul></div></div></article>`).join("")+`<div class="notice" style="margin-top:14px"><b>À retenir</b><p>La formation ne valide pas automatiquement les ventes et ne garantit aucun revenu. Les commissions et bénéfices dépendent des règles BuSAF et des transactions réellement confirmées.</p></div>`);
+}
+function sellerAcademy(){
+ const steps=[
+  ["Niveau 1 · Découverte","Comprendre le fonctionnement du marché, les fiches produits et les règles de partage."],
+  ["Niveau 2 · Mise en pratique","Savoir présenter un produit, répondre aux questions et guider un acheteur dans son parcours."],
+  ["Niveau 3 · Maîtrise professionnelle","Suivre ses commandes, vérifier les statuts réels et traiter les clients avec régularité et transparence."]
+ ];
+ return page("🏅 Académie des vendeurs",`<div class="rule"><h3>Développez vos compétences de vendeur BuSAF</h3><p>L’Académie rassemble les compétences à acquérir pour exercer une activité de revente numérique sérieuse. Les niveaux ci-dessous sont des étapes pédagogiques : ils ne constituent pas encore des grades automatiques ni des récompenses financières.</p></div>`+steps.map((x,i)=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:24px">${["🌱","🚀","⭐"][i]}</span><div><h3 style="margin:0 0 6px">${x[0]}</h3><p>${x[1]}</p></div></div></article>`).join("")+`<div class="rule" style="margin-top:12px"><h3>Les réflexes d’un bon vendeur</h3><ul><li>Connaître le produit avant de le recommander.</li><li>Respecter le prix et les informations affichés sur BuSAF.</li><li>Partager le lien officiel du produit pour préserver l’attribution.</li><li>Suivre les commandes et ne compter que les ventes confirmées.</li><li>Protéger les données et la confiance des acheteurs.</li></ul></div><div class="notice" style="margin-top:14px"><b>Important</b><p>Les bénéfices vendeurs restent soumis aux règles en vigueur dans BuSAF. Le taux standard annoncé est de 40 %, sous réserve d’une vente réellement confirmée et des conditions applicables.</p></div>`);
+}
 function memberHome(){
   setTimeout(()=>loadMemberWalletBalance(),0);
  const name=state.profile?.nom_complet||state.email||"Membre";
@@ -3652,6 +3670,8 @@ function memberHome(){
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
   ['invites','👥','Mes invités','Membres invités directement','tile-invites'],
   ['memberSupportRequests','🛟','Assistance','Envoyer une demande et suivre les réponses','tile-account'],
+  ['trainingCenter','🎓','Formation','Apprendre le commerce numérique','tile-account'],
+  ['sellerAcademy','🏅','Académie des vendeurs','Développer ses compétences de vente','tile-progress'],
   ['account','👤','Mon compte','Profil et sécurité','tile-account']
  ];
  return `<div class="member-v2 member-hub">
@@ -3681,7 +3701,7 @@ function memberHome(){
    <p id="mhMetricsMessage" class="hub-sync-note">Synchronisation avec votre compte BuSAF…</p>
   </section>
   <section class="hub-services">
-   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">09 SERVICES</span></div>
+   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">11 SERVICES</span></div>
    <div class="hub-service-grid">${tiles.map(([id,ico,label,desc,cls],index)=>`<button class="hub-service-card ${cls}" onclick="setScreen('${id}')"><span class="hub-service-icon">${ico}</span><span class="hub-service-copy"><b>${label}</b><small>${desc}</small></span><span class="hub-service-arrow">→</span></button>`).join('')}</div>
   </section>
   <section class="hub-earnings">
@@ -4951,7 +4971,7 @@ function render(){
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
    account:"account",profits:"profits",commissions:"commissions",partner:"partner",
    memberBenefits:"benefits",stockMarket:"stockMarket",
-   notifications:"notifications",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
+   notifications:"notifications",trainingCenter:"member",sellerAcademy:"member",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
   };
@@ -4984,7 +5004,7 @@ function render(){
    // Ne pas sauvegarder tout l'état synchroniquement à chaque affichage : cela peut figer les touches sur Android.
    if(isFounder()){
     const founderMap={
-     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,
+     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,trainingCenter:trainingCenter,sellerAcademy:sellerAcademy,
      founderDashboard:founderDashboard,
      founderStats:founderDashboard,
      founderFinance:founderFinance,
@@ -5020,7 +5040,7 @@ function render(){
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
     const map={
-     member:memberHome,market:memberMarket,invites:memberInvites,orders:memberOrders,account:memberAccount,
+     member:memberHome,market:memberMarket,trainingCenter:trainingCenter,sellerAcademy:sellerAcademy,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
