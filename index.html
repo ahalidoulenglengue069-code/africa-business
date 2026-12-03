@@ -2504,6 +2504,7 @@ function setScreen(screen){
   if(screen==="commissions" && state.userId)loadMemberCommissions();
   if(screen==="profits" && state.userId)loadMemberProfits();
   if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
+ if(screen==="orders" && state.userId)loadMemberOrders();
   return;
  }
  state.screen=screen;
@@ -2518,6 +2519,7 @@ function setScreen(screen){
  if(screen==="commissions" && state.userId)loadMemberCommissions();
  if(screen==="profits" && state.userId)loadMemberProfits();
  if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
+ if(screen==="orders" && state.userId)loadMemberOrders();
  if(screen==="market" || screen==="public" || screen==="products" || screen==="founderMarket" || screen==="founderStocks"){
   // Toujours actualiser les données du Marché en arrière-plan à l'ouverture,
   // sans demander au visiteur de recharger toute la page.
@@ -4477,7 +4479,44 @@ function memberInvites(){
  </div>`);
 }
 
-function memberOrders(){return page("📦 Mes Commandes",`${state.orders.length?`<ul class="list">${state.orders.map(o=>`<li><strong>${esc(o.product)}</strong><br>${money(o.price)}<br>Mode : ${esc(o.mode)}${o.customer?`<br>Client : ${esc(o.customer)}`:""}<br><span class="small">${o.date}</span></li>`).join("")}</ul>`:`<div class="empty">Aucune commande.</div>`}<button class="btn" onclick="setScreen('market')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen('stockMarket')">VOIR MON STOCK</button>`);}
+let memberOrdersServer=[];
+let memberOrdersLoading=false;
+let memberOrdersError="";
+function memberOrderStatus(status){
+ const s=String(status||"").toLowerCase();
+ if(["confirmee","confirmée","confirme","confirmé","validee","validée","valide","terminee","terminée","completed","complete","success","paid","successful"].includes(s))return "Confirmée";
+ if(s==="expiree"||s==="expirée")return "Expirée";
+ if(s==="echec"||s==="failed"||s==="failure")return "Échec";
+ if(s==="refusee"||s==="refusée")return "Refusée";
+ return "En attente";
+}
+async function loadMemberOrders(){
+ if(!state.profile?.id||!state.token)return;
+ memberOrdersLoading=true;memberOrdersError="";
+ try{
+  const [sales,resales]=await Promise.all([
+   api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at&acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100'),
+   api('/rest/v1/busaf_reventes?select=id,produit_id,quantite,montant,statut,reference,moyen_paiement,nom_client,created_at&vendeur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100')
+  ]);
+  const catalog=state.marketCatalog||[];
+  const purchases=(Array.isArray(sales)?sales:[]).map(v=>{
+   const p=catalog.find(x=>String(x.id)===String(v.produit_id));
+   return {key:"achat-"+v.id,product:p?.nom||"Produit numérique BuSAF",amount:Number(v.montant||0),status:memberOrderStatus(v.statut),date:v.date_vente||v.created_at,reference:v.reference||"",kind:"Achat",method:v.moyen_paiement||"—"};
+  });
+  const resaleRows=(Array.isArray(resales)?resales:[]).map(v=>{
+   const p=catalog.find(x=>String(x.id)===String(v.produit_id));
+   return {key:"revente-"+v.id,product:p?.nom||"Produit numérique BuSAF",amount:Number(v.montant||0),status:memberOrderStatus(v.statut),date:v.created_at,reference:v.reference||"",kind:"Revente · "+Number(v.quantite||0)+" unité(s)",method:v.moyen_paiement||"—",customer:v.nom_client||""};
+  });
+  const legacy=(state.orders||[]).filter(o=>o.mode!=="yengapay_purchase").map(o=>({key:"local-"+o.id,product:o.product||"Demande BuSAF",amount:Number(o.price||0),status:"Demande locale",date:o.date,reference:o.reference||"",kind:o.mode||"Demande",method:"—",customer:o.customer||""}));
+  memberOrdersServer=[...purchases,...resaleRows,...legacy].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+ }catch(e){memberOrdersError=e.message||"Impossible de charger l'historique des commandes.";}
+ finally{memberOrdersLoading=false;if(state.screen==="orders")render();}
+}
+function memberOrders(){
+ const rows=memberOrdersServer;
+ const content=memberOrdersError?'<div class="notice error">Historique non chargé : '+esc(memberOrdersError)+'</div>':memberOrdersLoading?'<div class="empty">Chargement de tes commandes depuis Supabase…</div>':rows.length?'<ul class="list">'+rows.map(o=>'<li><strong>'+esc(o.product)+'</strong><br>'+esc(o.kind)+' · '+money(o.amount)+'<br>Statut : <strong>'+esc(o.status)+'</strong><br>Mode : '+esc(o.method)+(o.customer?'<br>Client : '+esc(o.customer):'')+(o.reference?'<br>Référence : '+esc(o.reference):'')+'<br><span class="small">'+esc(o.date||"Date non disponible")+'</span></li>').join('')+'</ul>':'<div class="empty">Aucune commande ou revente enregistrée pour le moment.</div>';
+ return page("📦 Mes Commandes",content+'<button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER L’HISTORIQUE</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
+}
 
 
 function profilePhotoHtml(){
