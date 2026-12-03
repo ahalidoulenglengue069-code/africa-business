@@ -2495,6 +2495,7 @@ function setScreen(screen){
   saveState();
  }
  if(screen===state.screen){
+  if((screen==="trainingCenter"||screen==="sellerAcademy")&&state.userId)loadTrainingProgressFromServer();
   if((screen==="member"||screen==="partner")&&state.userId)loadMemberSalesProgress();
   if(screen==="member"&&state.userId)loadMemberHomeMetrics();
   if(screen==="notifications")render();
@@ -2507,6 +2508,7 @@ function setScreen(screen){
  state.screen=screen;
  history.pushState({busafScreen:screen},"","#"+screen);
  render();
+ if((screen==="trainingCenter"||screen==="sellerAcademy")&&state.userId)loadTrainingProgressFromServer();
  if(screen==="member" && state.userId && !isFounder())loadMemberHomeMetrics();
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
@@ -3643,10 +3645,40 @@ const BUSAF_TRAINING_LESSONS=[
  {n:"04",t:"Accompagner un acheteur",d:"Adopter une communication professionnelle avant et après la commande.",items:["Répondre aux questions sans pression et sans tromperie.","Expliquer le processus d’achat et de réception du produit.","Orienter vers l’assistance BuSAF en cas de difficulté."],q:"Que faire si un acheteur rencontre une difficulté ?",opts:["L’ignorer","Lui demander son mot de passe","L’aider avec les informations utiles ou l’orienter vers l’assistance"],correct:2,why:"Il faut accompagner l’acheteur sans demander d’informations confidentielles."},
  {n:"05",t:"Sécurité et bonnes pratiques",d:"Protéger son compte et comprendre les statuts de transaction.",items:["Ne jamais communiquer son mot de passe ou un code de vérification.","Ne pas considérer une transaction en attente ou expirée comme une vente confirmée.","Ne jamais annoncer un paiement reçu sans confirmation réelle dans BuSAF."],q:"Une transaction est encore en attente. Peut-on la compter comme une vente confirmée ?",opts:["Oui, immédiatement","Non, il faut attendre la confirmation réelle","Oui, si le client le promet"],correct:1,why:"Seules les transactions réellement confirmées peuvent être comptabilisées comme ventes confirmées."}
 ];
+let busafTrainingProgressCache=null;
+let busafTrainingProgressLoading=false;
 function trainingProgressKey(){return "busaf_training_progress_"+String(state.userId||"guest");}
-function getTrainingProgress(){try{const v=JSON.parse(localStorage.getItem(trainingProgressKey())||"{}");return v&&Array.isArray(v.completed)?v:{completed:[]};}catch(e){return {completed:[]};}}
-function saveTrainingProgress(progress){try{localStorage.setItem(trainingProgressKey(),JSON.stringify(progress));return true;}catch(e){return false;}}
-function validateTrainingQuiz(index){
+function getTrainingProgress(){
+ if(busafTrainingProgressCache&&busafTrainingProgressCache.userId===String(state.userId||"guest"))return {completed:[...busafTrainingProgressCache.completed]};
+ try{const v=JSON.parse(localStorage.getItem(trainingProgressKey())||"{}");return v&&Array.isArray(v.completed)?v:{completed:[]};}catch(e){return {completed:[]};}
+}
+function saveTrainingProgress(progress){
+ try{localStorage.setItem(trainingProgressKey(),JSON.stringify(progress));busafTrainingProgressCache={userId:String(state.userId||"guest"),completed:[...progress.completed]};return true;}catch(e){return false;}
+}
+async function syncTrainingProgressToServer(progress){
+ if(!state.userId||!state.token)return false;
+ await api("/rest/v1/busaf_formation_progress?on_conflict=user_id",{method:"POST",timeoutMs:15000,headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:state.userId,modules_valides:progress.completed,updated_at:new Date().toISOString()})});
+ return true;
+}
+async function loadTrainingProgressFromServer(){
+ if(!state.userId||!state.token||busafTrainingProgressLoading)return;
+ busafTrainingProgressLoading=true;
+ try{
+  const rows=await api("/rest/v1/busaf_formation_progress?select=modules_valides&user_id=eq."+encodeURIComponent(state.userId),{method:"GET",timeoutMs:12000});
+  const serverCompleted=Array.isArray(rows)&&rows.length&&Array.isArray(rows[0].modules_valides)?rows[0].modules_valides.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<5):null;
+  const local=getTrainingProgress();
+  if(serverCompleted){
+   const merged=[...new Set([...serverCompleted,...local.completed.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<5)])].sort((a,b)=>a-b);
+   saveTrainingProgress({completed:merged});
+   if(merged.length!==serverCompleted.length){await syncTrainingProgressToServer({completed:merged});}
+  }else{
+   saveTrainingProgress(local);
+   if(local.completed.length)await syncTrainingProgressToServer(local);
+  }
+ }catch(e){console.warn("Synchronisation de la formation BuSAF indisponible :",e.message||e);}
+ finally{busafTrainingProgressLoading=false;if(state.screen==="trainingCenter"||state.screen==="sellerAcademy")render();}
+}
+async function validateTrainingQuiz(index){
  const lesson=BUSAF_TRAINING_LESSONS[index];if(!lesson)return;
  const selected=document.querySelector('input[name="busafTrainingQuiz'+index+'"]:checked');
  if(!selected){alert("Choisissez une réponse avant de valider.");return;}
@@ -3655,7 +3687,8 @@ function validateTrainingQuiz(index){
   if(!progress.completed.includes(index))progress.completed.push(index);
   progress.completed.sort((a,b)=>a-b);
   const saved=saveTrainingProgress(progress);
-  alert("Bonne réponse ! Module validé."+ (saved?" Votre progression est enregistrée sur cet appareil.":" Attention : l’enregistrement local a échoué."));
+  let serverSaved=false;try{serverSaved=await syncTrainingProgressToServer(progress);}catch(e){console.warn("Sauvegarde serveur formation :",e.message||e);}
+  alert("Bonne réponse ! Module validé."+ (serverSaved?" Progression synchronisée avec ton compte BuSAF.":saved?" Progression enregistrée sur cet appareil ; synchronisation serveur à réessayer.":" Attention : l’enregistrement a échoué."));
  }else{
   alert("Pas encore. Relisez le module puis réessayez.\n\nIndice : "+lesson.why);
  }
