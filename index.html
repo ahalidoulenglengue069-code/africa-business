@@ -2510,7 +2510,6 @@ function setScreen(screen){
  history.pushState({busafScreen:screen},"","#"+screen);
  render();
  if((screen==="trainingCenter"||screen==="sellerAcademy")&&state.userId)loadTrainingProgressFromServer();
- if(screen==="sellerLeaderboard"&&state.userId)setTimeout(()=>loadSellerLeaderboard(),0);
  if(screen==="member" && state.userId && !isFounder())loadMemberHomeMetrics();
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
