@@ -4049,7 +4049,7 @@ async function loadMarketCatalog(force=false){
  const request=(async()=>{
   try{
    // Cette requête fonctionne aussi pour un visiteur non connecté grâce à la policy anon SELECT.
-   // Le Marché accepte les produits numériques et physiques ; les archives sont masquées.
+   // Le Marché n'affiche que les produits numériques actifs ; les archives sont masquées.
    const [rows]=await Promise.all([api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc'),loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e))]);
 
    state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
@@ -4204,7 +4204,7 @@ function openMarketProductForm(editId=''){
  if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
  const p=editId?(state.marketCatalog||[]).find(x=>String(x.id)===String(editId)):null;
  const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
- openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><label>Type de produit</label><select id="mpType"><option value="digital" ${!p||p.type_produit!=='physique'?'selected':''}>Numérique</option><option value="physique" ${p?.type_produit==='physique'?'selected':''}>Physique</option></select><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="notice">Type de produit : <strong>Produit numérique</strong>. Le Marché BuSAF est réservé aux produits numériques.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function saveMarketProduct(editId=''){
  if(!marketCanPublish()){
@@ -4228,7 +4228,7 @@ async function saveMarketProduct(editId=''){
    name=document.getElementById('mpName')?.value.trim()||'';
    price=Number(document.getElementById('mpPrice')?.value||0);
    const desc=document.getElementById('mpDesc')?.value.trim()||'';
-   const typeProduit=document.getElementById('mpType')?.value||'digital';
+   const typeProduit='digital';
    if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
 
    let image_url=editId?((state.marketCatalog||[]).find(x=>String(x.id)===String(editId))?.image_url||null):null;
