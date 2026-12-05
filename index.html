@@ -2349,6 +2349,14 @@ async function syncSharedBusafEvents(){
    const d=ev.details||{}; let text=ev.title||'Nouvelle action BuSAF';
    if(ev.event_type==='reunion_creee')text=`${ev.title}${d.date?' — '+d.date:''}${d.time?' à '+d.time:''}`;
    if(ev.event_type==='produit_marche')text=`${ev.title}${d.nom?' : '+d.nom:''}${d.prix?' — '+money(d.prix):''}`;
+   if(['commission','depot','retrait'].includes(eventType)){
+    const amount=Number(d.montant);
+    const amountText=Number.isFinite(amount)&&amount>0?' — '+money(amount):'';
+    const statusLabels={en_attente:'En attente',confirme:'Confirmé',confirmee:'Confirmée',echec:'Échec',approuve:'Approuvé',refuse:'Refusé',paye:'Payé'};
+    const statusText=d.statut?' — Statut : '+(statusLabels[String(d.statut).toLowerCase()]||String(d.statut)):'';
+    const accountText=d.compte?' — '+String(d.compte):'';
+    text=`${ev.title}${amountText}${accountText}${statusText}`;
+   }
    state.notifications.push({id:Date.now()+Math.random(),serverId:sid,title:ev.title||'Nouvelle action BuSAF',text,type:ev.event_type,date:new Date(ev.created_at).toLocaleString('fr-FR'),read:false}); changed=true;
   }
   if(changed){state.notifications=state.notifications.slice(-100).reverse();saveState();render();}
