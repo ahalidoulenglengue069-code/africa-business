@@ -3662,53 +3662,75 @@ let busafTrainingProgressLoading=false;
 function trainingProgressKey(){return "busaf_training_progress_"+String(state.userId||"guest");}
 function getTrainingProgress(){
  if(busafTrainingProgressCache&&busafTrainingProgressCache.userId===String(state.userId||"guest"))return {completed:[...busafTrainingProgressCache.completed]};
- try{const v=JSON.parse(localStorage.getItem(trainingProgressKey())||"{}");return v&&Array.isArray(v.completed)?v:{completed:[]};}catch(e){return {completed:[]};}
+ return {completed:[]};
 }
 function saveTrainingProgress(progress){
  try{localStorage.setItem(trainingProgressKey(),JSON.stringify(progress));busafTrainingProgressCache={userId:String(state.userId||"guest"),completed:[...progress.completed]};return true;}catch(e){return false;}
 }
-async function syncTrainingProgressToServer(progress){
- if(!state.userId||!state.token)return false;
- await api("/rest/v1/busaf_formation_progress?on_conflict=user_id",{method:"POST",timeoutMs:15000,headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:state.userId,modules_valides:progress.completed,updated_at:new Date().toISOString()})});
- return true;
+async function busafTrainingRequest(action,extra={}){
+ if(!state.userId||!state.token)throw new Error("Connecte-toi à ton compte BuSAF.");
+ const response=await fetch(`${SUPABASE_URL}/functions/v1/valider-formation-busaf`,{
+  method:"POST",
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+state.token},
+  body:JSON.stringify({action,...extra})
+ });
+ const raw=await response.text();let data={};
+ try{data=raw?JSON.parse(raw):{};}catch(e){data={};}
+ if(!response.ok)throw new Error(data.error||"La vérification de formation est momentanément indisponible.");
+ return data;
 }
 async function loadTrainingProgressFromServer(){
  if(!state.userId||!state.token||busafTrainingProgressLoading)return;
  busafTrainingProgressLoading=true;
  try{
-  const rows=await api("/rest/v1/busaf_formation_progress?select=modules_valides&user_id=eq."+encodeURIComponent(state.userId),{method:"GET",timeoutMs:12000});
-  const serverCompleted=Array.isArray(rows)&&rows.length&&Array.isArray(rows[0].modules_valides)?rows[0].modules_valides.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<5):null;
-  const local=getTrainingProgress();
-  if(serverCompleted){
-   const merged=[...new Set([...serverCompleted,...local.completed.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<5)])].sort((a,b)=>a-b);
-   saveTrainingProgress({completed:merged});
-   if(merged.length!==serverCompleted.length){await syncTrainingProgressToServer({completed:merged});}
-  }else{
-   saveTrainingProgress(local);
-   if(local.completed.length)await syncTrainingProgressToServer(local);
-  }
- }catch(e){console.warn("Synchronisation de la formation BuSAF indisponible :",e.message||e);}
- finally{busafTrainingProgressLoading=false;if(state.screen==="trainingCenter"||state.screen==="sellerAcademy")render();}
+  const data=await busafTrainingRequest("get_status");
+  const completed=Array.isArray(data.modules_valides)?data.modules_valides.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<5):[];
+  saveTrainingProgress({completed});
+  window.__busafTrainingCertificateReady=!!data.attestation_disponible;
+  window.__busafTrainingCertificateRef=data.attestation_ref||null;
+  window.__busafTrainingLoadError=null;
+ }catch(e){
+  console.warn("Vérification de la formation BuSAF :",e.message||e);
+  window.__busafTrainingLoadError=e.message||"Formation indisponible";
+ }finally{
+  busafTrainingProgressLoading=false;
+  if(state.screen==="trainingCenter"||state.screen==="sellerAcademy")render();
+ }
 }
 async function validateTrainingQuiz(index){
  const lesson=BUSAF_TRAINING_LESSONS[index];if(!lesson)return;
  const selected=document.querySelector('input[name="busafTrainingQuiz'+index+'"]:checked');
  if(!selected){alert("Choisissez une réponse avant de valider.");return;}
- const progress=getTrainingProgress();
- if(Number(selected.value)===lesson.correct){
-  if(!progress.completed.includes(index))progress.completed.push(index);
-  progress.completed.sort((a,b)=>a-b);
-  const saved=saveTrainingProgress(progress);
-  let serverSaved=false;try{serverSaved=await syncTrainingProgressToServer(progress);}catch(e){console.warn("Sauvegarde serveur formation :",e.message||e);}
-  alert("Bonne réponse ! Module validé."+ (serverSaved?" Progression synchronisée avec ton compte BuSAF.":saved?" Progression enregistrée sur cet appareil ; synchronisation serveur à réessayer.":" Attention : l’enregistrement a échoué."));
- }else{
-  alert("Pas encore. Relisez le module puis réessayez.\n\nIndice : "+lesson.why);
+ try{
+  const data=await busafTrainingRequest("submit_answer",{module_index:index,answer_index:Number(selected.value)});
+  const completed=Array.isArray(data.modules_valides)?data.modules_valides.map(Number):[];
+  saveTrainingProgress({completed});
+  window.__busafTrainingCertificateReady=!!data.attestation_disponible;
+  window.__busafTrainingCertificateRef=data.attestation_ref||null;
+  window.__busafTrainingLoadError=null;
+  alert("Bonne réponse ! Module validé. Progression enregistrée dans ton compte BuSAF."+(completed.length===5?(data.attestation_disponible?" Ton attestation est prête.":" Tes cinq réponses sont validées ; l'attestation est en cours de préparation."):""));
+ }catch(e){
+  if(e.message&&e.message.toLowerCase().includes("réponse incorrecte"))alert(e.message+"\n\nIndice : "+lesson.why);
+  else alert(e.message||"La validation n'a pas abouti. Réessaie.");
  }
  render();
 }
 function trainingCenter(){
  const progress=getTrainingProgress(),done=progress.completed.length,total=BUSAF_TRAINING_LESSONS.length;
- return page("🎓 Centre de formation",`<div class="rule"><h3>Apprendre à vendre des produits numériques</h3><p>Un parcours pratique avec des leçons et un petit exercice à la fin de chaque module.</p><div style="margin-top:12px"><b>Votre progression : ${done}/${total} modules validés</b><div style="height:10px;background:rgba(120,120,120,.18);border-radius:20px;overflow:hidden;margin-top:7px"><div style="height:100%;width:${Math.round(done/total*100)}%;background:#b58a3a;border-radius:20px"></div></div></div><small>Votre progression est enregistrée sur votre compte BuSAF et récupérée lorsque vous revenez dans cet espace. En cas de coupure Internet, une copie locale est conservée temporairement.</small></div>`+BUSAF_TRAINING_LESSONS.map((x,i)=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:22px;font-weight:900;color:#9a7432">${x.n}</span><div style="flex:1;min-width:0"><h3 style="margin:0 0 6px">${x.t} ${progress.completed.includes(i)?"✓":""}</h3><p>${x.d}</p><ul>${x.items.map(v=>`<li>${v}</li>`).join("")}</ul><div style="border-top:1px solid rgba(120,120,120,.2);padding-top:10px;margin-top:10px"><b>Exercice : ${x.q}</b>${x.opts.map((o,j)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:9px 0;cursor:pointer"><input type="radio" name="busafTrainingQuiz${i}" value="${j}" style="margin-top:4px"><span>${o}</span></label>`).join("")}<button class="btn" style="margin-top:8px" onclick="validateTrainingQuiz(${i})">${progress.completed.includes(i)?"Repasser le quiz":"Valider ma réponse"}</button></div></div></div></article>`).join("")+`<div class="notice" style="margin-top:14px"><b>À retenir</b><p>La formation ne valide pas automatiquement les ventes et ne garantit aucun revenu. Les commissions et bénéfices dépendent des règles BuSAF et des transactions réellement confirmées.</p></div>`);
+ const ready=done===5&&!!window.__busafTrainingCertificateReady;
+ const certificate=ready
+  ?'<div class="notice success" style="margin-top:14px"><b>✓ FORMATION VALIDÉE — PRÊT À TRAVAILLER</b><p>Ton attestation est enregistrée dans ton compte BuSAF. Tu peux la télécharger à nouveau quand tu le souhaites.</p><button class="btn" onclick="downloadTrainingCertificate()">⬇ TÉLÉCHARGER MON ATTESTATION PDF</button></div>'
+  :done===5
+   ?'<div class="notice warning" style="margin-top:14px"><b>5/5 réponses validées</b><p>BuSAF prépare ton attestation sécurisée. Actualise cette page dans un instant si nécessaire.</p><button class="btn alt" onclick="loadTrainingProgressFromServer()">VÉRIFIER MON ATTESTATION</button></div>'
+   :'<div class="notice warning" style="margin-top:14px"><b>Achats non encore autorisés</b><p>Valide les cinq réponses pour obtenir ton attestation et débloquer automatiquement les achats du Marché.</p></div>';
+ return page("🎓 Centre de préparation et de validation",`<div class="rule"><h3>Formation obligatoire avant le premier achat</h3><p>Lis chaque module puis réponds correctement à sa question. Les cinq réponses sont vérifiées par BuSAF et enregistrées sur ton compte.</p><div style="margin-top:12px"><b>Votre progression : ${done}/${total} réponses validées</b><div style="height:10px;background:rgba(120,120,120,.18);border-radius:20px;overflow:hidden;margin-top:7px"><div style="height:100%;width:${Math.round(done/total*100)}%;background:#b58a3a;border-radius:20px"></div></div></div><small>Ta progression est conservée sur ton compte et retrouvée après reconnexion ou changement de téléphone.</small></div>`+BUSAF_TRAINING_LESSONS.map((x,i)=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:22px;font-weight:900;color:#9a7432">${x.n}</span><div style="flex:1;min-width:0"><h3 style="margin:0 0 6px">${x.t} ${progress.completed.includes(i)?"✓":""}</h3><p>${x.d}</p><ul>${x.items.map(v=>`<li>${v}</li>`).join("")}</ul><div style="border-top:1px solid rgba(120,120,120,.2);padding-top:10px;margin-top:10px"><b>Question : ${x.q}</b>${x.opts.map((o,j)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:9px 0;cursor:pointer"><input type="radio" name="busafTrainingQuiz${i}" value="${j}" style="margin-top:4px"><span>${o}</span></label>`).join("")}<button class="btn" style="margin-top:8px" onclick="validateTrainingQuiz(${i})">${progress.completed.includes(i)?"Revoir ma réponse":"Valider ma réponse"}</button></div></div></div></article>`).join("")+certificate+`<div class="notice" style="margin-top:14px"><b>À retenir</b><p>La formation explique les règles du commerce numérique BuSAF. Les bénéfices et commissions restent soumis aux transactions réellement confirmées.</p></div>`);
+}
+async function downloadTrainingCertificate(){
+ try{
+  const data=await busafTrainingRequest("download_certificate");
+  if(!data.download_url)throw new Error("Le lien de téléchargement n'a pas été créé.");
+  window.location.href=data.download_url;
+ }catch(e){alert(e.message||"Téléchargement impossible. Réessaie.");}
 }
 function sellerBadgeInfo(count){
  const tiers=[
@@ -4133,7 +4155,12 @@ async function startMarketPurchase(productId){
  if(!product)return;
  try{
    openModal('💳 Préparation du paiement',`<div class="notice">Création sécurisée de ton achat BuSAF…</div>`);
-   const response=await fetch(`${SUPABASE_URL}/functions/v1/creer-achat-marche`,{
+   const training=await busafTrainingRequest("get_status");
+    if(Number(training.total||0)<5||!training.attestation_disponible){
+      openModal("🎓 Formation obligatoire",'<div class="notice warning"><b>Achats non autorisés</b><p>Avant d’acheter, termine les cinq réponses et récupère ton attestation BuSAF. Tu peux continuer à consulter le marché et ses bénéfices.</p></div><button class="btn" onclick="closeModal();setScreen(\'trainingCenter\')">COMMENCER / TERMINER MA FORMATION</button><button class="btn alt" onclick="closeModal()">RETOUR AU MARCHÉ</button>');
+      return;
+    }
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/creer-achat-marche-v2`,{
      method:'POST',
      headers:{
        'Content-Type':'application/json',
