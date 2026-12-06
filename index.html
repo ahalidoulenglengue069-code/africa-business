@@ -2768,7 +2768,12 @@ async function restoreAuthenticatedSessionCore(){
         }
         const latestRefresh=localStorage.getItem("busaf_refresh_token")||storedRefresh;
         if(!latestRefresh)throw new Error("Jeton de renouvellement introuvable.");
-        return await renewSession(latestRefresh);
+        const session=await renewSession(latestRefresh);
+        // Publier immédiatement les nouveaux jetons AVANT de libérer le verrou :
+        // le prochain onglet récupère ainsi la rotation la plus récente.
+        if(session?.access_token)localStorage.setItem("busaf_access_token",session.access_token);
+        if(session?.refresh_token)localStorage.setItem("busaf_refresh_token",session.refresh_token);
+        return session;
       };
       let refreshed;
       try{
