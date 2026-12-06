@@ -3813,9 +3813,43 @@ function sellerBadgeInfo(count){
  return {current,next,remaining:next?Math.max(0,next.min-count):0};
 }
 function sellerLeaderboard(){
- return page("🏆 Classement et badges des vendeurs",`<div class="rule"><h3>Mon badge vendeur</h3><div id="busafMySellerBadge"><p>Calcul de votre progression…</p></div><div style="border-top:1px solid rgba(120,120,120,.2);margin-top:14px;padding-top:12px"><h3>Les vendeurs les plus actifs</h3><p>Classement calculé uniquement à partir des ventes de produits numériques confirmées. Les ventes en attente ou expirées ne comptent pas.</p><div id="busafSellerLeaderboard"><p>Chargement du classement…</p></div></div><button class="btn alt" style="margin-top:12px" onclick="loadSellerLeaderboard()">↻ Actualiser</button><small style="display:block;margin-top:10px;color:var(--muted,#777)">Les badges sont automatiques. Les avantages affichés sont des privilèges de visibilité et d’accompagnement, pas des primes en argent. Le bénéfice vendeur habituel de 40 % reste régi par les règles BuSAF.</small></div>`);
+ const certificates=isFounder()?"":`<div style="border-top:1px solid rgba(120,120,120,.2);margin-top:16px;padding-top:14px"><h3>📜 Mes attestations commerciales</h3><p>BuSAF attribue automatiquement une attestation après 10 ventes numériques confirmées dans un même mois et une distinction spéciale après 100 ventes confirmées cumulées.</p><div id="busafCommercialCertificates"><p>Vérification automatique de vos seuils…</p></div></div>`;
+ return page("🏆 Classement et badges des vendeurs",`<div class="rule"><h3>Mon badge vendeur</h3><div id="busafMySellerBadge"><p>Calcul de votre progression…</p></div><div style="border-top:1px solid rgba(120,120,120,.2);margin-top:14px;padding-top:12px"><h3>Les vendeurs les plus actifs</h3><p>Classement calculé uniquement à partir des ventes de produits numériques confirmées. Les ventes en attente ou expirées ne comptent pas.</p><div id="busafSellerLeaderboard"><p>Chargement du classement…</p></div></div>${certificates}<button class="btn alt" style="margin-top:12px" onclick="loadSellerLeaderboard()">↻ Actualiser</button><small style="display:block;margin-top:10px;color:var(--muted,#777)">Les badges sont automatiques. Les avantages affichés sont des privilèges de visibilité et d’accompagnement, pas des primes en argent. Le bénéfice vendeur habituel de 40 % reste régi par les règles BuSAF.</small></div>`);
+}
+async function busafCommercialCertificateRequest(body){
+ if(!state.userId||!state.token)throw new Error("Connectez-vous à votre compte BuSAF.");
+ const response=await fetch(`${SUPABASE_URL}/functions/v1/attestations-commerciales-busaf`,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+state.token},body:JSON.stringify(body)});
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(e){}
+ if(!response.ok)throw new Error(data.error||"Vérification des attestations indisponible.");
+ return data;
+}
+async function loadCommercialCertificates(){
+ const root=document.getElementById("busafCommercialCertificates");
+ if(!root||isFounder())return;
+ root.innerHTML="<p>Vérification de vos ventes confirmées…</p>";
+ try{
+  const data=await busafCommercialCertificateRequest({action:"get_status"});
+  if(state.screen!=="sellerLeaderboard"||!document.getElementById("busafCommercialCertificates"))return;
+  const items=Array.isArray(data.attestations)?data.attestations:[];
+  const cards=items.map(x=>{
+   const special=x.type_attestation==="100_cumulees";
+   const title=special?"🏅 Attestation d’excellence — 100 ventes":"🏆 Attestation mensuelle — 10 ventes";
+   const detail=special?"Seuil de 100 ventes confirmées cumulées atteint.":"Au moins 10 ventes confirmées durant "+esc(x.periode)+".";
+   return '<article style="margin:10px 0;padding:14px;border:2px solid '+(special?'#a87927':'#b59a62')+';border-radius:13px;background:linear-gradient(135deg,#fffdf6,#f3ead5)"><b>'+title+'</b><p style="margin:7px 0;color:#51402b">'+detail+'</p><small style="color:#66583f">'+Number(x.ventes_confirmees)+' vente(s) comptabilisées • Réf. '+esc(x.reference)+'</small><button class="btn" style="display:block;margin-top:11px;background:'+(special?'#72501f':'#80633a')+';color:white" onclick="downloadCommercialCertificate(\''+esc(x.id)+'\')">Télécharger mon attestation PDF</button></article>';
+  }).join("");
+  const progress='<p style="font-size:13px;color:var(--muted)">Progression : '+Number(data.ventes_total||0)+' vente(s) confirmée(s) cumulée(s) • '+Number(data.ventes_mois||0)+' ce mois-ci.</p>';
+  root.innerHTML=progress+(cards||'<div class="notice">Aucune attestation disponible pour le moment. BuSAF la créera automatiquement dès que vous atteindrez l’un des deux seuils.</div>');
+ }catch(e){root.innerHTML='<div class="notice">Attestations momentanément indisponibles : '+esc(e.message||"Erreur")+'</div>';}
+}
+async function downloadCommercialCertificate(id){
+ try{
+  const data=await busafCommercialCertificateRequest({action:"download",id});
+  if(!data.download_url)throw new Error("Lien de téléchargement indisponible.");
+  window.location.href=data.download_url;
+ }catch(e){alert(e.message||"Téléchargement impossible.");}
 }
 async function loadSellerLeaderboard(){
+ if(!isFounder())loadCommercialCertificates();
  const root=document.getElementById("busafSellerLeaderboard");
  const badgeRoot=document.getElementById("busafMySellerBadge");
  if(!root)return;
