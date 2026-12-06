@@ -2750,25 +2750,34 @@ async function restoreAuthenticatedSessionCore(){
     if(!user?.id && storedRefresh){
       // Renouvelle la session expirée sans obliger le membre à se reconnecter.
       state.token="";
-      // Chrome peut ouvrir plusieurs onglets : un autre onglet peut avoir
-      // renouvelé le refresh token entre-temps. Toujours relire le jeton partagé.
-      let refreshToUse=localStorage.getItem("busaf_refresh_token")||storedRefresh;
       const renewSession=(token)=>api("/auth/v1/token?grant_type=refresh_token",{
         method:"POST",timeoutMs:15000,
         headers:{Authorization:"Bearer "+SUPABASE_KEY},
         body:JSON.stringify({refresh_token:token})
       });
+      // Plusieurs onglets ne doivent jamais consommer simultanément le même
+      // refresh token à usage unique. Web Locks sérialise le renouvellement.
+      const performRefresh=async()=>{
+        const latestAccess=localStorage.getItem("busaf_access_token")||"";
+        if(latestAccess&&latestAccess!==storedToken){
+          state.token=latestAccess;
+          try{
+            const latestUser=await api("/auth/v1/user",{method:"GET",timeoutMs:12000});
+            if(latestUser?.id){user=latestUser;return null;}
+          }catch(_){}
+        }
+        const latestRefresh=localStorage.getItem("busaf_refresh_token")||storedRefresh;
+        if(!latestRefresh)throw new Error("Jeton de renouvellement introuvable.");
+        return await renewSession(latestRefresh);
+      };
       let refreshed;
       try{
-        refreshed=await renewSession(refreshToUse);
+        refreshed=(navigator.locks&&typeof navigator.locks.request==="function")
+          ?await navigator.locks.request("busaf-auth-refresh",performRefresh)
+          :await performRefresh();
       }catch(refreshError){
-        const latestRefresh=localStorage.getItem("busaf_refresh_token")||"";
         const latestAccess=localStorage.getItem("busaf_access_token")||"";
-        // Si un autre onglet a fait la rotation, utiliser ses nouveaux jetons.
-        if(latestRefresh && latestRefresh!==refreshToUse){
-          refreshToUse=latestRefresh;
-          refreshed=await renewSession(refreshToUse);
-        }else if(latestAccess && latestAccess!==storedToken){
+        if(latestAccess&&latestAccess!==storedToken){
           state.token=latestAccess;
           user=await api("/auth/v1/user",{method:"GET",timeoutMs:12000});
         }else{
