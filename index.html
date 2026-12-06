@@ -5571,9 +5571,8 @@ async function start(){
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
       if(authenticated){
-        state.screen="member";
-        history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
-        render();
+        // La restauration Auth ne doit jamais écraser une rubrique ouverte par le membre.
+        // L'écran initial est déjà choisi avant cette requête réseau.
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
         initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
