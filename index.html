@@ -3718,6 +3718,10 @@ async function validateTrainingQuiz(index){
  render();
 }
 function trainingCenter(){
+ if(isFounder()){
+  const modules=BUSAF_TRAINING_LESSONS.map((x,i)=>`<article class="founder-learning-card"><div class="founder-learning-number">${String(i+1).padStart(2,"0")}</div><div><span class="founder-learning-kicker">MODULE ${String(i+1).padStart(2,"0")}</span><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p><ul>${x.items.map(v=>`<li>${esc(v)}</li>`).join("")}</ul></div></article>`).join("");
+  return page("🎓 Pilotage du programme de formation",`<div class="founder-learning-shell"><section class="founder-learning-hero"><span>ADMINISTRATION · PÉDAGOGIE</span><h2>Programme de formation BuSAF</h2><p>Vue fondateur du contenu pédagogique destiné aux membres. Consulte les cinq modules et leurs objectifs sans passer par le parcours de validation réservé aux membres.</p><div class="founder-learning-metrics"><div><b>05</b><small>Modules</small></div><div><b>01</b><small>Parcours obligatoire</small></div><div><b>PDF</b><small>Attestation automatique</small></div></div></section><div class="founder-learning-section-title"><div><span>CONTENU PÉDAGOGIQUE</span><h2>Les cinq modules</h2></div><small>Consultation fondateur</small></div>${modules}<div class="founder-learning-note"><b>Règle de validation</b><p>Chaque membre valide les cinq réponses. BuSAF vérifie les réponses côté serveur et délivre automatiquement l’attestation. Le fondateur consulte le programme sans modifier la progression personnelle des membres.</p></div></div>`);
+ }
  const progress=getTrainingProgress(),done=progress.completed.length,total=BUSAF_TRAINING_LESSONS.length;
  const ready=done===5&&!!window.__busafTrainingCertificateReady;
  const certificate=ready
@@ -3791,6 +3795,14 @@ function printTrainingCertificate(){
  w.document.close();
 }
 function sellerAcademy(){
+ if(isFounder()){
+  const levels=[
+   ["🌱","Niveau 1 · Découverte","2 modules validés","Premiers repères du commerce numérique."],
+   ["🚀","Niveau 2 · Mise en pratique","4 modules validés","Consolidation des méthodes et bonnes pratiques."],
+   ["⭐","Niveau 3 · Maîtrise professionnelle","5 modules validés","Parcours complet et attestation pédagogique disponible."]
+  ];
+  return page("🏅 Référentiel de l’Académie des vendeurs",`<div class="founder-academy-shell"><section class="founder-academy-hero"><span>ADMINISTRATION · DÉVELOPPEMENT COMMERCIAL</span><h2>Référentiel des niveaux vendeurs</h2><p>Vue de gestion du parcours pédagogique et des critères de progression appliqués aux membres.</p></section><div class="founder-academy-grid">${levels.map((x,i)=>`<article class="founder-academy-level"><div class="founder-academy-icon">${x[0]}</div><span>PALIER 0${i+1}</span><h3>${x[1]}</h3><b>${x[2]}</b><p>${x[3]}</p></article>`).join("")}</div><section class="founder-academy-rules"><h3>Règles de l’Académie</h3><ul><li>Les niveaux se débloquent selon les modules de formation validés.</li><li>L’attestation est générée automatiquement après validation des cinq modules.</li><li>Les niveaux pédagogiques ne constituent pas une récompense financière.</li><li>Les bénéfices vendeurs restent soumis aux ventes numériques réellement confirmées.</li></ul></section></div>`);
+ }
  const progress=getTrainingProgress(),done=progress.completed.length;
  const steps=[
   ["Niveau 1 · Découverte","Valider les deux premiers modules de formation.",done>=2],
@@ -3867,6 +3879,37 @@ function memberHome(){
   </section>
  </div>`;
 }
+
+ 
+/* Interfaces de pilotage dédiées au fondateur : distinctes des écrans membres */
+.founder-learning-shell,.founder-academy-shell{display:grid;gap:16px}
+.founder-learning-hero,.founder-academy-hero{padding:22px;border-radius:20px;background:linear-gradient(135deg,#183b31,#285747);color:#fff;box-shadow:0 10px 26px #183b311c}
+.founder-learning-hero>span,.founder-academy-hero>span,.founder-learning-kicker,.founder-academy-level>span{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#e5c77f}
+.founder-learning-hero h2,.founder-academy-hero h2{margin:9px 0;font-size:23px;color:#fff}
+.founder-learning-hero p,.founder-academy-hero p{color:#e3eee8;line-height:1.6;margin:0}
+.founder-learning-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px}
+.founder-learning-metrics>div{padding:12px;border-radius:13px;background:#ffffff18;border:1px solid #ffffff30;display:grid;gap:3px}
+.founder-learning-metrics b{font-size:20px;color:#f4d995}.founder-learning-metrics small{font-size:10px;color:#e3eee8}
+.founder-learning-section-title{display:flex;align-items:end;justify-content:space-between;gap:10px}
+.founder-learning-section-title>div>span{font-size:10px;font-weight:900;letter-spacing:1px;color:#98732f}
+.founder-learning-section-title h2{margin:3px 0;color:#214637;font-size:20px}
+.founder-learning-section-title>small{font-size:10px;color:#738078}
+.founder-learning-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;padding:17px;border-radius:16px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
+.founder-learning-number{width:44px;height:44px;border-radius:13px;background:#f5edda;color:#876326;display:grid;place-items:center;font-weight:1000;font-size:17px}
+.founder-learning-card h3{margin:3px 0 7px;color:#204635;font-size:16px}
+.founder-learning-card p,.founder-learning-card li{color:#56665d;font-size:13px;line-height:1.55}
+.founder-learning-card ul{padding-left:18px;margin:8px 0 0}
+.founder-learning-note,.founder-academy-rules{padding:17px;border-radius:16px;background:#f7f1e3;border:1px solid #e4d4ae;color:#5c4b2d}
+.founder-learning-note p{margin:6px 0 0;line-height:1.55}
+.founder-academy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.founder-academy-level{padding:17px;border-radius:17px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
+.founder-academy-icon{font-size:28px;margin-bottom:12px}
+.founder-academy-level>span{color:#98732f}
+.founder-academy-level h3{font-size:15px;line-height:1.35;color:#214637;margin:8px 0}
+.founder-academy-level>b{font-size:12px;color:#8b6728}
+.founder-academy-level p,.founder-academy-rules li{font-size:12px;line-height:1.55;color:#5b6c62}
+.founder-academy-rules h3{margin:0 0 8px}.founder-academy-rules ul{padding-left:18px;margin:0}
+@media(max-width:620px){.founder-academy-grid{grid-template-columns:1fr}.founder-learning-hero,.founder-academy-hero{padding:18px}.founder-learning-metrics small{font-size:9px}}
 
 function page(title,body,extra=""){
  return `<section class="busaf-workspace-page">
