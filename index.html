@@ -1719,6 +1719,36 @@ html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!import
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule *{color:#173523!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{color:#63736a!important}
 
+/* Interfaces de pilotage dédiées au fondateur : distinctes des écrans membres */
+.founder-learning-shell,.founder-academy-shell{display:grid;gap:16px}
+.founder-learning-hero,.founder-academy-hero{padding:22px;border-radius:20px;background:linear-gradient(135deg,#183b31,#285747);color:#fff;box-shadow:0 10px 26px #183b311c}
+.founder-learning-hero>span,.founder-academy-hero>span,.founder-learning-kicker,.founder-academy-level>span{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#e5c77f}
+.founder-learning-hero h2,.founder-academy-hero h2{margin:9px 0;font-size:23px;color:#fff}
+.founder-learning-hero p,.founder-academy-hero p{color:#e3eee8;line-height:1.6;margin:0}
+.founder-learning-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px}
+.founder-learning-metrics>div{padding:12px;border-radius:13px;background:#ffffff18;border:1px solid #ffffff30;display:grid;gap:3px}
+.founder-learning-metrics b{font-size:20px;color:#f4d995}.founder-learning-metrics small{font-size:10px;color:#e3eee8}
+.founder-learning-section-title{display:flex;align-items:end;justify-content:space-between;gap:10px}
+.founder-learning-section-title>div>span{font-size:10px;font-weight:900;letter-spacing:1px;color:#98732f}
+.founder-learning-section-title h2{margin:3px 0;color:#214637;font-size:20px}
+.founder-learning-section-title>small{font-size:10px;color:#738078}
+.founder-learning-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;padding:17px;border-radius:16px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
+.founder-learning-number{width:44px;height:44px;border-radius:13px;background:#f5edda;color:#876326;display:grid;place-items:center;font-weight:1000;font-size:17px}
+.founder-learning-card h3{margin:3px 0 7px;color:#204635;font-size:16px}
+.founder-learning-card p,.founder-learning-card li{color:#56665d;font-size:13px;line-height:1.55}
+.founder-learning-card ul{padding-left:18px;margin:8px 0 0}
+.founder-learning-note,.founder-academy-rules{padding:17px;border-radius:16px;background:#f7f1e3;border:1px solid #e4d4ae;color:#5c4b2d}
+.founder-learning-note p{margin:6px 0 0;line-height:1.55}
+.founder-academy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.founder-academy-level{padding:17px;border-radius:17px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
+.founder-academy-icon{font-size:28px;margin-bottom:12px}
+.founder-academy-level>span{color:#98732f}
+.founder-academy-level h3{font-size:15px;line-height:1.35;color:#214637;margin:8px 0}
+.founder-academy-level>b{font-size:12px;color:#8b6728}
+.founder-academy-level p,.founder-academy-rules li{font-size:12px;line-height:1.55;color:#5b6c62}
+.founder-academy-rules h3{margin:0 0 8px}.founder-academy-rules ul{padding-left:18px;margin:0}
+@media(max-width:620px){.founder-academy-grid{grid-template-columns:1fr}.founder-learning-hero,.founder-academy-hero{padding:18px}.founder-learning-metrics small{font-size:9px}}
+
 </style>
 
 <style>
@@ -3881,35 +3911,6 @@ function memberHome(){
 }
 
  
-/* Interfaces de pilotage dédiées au fondateur : distinctes des écrans membres */
-.founder-learning-shell,.founder-academy-shell{display:grid;gap:16px}
-.founder-learning-hero,.founder-academy-hero{padding:22px;border-radius:20px;background:linear-gradient(135deg,#183b31,#285747);color:#fff;box-shadow:0 10px 26px #183b311c}
-.founder-learning-hero>span,.founder-academy-hero>span,.founder-learning-kicker,.founder-academy-level>span{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#e5c77f}
-.founder-learning-hero h2,.founder-academy-hero h2{margin:9px 0;font-size:23px;color:#fff}
-.founder-learning-hero p,.founder-academy-hero p{color:#e3eee8;line-height:1.6;margin:0}
-.founder-learning-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:18px}
-.founder-learning-metrics>div{padding:12px;border-radius:13px;background:#ffffff18;border:1px solid #ffffff30;display:grid;gap:3px}
-.founder-learning-metrics b{font-size:20px;color:#f4d995}.founder-learning-metrics small{font-size:10px;color:#e3eee8}
-.founder-learning-section-title{display:flex;align-items:end;justify-content:space-between;gap:10px}
-.founder-learning-section-title>div>span{font-size:10px;font-weight:900;letter-spacing:1px;color:#98732f}
-.founder-learning-section-title h2{margin:3px 0;color:#214637;font-size:20px}
-.founder-learning-section-title>small{font-size:10px;color:#738078}
-.founder-learning-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:13px;padding:17px;border-radius:16px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
-.founder-learning-number{width:44px;height:44px;border-radius:13px;background:#f5edda;color:#876326;display:grid;place-items:center;font-weight:1000;font-size:17px}
-.founder-learning-card h3{margin:3px 0 7px;color:#204635;font-size:16px}
-.founder-learning-card p,.founder-learning-card li{color:#56665d;font-size:13px;line-height:1.55}
-.founder-learning-card ul{padding-left:18px;margin:8px 0 0}
-.founder-learning-note,.founder-academy-rules{padding:17px;border-radius:16px;background:#f7f1e3;border:1px solid #e4d4ae;color:#5c4b2d}
-.founder-learning-note p{margin:6px 0 0;line-height:1.55}
-.founder-academy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.founder-academy-level{padding:17px;border-radius:17px;background:#fff;border:1px solid #dce6de;box-shadow:0 5px 16px #183d2409}
-.founder-academy-icon{font-size:28px;margin-bottom:12px}
-.founder-academy-level>span{color:#98732f}
-.founder-academy-level h3{font-size:15px;line-height:1.35;color:#214637;margin:8px 0}
-.founder-academy-level>b{font-size:12px;color:#8b6728}
-.founder-academy-level p,.founder-academy-rules li{font-size:12px;line-height:1.55;color:#5b6c62}
-.founder-academy-rules h3{margin:0 0 8px}.founder-academy-rules ul{padding-left:18px;margin:0}
-@media(max-width:620px){.founder-academy-grid{grid-template-columns:1fr}.founder-learning-hero,.founder-academy-hero{padding:18px}.founder-learning-metrics small{font-size:9px}}
 
 function page(title,body,extra=""){
  return `<section class="busaf-workspace-page">
