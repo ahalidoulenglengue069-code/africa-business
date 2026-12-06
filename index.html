@@ -3607,8 +3607,41 @@ async function loadFounderReferral(){
 async function loadFounderPartner(){
  try{const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc');const n=document.getElementById('fpList');if(n)n.innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle enregistré : '+esc(x.role||'membre')+'<br>Code : '+esc(x.code_parrain||'—')+'</div>').join(''):'<div class="empty">Aucun membre.</div>';}catch(e){const n=document.getElementById('fpList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
 }
+function founderCommissions(){
+ if(!isFounder())return memberHome();
+ return page('💰 Suivi des gains des membres',`
+  <div class="notice success"><strong>ESPACE FONDATEUR · SUIVI FINANCIER</strong><br>Consulte les commissions de parrainage et les bénéfices vendeur enregistrés. Les résultats de formation des membres ne sont pas affichés ici.</div>
+  <div class="statgrid"><div class="stat">Opérations enregistrées<strong id="fcCount">Chargement…</strong></div><div class="stat">Montant total enregistré<strong id="fcTotal">Chargement…</strong></div><div class="stat">Montants confirmés<strong id="fcConfirmed">Chargement…</strong></div><div class="stat">Montants en attente<strong id="fcPending">Chargement…</strong></div></div>
+  <div class="rule"><h3>💼 Historique des gains par membre</h3><div id="fcList"><div class="empty">Chargement des opérations financières…</div></div></div>
+  <button class="btn" onclick="loadFounderCommissions()">🔄 ACTUALISER</button><button class="btn alt" onclick="setScreen('founder')">← RETOUR AU CENTRE DE CONTRÔLE</button>
+ `);
+}
 async function loadFounderCommissions(){
- try{const rows=await api('/rest/v1/busaf_commissions?select=*&order=created_at.desc&limit=100');let total=0;rows.forEach(x=>total+=Number(x.montant||x.montant_commission||0));const e=id=>document.getElementById(id);if(e('fcCount'))e('fcCount').textContent=rows.length;if(e('fcTotal'))e('fcTotal').textContent=money(total);if(e('fcList'))e('fcList').innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+money(x.montant||x.montant_commission||0)+'</strong><br>Statut : '+esc(x.statut||'—')+'<br>Bénéficiaire : '+esc(x.beneficiaire_id||'—')+'</div>').join(''):'<div class="empty">Aucune commission enregistrée.</div>';}catch(e){const n=document.getElementById('fcList');if(n)n.innerHTML='<div class="notice warning">Chargement impossible : '+esc(e.message)+'</div>';}
+ if(!isFounder())return;
+ const el=id=>document.getElementById(id),fmt=v=>money(Number(v||0)),date=v=>{if(!v)return 'Date non renseignée';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString('fr-FR');};
+ try{
+  const [rows,profiles]=await Promise.all([
+   api('/rest/v1/busaf_commissions?select=id,beneficiaire_id,type_commission,taux,montant,montant_commission,statut,vente_id,revente_id,created_at&order=created_at.desc&limit=1000',{timeoutMs:20000}),
+   api('/rest/v1/profils_busaf?select=id,nom_complet,code_parrain&limit=2000',{timeoutMs:20000})
+  ]);
+  const members=new Map((Array.isArray(profiles)?profiles:[]).map(p=>[String(p.id),p]));
+  const list=Array.isArray(rows)?rows:[];
+  const amount=x=>Number(x.montant??x.montant_commission??0);
+  const confirmed=list.filter(x=>String(x.statut||'').toLowerCase()==='confirmee');
+  const pending=list.filter(x=>['en_attente','pending','attente'].includes(String(x.statut||'').toLowerCase()));
+  if(el('fcCount'))el('fcCount').textContent=String(list.length);
+  if(el('fcTotal'))el('fcTotal').textContent=fmt(list.reduce((n,x)=>n+amount(x),0))+' FCFA';
+  if(el('fcConfirmed'))el('fcConfirmed').textContent=fmt(confirmed.reduce((n,x)=>n+amount(x),0))+' FCFA';
+  if(el('fcPending'))el('fcPending').textContent=fmt(pending.reduce((n,x)=>n+amount(x),0))+' FCFA';
+  if(el('fcList'))el('fcList').innerHTML=list.length?list.map(x=>{
+   const member=members.get(String(x.beneficiaire_id||'')),kind=String(x.type_commission||'');
+   const label=kind==='parrain_direct_7'?'Commission de parrainage':kind.startsWith('benefice_vendeur')?'Bénéfice vendeur':kind||'Gain enregistré';
+   const status=String(x.statut||'non précisé').replace(/_/g,' ');
+   return '<article class="rule"><strong>'+esc(member?.nom_complet||'Membre non identifié')+'</strong><br><b>'+fmt(amount(x))+' FCFA</b> · '+esc(label)+'<br>Statut : '+esc(status)+'<br><small>'+esc(member?.code_parrain||'')+' · '+esc(date(x.created_at))+'</small></article>';
+  }).join(''):'<div class="empty">Aucune commission ou bénéfice enregistré.</div>';
+ }catch(err){
+  if(el('fcList'))el('fcList').innerHTML='<div class="notice warning">Chargement impossible : '+esc(err.message||'Erreur Supabase')+'. Les droits de lecture doivent être vérifiés sans modifier les données.</div>';
+ }
 }
 async function loadFounderAnnouncements(){
  try{const rows=await api('/rest/v1/busaf_events?select=id,event_type,title,details,created_at&order=created_at.desc&limit=50');const n=document.getElementById('faList');if(n)n.innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.title||x.event_type||'Événement')+'</strong><br>'+esc(typeof x.details==='string'?x.details:JSON.stringify(x.details||{}))+'<br><small>'+esc(x.created_at||'')+'</small></div>').join(''):'<div class="empty">Aucune annonce.</div>';}catch(e){const n=document.getElementById('faList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
@@ -5250,7 +5283,7 @@ function render(){
      invites:memberInvites,
      founderReferral:()=>founderPlaceholder('🤝 Parrainage','Gestion du réseau de parrainage et des commissions.'),
      partner:()=>founderPlaceholder('⭐ Partner','Suivi des statuts Partner.'),
-     commissions:()=>founderPlaceholder('💰 Commissions','Suivi des commissions.'),
+     commissions:founderCommissions,
      founderStocks:founderStocks,
      notifications:memberNotifications,
      founderAnnouncements:()=>founderPlaceholder('📢 Annonces','Gestion des communications BuSAF.'),
