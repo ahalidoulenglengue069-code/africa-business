@@ -2648,28 +2648,43 @@ function api(path,options={}){
  return request;
 }
 
+let busafProfileLoadPromise=null;
 async function loadProfile(){
  if(!state.userId||!state.token){state.profile=null;return null;}
- // RPC sécurisé : renvoie uniquement le profil lié au jeton Auth courant.
- // Il évite l'évaluation de la politique RLS fondateur lors de chaque connexion membre.
- let rows,lastError;
- for(let attempt=0;attempt<2;attempt++){
-  try{
-   rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:15000});
-   lastError=null;
-   break;
-  }catch(e){
-   lastError=e;
-   if(attempt===0&&String(e?.message||"").includes("délai de 15 s")){
-    await new Promise(resolve=>setTimeout(resolve,350));
-    continue;
-   }
-   throw new Error("Authentification réussie, mais lecture du profil BuSAF interrompue : "+(e?.message||"réseau lent")+". Ton profil n'a pas été recréé.");
-  }
+ const requestedUserId=state.userId;
+ const requestedToken=state.token;
+ // Le rendu initial, la restauration Auth et le chargement de l'espace peuvent
+ // démarrer ensemble. Une seule lecture du profil est autorisée par session.
+ if(busafProfileLoadPromise&&busafProfileLoadPromise.userId===requestedUserId&&busafProfileLoadPromise.token===requestedToken){
+  return busafProfileLoadPromise.promise;
  }
- if(lastError)throw lastError;
- state.profile=Array.isArray(rows)?(rows.find(p=>String(p.user_id)===String(state.userId))||rows[0]||null):null;
- return state.profile;
+ const task=(async()=>{
+  // RPC sécurisé : renvoie uniquement le profil lié au jeton Auth courant.
+  let rows,lastError;
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:15000});
+    lastError=null;
+    break;
+   }catch(e){
+    lastError=e;
+    if(attempt===0&&String(e?.message||"").includes("délai de 15 s")){
+     await new Promise(resolve=>setTimeout(resolve,350));
+     continue;
+    }
+    throw new Error("Authentification réussie, mais lecture du profil BuSAF interrompue : "+(e?.message||"réseau lent")+". Ton profil n'a pas été recréé.");
+   }
+  }
+  if(lastError)throw lastError;
+  // Ne jamais appliquer la réponse d'une ancienne session à un autre compte.
+  if(state.userId!==requestedUserId||state.token!==requestedToken)return state.profile;
+  state.profile=Array.isArray(rows)?(rows.find(p=>String(p.user_id)===String(requestedUserId))||rows[0]||null):null;
+  return state.profile;
+ })();
+ const entry={userId:requestedUserId,token:requestedToken,promise:task};
+ busafProfileLoadPromise=entry;
+ try{return await task;}
+ finally{if(busafProfileLoadPromise===entry)busafProfileLoadPromise=null;}
 }
 
 async function ensureMemberProfile(user){
