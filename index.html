@@ -5535,6 +5535,9 @@ async function start(){
     }
     history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
     render();
+    // Dès que le premier écran BuSAF est rendu, le secours ne doit plus remplacer toute l’application pour une erreur asynchrone secondaire.
+    const initialApp=document.getElementById("app");
+    if(initialApp)initialApp.dataset.busafReady="1";
 
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
