@@ -2288,6 +2288,11 @@ html[data-busaf-theme] #app .profile-code-box{background:var(--card);border-colo
 </style>
 
 <style id="busaf-auto-status-cleanup-v1">.market-auto-status{display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:9px;background:#edf5ef;color:#315b40;font-size:11px;font-weight:700;white-space:nowrap}.hub-section-heading>[role="status"]{font-size:11px;color:#52705d}</style>
+<style id="busaf-founder-tile-notifications">
+#app .founder-v2-tile{position:relative}
+#app .founder-tile-badge{position:absolute;top:9px;right:9px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px rgba(120,20,20,.22);z-index:2}
+#app .founder-tile-badge[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -2528,6 +2533,7 @@ function normalScreen(screen){
 
 function setScreen(screen){
  screen=normalScreen(screen);
+ if(isFounder()&&founderTileSources[screen])markFounderTileSeen(screen);
  if(screen==="notifications"){
   state.notifications.forEach(n=>{if(n)n.read=true;});
   saveState();
@@ -3311,7 +3317,74 @@ function founderApp(id,ico,label,desc){
  return `<button class="founder-app" onclick="setScreen('${id}')"><span class="ficon">${ico}</span><b>${label}</b><small>${desc||''}</small></button>`;
 }
 
+
+// Notifications par rubrique de l'espace Fondateur.
+// Les compteurs utilisent les dates des enregistrements Supabase et un repère de dernière consultation local à cet appareil.
+let founderTileNotificationTimer=null;
+const founderTileSources={
+ founderMarket:[["produits","created_at"]],
+ founderPayments:[["ventes","created_at"]],
+ founderWallet:[["busaf_depots","created_at"],["busaf_retraits","created_at"]],
+ founderMembers:[["profils_busaf","created_at"]],
+ founderSupport:[["busaf_contact_requests","created_at"]],
+ founderDirectInvites:[["profils_busaf","created_at","parrain_id"]],
+ founderFinance:[["busaf_commissions","created_at"]],
+ founderStocks:[["busaf_depot_vente","created_at"]],
+ founderAnnouncements:[["busaf_events","created_at","event_type"]]
+};
+function founderTileSeenKey(screen){
+ return "busaf_founder_tile_seen_"+String(state.profile?.id||state.userId||"fondateur")+"_"+String(screen);
+}
+function founderTileCursor(screen){
+ const key=founderTileSeenKey(screen);
+ let value="";
+ try{value=localStorage.getItem(key)||"";}catch(e){}
+ if(!value){value=new Date().toISOString();try{localStorage.setItem(key,value);}catch(e){}}
+ return value;
+}
+function markFounderTileSeen(screen){
+ if(!isFounder()||!founderTileSources[screen])return;
+ try{localStorage.setItem(founderTileSeenKey(screen),new Date().toISOString());}catch(e){}
+ const badge=document.querySelector('[data-founder-tile-badge="'+screen+'"]');
+ if(badge){badge.hidden=true;badge.textContent="";}
+}
+async function refreshFounderTileNotifications(){
+ if(!state.userId||!state.token||!isFounder()||!state.profile?.id)return;
+ const tasks=Object.entries(founderTileSources).map(async([screen,sources])=>{
+  const since=founderTileCursor(screen);
+  const requests=sources.map(async([table,column,filterColumn])=>{
+   let path="/rest/v1/"+table+"?select=id&"+column+"=gt."+encodeURIComponent(since)+"&limit=500";
+   if(filterColumn==="parrain_id")path+="&parrain_id=eq."+encodeURIComponent(state.profile.id);
+   if(filterColumn==="event_type")path+="&event_type=eq.annonce_fondateur";
+   const rows=await api(path,{timeoutMs:12000});
+   if(!Array.isArray(rows))throw new Error("Réponse de données inattendue");
+   return rows.length;
+  });
+  try{
+   const counts=await Promise.all(requests);
+   const count=counts.reduce((total,n)=>total+n,0);
+   const badge=document.querySelector('[data-founder-tile-badge="'+screen+'"]');
+   if(badge){
+    badge.textContent=count>99?"99+":String(count);
+    badge.hidden=count<1;
+    badge.setAttribute("aria-label",count+" nouveauté(s) non consultée(s)");
+    badge.title=count+" nouveauté(s) depuis la dernière consultation";
+   }
+  }catch(error){console.warn("Compteur de rubrique non actualisé ("+screen+"):",error);}
+ });
+ await Promise.all(tasks);
+}
+function startFounderTileNotificationRefresh(){
+ if(!founderTileNotificationTimer){
+  founderTileNotificationTimer=setInterval(()=>{
+   if(state.userId&&isFounder()&&state.screen==="founder")refreshFounderTileNotifications();
+  },45000);
+ }
+ refreshFounderTileNotifications();
+}
+
 function founderHome(){
+ setTimeout(startFounderTileNotificationRefresh,0);
  const name=state.profile?.nom_complet||state.email||'Fondateur';
  const stats=state.founderStats||{};
  const profile=state.profile||{};
@@ -3321,7 +3394,7 @@ function founderHome(){
  const members=Number(stats.members??state.invites.length);
  const sales=Number(stats.sales??state.orders.length);
  const pending=Number(stats.pending||0);
- const tile=(id,ico,label,sub,cls)=>`<button class="founder-v2-tile ${cls}" onclick="setScreen('${id}')"><span>${ico}</span><b>${label}</b><small>${sub}</small><i>Ouvrir →</i></button>`;
+ const tile=(id,ico,label,sub,cls)=>`<button class="founder-v2-tile ${cls}" onclick="setScreen('${id}')"><span>${ico}</span><b>${label}</b><small>${sub}</small><em class="founder-tile-badge" data-founder-tile-badge="${id}" hidden></em><i>Ouvrir →</i></button>`;
  return `<div class="founder-v2">
   <section class="founder-v2-hero"><div class="founder-v2-brand"><div><span>BuSAF</span><small>BUSINESS AFRICAIN · ADMINISTRATION</small></div>${workspaceNotificationButton("founder-v2-notif")}</div><div class="founder-v2-founder-profile"><div class="founder-v2-founder-avatar">${profile.photo_url?'<img src="'+esc(profile.photo_url)+'" alt="Photo du fondateur">':'<span>👑</span><small>Photo du fondateur</small>'}</div><div class="founder-v2-welcome"><small>ESPACE FONDATEUR · COMPTE OFFICIEL</small><h1>${esc(name)}</h1><p>👑 Fondateur BuSAF</p><div class="founder-v2-founder-meta">${esc(countryFlag(founderCountry))} ${esc(founderCountry)} · 📱 ${esc(founderPhone)}</div><div class="founder-v2-founder-code" style="display:flex!important;flex-wrap:wrap;align-items:center;gap:6px;width:max-content;max-width:100%;margin-top:10px;padding:9px 12px;background:#fff4cf!important;border:2px solid #e4bd58!important;border-radius:10px;color:#173b29!important;font-size:12px!important;font-weight:1000!important;letter-spacing:.4px;line-height:1.35;visibility:visible!important;opacity:1!important;overflow-wrap:anywhere"><span style="color:#71500b!important">🔑 CODE PARRAIN :</span><strong style="color:#173b29!important;font-size:14px!important">${esc(String(profile.code_parrain||"").trim()||"BUSAF-FONDATEUR")}</strong></div></div></div><p class="founder-v2-intro">Centre de contrôle — pilote les activités réelles de la plateforme.</p>
    <div class="founder-v2-stats"><div class="founder-kpi founder-kpi-members"><span>👥</span><small>MEMBRES INSCRITS</small><b>${members}</b></div><div class="founder-kpi founder-kpi-sales"><span>🛒</span><small>VENTES CONFIRMÉES</small><b>${Number(stats.confirmed||0)}</b></div><div class="founder-kpi founder-kpi-products"><span>📦</span><small>PRODUITS PUBLIÉS</small><b>${products}</b></div><div class="founder-kpi founder-kpi-revenue"><span>💳</span><small>MONTANT CONFIRMÉ</small><b>${money(stats.revenue||0)}</b></div></div>
@@ -4152,13 +4225,13 @@ async function loadSupportRequests(founder){
   if(ids.length){const ps=await api('/rest/v1/profils_busaf?id=in.('+ids.map(encodeURIComponent).join(',')+')&select=id,user_id,nom_complet');(ps||[]).forEach(p=>state.supportProfiles[p.id]=p);}
  }
 }
-function supportStatus(v){return v==='resolue'?'Résolue':v==='en_cours'?'En cours':'Nouvelle';}
-function supportStatusColor(v){return v==='resolue'?'#176b35':v==='en_cours'?'#8a5a00':'#9b3d18';}
+function supportStatus(v){return (v==='traitee'||v==='resolue')?'Traitée':v==='en_cours'?'En cours':'Nouvelle';}
+function supportStatusColor(v){return (v==='traitee'||v==='resolue')?'#176b35':v==='en_cours'?'#8a5a00':'#9b3d18';}
 function founderSupport(){
  const rows=state.supportRequests||[];
- const pending=rows.filter(r=>r.statut!=='resolue').length;
+ const pending=rows.filter(r=>!['traitee','resolue'].includes(String(r.statut||'').toLowerCase())).length;
  let html='<section class="rule"><h3>🛡️ Centre de réclamations et assistance</h3><p>Reçois les demandes des membres, réponds et suis leur résolution.</p><div class="statgrid"><div class="stat">Demandes reçues<strong>'+rows.length+'</strong></div><div class="stat">À traiter<strong>'+pending+'</strong></div></div><button class="btn alt" onclick="refreshFounderSupport()">↻ ACTUALISER LES DEMANDES</button></section>';
- html+='<section class="rule"><label for="founderSupportSearch">Rechercher une demande</label><input id="founderSupportSearch" type="search" placeholder="Nom, e-mail, objet ou message" oninput="filterFounderSupport()"><label for="founderSupportStatus">Filtrer par statut</label><select id="founderSupportStatus" onchange="filterFounderSupport()"><option value="">Tous les statuts</option><option value="nouvelle">Nouvelles</option><option value="en_cours">En cours</option><option value="resolue">Résolues</option></select></section>';
+ html+='<section class="rule"><label for="founderSupportSearch">Rechercher une demande</label><input id="founderSupportSearch" type="search" placeholder="Nom, e-mail, objet ou message" oninput="filterFounderSupport()"><label for="founderSupportStatus">Filtrer par statut</label><select id="founderSupportStatus" onchange="filterFounderSupport()"><option value="">Tous les statuts</option><option value="nouvelle">Nouvelles</option><option value="en_cours">En cours</option><option value="traitee">Traitées</option></select></section>';
  if(!rows.length)html+='<div class="empty">Aucune demande reçue pour le moment.</div>';
  rows.forEach(r=>{
   const p=(state.supportProfiles||{})[r.profil_id]||{};
@@ -4179,7 +4252,7 @@ function filterFounderSupport(){
 async function refreshFounderSupport(){try{await loadSupportRequests(true);render();}catch(e){alert('Chargement impossible : '+(e.message||e));}}
 function openSupportReply(id){
  const r=(state.supportRequests||[]).find(x=>String(x.id)===String(id));if(!r)return;
- openModal('✉️ Répondre au membre','<p><b>'+esc(r.nom||'Membre')+'</b> — '+esc(r.objet)+'</p><div class="rule"><p style="white-space:pre-wrap">'+esc(r.message)+'</p></div><label>Réponse au membre</label><textarea id="supportReplyText" rows="5" maxlength="3000">'+esc(r.reponse||'')+'</textarea><label>État de la demande</label><select id="supportReplyStatus"><option value="nouvelle">Nouvelle</option><option value="en_cours">En cours</option><option value="resolue">Résolue</option></select><button class="btn" onclick="saveSupportReply(\''+r.id+'\')">ENREGISTRER LA RÉPONSE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+ openModal('✉️ Répondre au membre','<p><b>'+esc(r.nom||'Membre')+'</b> — '+esc(r.objet)+'</p><div class="rule"><p style="white-space:pre-wrap">'+esc(r.message)+'</p></div><label>Réponse au membre</label><textarea id="supportReplyText" rows="5" maxlength="3000">'+esc(r.reponse||'')+'</textarea><label>État de la demande</label><select id="supportReplyStatus"><option value="nouvelle">Nouvelle</option><option value="en_cours">En cours</option><option value="traitee">Traitée</option></select><button class="btn" onclick="saveSupportReply(\''+r.id+'\')">ENREGISTRER LA RÉPONSE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
  document.getElementById('supportReplyStatus').value=r.statut||'nouvelle';
 }
 async function saveSupportReply(id){
