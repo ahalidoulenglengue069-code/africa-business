@@ -3338,7 +3338,7 @@ function founderTileCursor(screen){
  const key=founderTileSeenKey(screen);
  let value="";
  try{value=localStorage.getItem(key)||"";}catch(e){}
- if(!value){value=new Date().toISOString();try{localStorage.setItem(key,value);}catch(e){}}
+ if(!value){value=new Date(Date.now()-30*24*60*60*1000).toISOString();try{localStorage.setItem(key,value);}catch(e){}}
  return value;
 }
 function markFounderTileSeen(screen){
