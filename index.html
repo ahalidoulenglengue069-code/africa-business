@@ -4153,29 +4153,53 @@ async function loadSupportRequests(founder){
  }
 }
 function supportStatus(v){return v==='resolue'?'Résolue':v==='en_cours'?'En cours':'Nouvelle';}
+function supportStatusColor(v){return v==='resolue'?'#176b35':v==='en_cours'?'#8a5a00':'#9b3d18';}
 function founderSupport(){
  const rows=state.supportRequests||[];
- let html='<div class="rule"><h3>Demandes reçues</h3><p>Lis les messages, réponds aux membres et suis leur traitement.</p><button class="btn alt" onclick="refreshFounderSupport()">↻ ACTUALISER</button></div>';
- if(!rows.length)html+='<div class="rule">Aucune demande reçue pour le moment.</div>';
- rows.forEach(r=>{const p=(state.supportProfiles||{})[r.profil_id]||{};html+='<article class="rule" style="margin-top:12px"><b>'+esc(p.nom_complet||r.nom||'Membre BuSAF')+'</b><p><small>'+esc(r.email||'')+' · '+new Date(r.created_at).toLocaleString('fr-FR')+' · '+supportStatus(r.statut)+'</small></p><h3>'+esc(r.objet)+'</h3><p style="white-space:pre-wrap">'+esc(r.message)+'</p>'+(r.reponse?'<div class="notice success"><b>Réponse :</b><p>'+esc(r.reponse)+'</p></div>':'')+'<button class="btn" onclick="openSupportReply(\''+r.id+'\')">✉️ RÉPONDRE / TRAITER</button></article>';});
- return page('🛟 Centre d’assistance',html);
+ const pending=rows.filter(r=>r.statut!=='resolue').length;
+ let html='<section class="rule"><h3>🛡️ Centre de réclamations et assistance</h3><p>Reçois les demandes des membres, réponds et suis leur résolution.</p><div class="statgrid"><div class="stat">Demandes reçues<strong>'+rows.length+'</strong></div><div class="stat">À traiter<strong>'+pending+'</strong></div></div><button class="btn alt" onclick="refreshFounderSupport()">↻ ACTUALISER LES DEMANDES</button></section>';
+ html+='<section class="rule"><label for="founderSupportSearch">Rechercher une demande</label><input id="founderSupportSearch" type="search" placeholder="Nom, e-mail, objet ou message" oninput="filterFounderSupport()"><label for="founderSupportStatus">Filtrer par statut</label><select id="founderSupportStatus" onchange="filterFounderSupport()"><option value="">Tous les statuts</option><option value="nouvelle">Nouvelles</option><option value="en_cours">En cours</option><option value="resolue">Résolues</option></select></section>';
+ if(!rows.length)html+='<div class="empty">Aucune demande reçue pour le moment.</div>';
+ rows.forEach(r=>{
+  const p=(state.supportProfiles||{})[r.profil_id]||{};
+  const search=(p.nom_complet||r.nom||'')+' '+(r.email||'')+' '+(r.objet||'')+' '+(r.message||'');
+  html+='<article class="rule support-request-card" data-status="'+esc(r.statut||'nouvelle')+'" data-search="'+esc(search.toLowerCase())+'" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(p.nom_complet||r.nom||'Membre BuSAF')+'</b><span style="font-size:12px;font-weight:900;color:'+supportStatusColor(r.statut)+'">'+supportStatus(r.statut)+'</span></div><p><small>'+esc(r.email||'E-mail non renseigné')+' · '+new Date(r.created_at).toLocaleString('fr-FR')+'</small></p><h3>'+esc(r.objet)+'</h3><p style="white-space:pre-wrap">'+esc(r.message)+'</p>'+(r.reponse?'<div class="notice success"><b>Réponse envoyée le '+(r.repondu_le?new Date(r.repondu_le).toLocaleString('fr-FR'):'date non renseignée')+' :</b><p style="white-space:pre-wrap">'+esc(r.reponse)+'</p></div>':'<div class="notice warning">Cette demande attend encore une réponse.</div>')+'<button class="btn" onclick="openSupportReply(\''+r.id+'\')">✉️ RÉPONDRE / METTRE À JOUR</button></article>';
+ });
+ return page('🛡️ Centre d’assistance',html);
+}
+function filterFounderSupport(){
+ const q=(document.getElementById('founderSupportSearch')?.value||'').trim().toLowerCase();
+ const status=document.getElementById('founderSupportStatus')?.value||'';
+ document.querySelectorAll('.support-request-card').forEach(card=>{
+  const matchesText=!q||(card.dataset.search||'').includes(q);
+  const matchesStatus=!status||card.dataset.status===status;
+  card.style.display=matchesText&&matchesStatus?'':'none';
+ });
 }
 async function refreshFounderSupport(){try{await loadSupportRequests(true);render();}catch(e){alert('Chargement impossible : '+(e.message||e));}}
 function openSupportReply(id){
  const r=(state.supportRequests||[]).find(x=>String(x.id)===String(id));if(!r)return;
- openModal('✉️ Répondre au membre','<p><b>'+esc(r.nom||'Membre')+'</b> — '+esc(r.objet)+'</p><div class="rule"><p>'+esc(r.message)+'</p></div><label>Réponse</label><textarea id="supportReplyText" rows="5" maxlength="3000">'+esc(r.reponse||'')+'</textarea><label>Statut</label><select id="supportReplyStatus"><option value="nouvelle">Nouvelle</option><option value="en_cours">En cours</option><option value="resolue">Résolue</option></select><button class="btn" onclick="saveSupportReply(\''+r.id+'\')">ENREGISTRER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+ openModal('✉️ Répondre au membre','<p><b>'+esc(r.nom||'Membre')+'</b> — '+esc(r.objet)+'</p><div class="rule"><p style="white-space:pre-wrap">'+esc(r.message)+'</p></div><label>Réponse au membre</label><textarea id="supportReplyText" rows="5" maxlength="3000">'+esc(r.reponse||'')+'</textarea><label>État de la demande</label><select id="supportReplyStatus"><option value="nouvelle">Nouvelle</option><option value="en_cours">En cours</option><option value="resolue">Résolue</option></select><button class="btn" onclick="saveSupportReply(\''+r.id+'\')">ENREGISTRER LA RÉPONSE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
  document.getElementById('supportReplyStatus').value=r.statut||'nouvelle';
 }
 async function saveSupportReply(id){
  const reponse=(document.getElementById('supportReplyText')?.value||'').trim(),statut=document.getElementById('supportReplyStatus')?.value||'en_cours';
  if(!reponse){alert('Écris une réponse avant de continuer.');return;}
- try{await api('/rest/v1/busaf_contact_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({reponse,statut,repondu_par:state.userId,repondu_le:new Date().toISOString(),updated_at:new Date().toISOString()})});const req=(state.supportRequests||[]).find(x=>String(x.id)===String(id));const target=(state.supportProfiles||{})[req?.profil_id]?.user_id;if(target){try{await api('/rest/v1/busaf_events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({event_type:'assistance_reponse',title:'📨 Le fondateur a répondu à ta demande',details:{request_id:id,objet:req?.objet||''},user_id:target})});}catch(notifyError){console.warn('Notification assistance non envoyée:',notifyError);}}closeModal();await refreshFounderSupport();alert('Réponse enregistrée. Le membre peut la consulter dans son suivi.');}
- catch(e){alert('Échec de la réponse : '+(e.message||e));}
+ try{
+  await api('/rest/v1/busaf_contact_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({reponse,statut,repondu_par:state.userId,repondu_le:new Date().toISOString(),updated_at:new Date().toISOString()})});
+  const req=(state.supportRequests||[]).find(x=>String(x.id)===String(id));
+  const target=(state.supportProfiles||{})[req?.profil_id]?.user_id;
+  if(target){try{await api('/rest/v1/busaf_events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({event_type:'assistance_reponse',title:'📨 Le fondateur a répondu à ta demande',details:{request_id:id,objet:req?.objet||''},user_id:target})});}catch(notifyError){console.warn('Notification assistance non envoyée:',notifyError);}}
+  closeModal();await refreshFounderSupport();alert('Réponse enregistrée. Le membre peut la consulter dans son suivi.');
+ }catch(e){alert('Échec de la réponse : '+(e.message||e));}
 }
 function memberSupportRequests(){
- const rows=state.supportRequests||[];let html='<button class="btn alt" onclick="refreshMemberSupport()">↻ ACTUALISER</button>';
- if(!rows.length)html+='<div class="rule">Tu n’as pas encore envoyé de demande.</div>';
- rows.forEach(r=>{html+='<article class="rule" style="margin-top:12px"><b>'+esc(r.objet)+'</b><p><small>'+new Date(r.created_at).toLocaleString('fr-FR')+' · '+supportStatus(r.statut)+'</small></p><p style="white-space:pre-wrap">'+esc(r.message)+'</p>'+(r.reponse?'<div class="notice success"><b>Réponse du fondateur</b><p style="white-space:pre-wrap">'+esc(r.reponse)+'</p></div>':'<p>En attente de la réponse du fondateur.</p>')+'</article>';});
+ const rows=state.supportRequests||[];
+ let html='<section class="rule"><h3>📨 Mes réclamations et demandes</h3><p>Envoie un problème rencontré sur BuSAF, puis consulte ici son statut et la réponse du Fondateur.</p><button class="btn" onclick="openContactModal()">＋ ENVOYER UNE NOUVELLE DEMANDE</button><button class="btn alt" onclick="refreshMemberSupport()">↻ ACTUALISER MON SUIVI</button></section>';
+ if(!rows.length)html+='<div class="empty">Tu n’as pas encore envoyé de demande. Utilise le bouton ci-dessus pour contacter le Fondateur.</div>';
+ rows.forEach(r=>{
+  html+='<article class="rule" style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(r.objet)+'</b><span style="font-size:12px;font-weight:900;color:'+supportStatusColor(r.statut)+'">'+supportStatus(r.statut)+'</span></div><p><small>Envoyée le '+new Date(r.created_at).toLocaleString('fr-FR')+'</small></p><p style="white-space:pre-wrap">'+esc(r.message)+'</p>'+(r.reponse?'<div class="notice success"><b>Réponse du Fondateur'+(r.repondu_le?' · '+new Date(r.repondu_le).toLocaleString('fr-FR'):'')+'</b><p style="white-space:pre-wrap">'+esc(r.reponse)+'</p></div>':'<div class="notice warning">Ta demande est enregistrée. Le Fondateur n’a pas encore répondu.</div>')+'</article>';
+ });
  return page('📨 Suivi de mes demandes',html);
 }
 async function refreshMemberSupport(){try{await loadSupportRequests(false);render();}catch(e){alert('Chargement impossible : '+(e.message||e));}}
