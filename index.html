@@ -5397,6 +5397,8 @@ function render(){
      if(state.screen==='founderAnnouncements')setTimeout(()=>loadFounderAnnouncements().catch(()=>{}),0);
      if(state.screen==='founderWallet')setTimeout(()=>loadFounderWallet().catch(()=>{}),0);
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+founderQuick();
+    // Les badges doivent être recherchés après insertion des tuiles dans le DOM.
+    if(state.screen==="founder")setTimeout(()=>{if(state.screen==="founder")refreshFounderTileNotifications();},80);
     if(state.screen==='founder' && (!state.founderStats || !state.founderStats.loadedAt || Date.now()-state.founderStats.loadedAt>60000)){ setTimeout(()=>{if(state.screen==='founder')founderLoadStats().then(()=>{if(state.screen==='founder')render();}).catch(e=>console.warn('Indicateurs fondateur indisponibles:',e));},0); }
       if(state.screen==='founderMembers' && !state.founderMembersLoaded && !state.founderMembersLoading){ setTimeout(()=>refreshFounderMembers(),0); }
       if(state.screen==='founderPayments' && !state.founderPaymentsLoaded && !state.founderPaymentsLoading){ setTimeout(()=>refreshFounderPayments(),0); }
