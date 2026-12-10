@@ -4473,10 +4473,18 @@ async function saveMarketProduct(editId=''){
  });
 }
 function memberBoutique(){
- const list=state.boutiqueProducts.length?`<div class="productgrid">${state.boutiqueProducts.map((p,i)=>`<div class="product">${p.image?`<img src="${p.image}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px">`:'<div class="emoji">🏪</div>'}<h3>${esc(p.name)}</h3><div class="price">${money(p.price)}</div><p class="small">${esc(p.description||'')}</p><button class="btn" onclick="openBoutiqueSale(${i})">🛒 VENDRE</button></div>`).join('')}</div>`:`<div class="empty">Aucun produit dans ta Boutique personnelle.</div>`;
- return page("🏪 Ma Boutique",`<div class="statgrid"><div class="stat">Ouverture<strong>GRATUITE</strong></div><div class="stat">Prélèvement publication<strong>5 %</strong></div></div><div class="notice">Pour ouvrir et publier dans ta Boutique, tu dois avoir au moins <strong>un achat confirmé</strong> d'un produit du Marché BuSAF. Les produits physiques de ta Boutique restent séparés du Marché.</div><button class="btn" onclick="openBoutiqueProductForm()">🏪 OUVRIR / AJOUTER UN PRODUIT</button>${list}`);
+ const rate=Number(state.benefitRate||40);
+ return page("🏪 Ma Boutique numérique",`
+  <div class="notice success"><strong>Ta vitrine BuSAF est numérique.</strong><br>BuSAF est consacré aux produits numériques. La publication et la vente de produits physiques sont suspendues.</div>
+  <div class="statgrid">
+   <div class="stat">Bénéfice vendeur<strong>${rate} %</strong></div>
+   <div class="stat">Paiements<strong>Après confirmation</strong></div>
+  </div>
+  <div class="rule"><h3>🛒 Choisir un produit numérique</h3><p>Retrouve les produits disponibles dans le Marché BuSAF. Ouvre la fiche d’un produit puis utilise son option de partage pour inviter tes acheteurs.</p><button class="btn" onclick="setScreen('market')">OUVRIR LE MARCHÉ NUMÉRIQUE</button></div>
+  <div class="rule"><h3>💰 Suivre mes gains</h3><p>Les bénéfices vendeur sont comptabilisés uniquement après confirmation réelle de la vente.</p><button class="btn" onclick="setScreen('profits')">CONSULTER MES BÉNÉFICES</button><button class="btn alt" onclick="setScreen('commissions')">MES COMMISSIONS</button></div>
+  <div class="notice">Aucun frais de publication de 5 % n’est prélevé depuis cette rubrique. Tes anciens éléments locaux ne sont pas supprimés.</div>
+ `);
 }
-
 async function hasConfirmedMarketPurchase(){
  if(!state.userId||!state.token||!state.profile?.id)return false;
 
@@ -4495,74 +4503,10 @@ async function hasConfirmedMarketPurchase(){
 }
 
 async function openBoutiqueProductForm(){
- if(!state.userId||!state.token){
-   openModal('🔐 Boutique BuSAF',`<div class="notice warning">Tu dois être connecté pour créer ta Boutique.</div><button class="btn" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
-   return;
- }
-
- await loadProfile();
- if(!state.profile?.id){
-   openModal('⚠️ Boutique BuSAF',`<div class="notice warning">Ton profil BuSAF n'est pas chargé. Reconnecte-toi puis réessaie.</div><button class="btn" onclick="closeModal()">OK</button>`);
-   return;
- }
-
- if(!isFounder()){
-   openModal('🛒 Achat requis',`<div class="notice warning"><strong>Tu ne peux pas encore créer ta Boutique.</strong><br>Tu dois d'abord acheter au moins un produit du Marché BuSAF et attendre la <strong>confirmation du paiement</strong>.</div><button class="btn" onclick="closeModal();setScreen('market')">ACHETER UN PRODUIT</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
-   const ok=await hasConfirmedMarketPurchase();
-   if(!ok)return;
-   closeModal();
- }
-
- openModal('➕ Ajouter un produit physique',`<label>Photo du produit</label><input id="bpPhoto" type="file" accept="image/*"><label>Nom</label><input id="bpName"><label>Prix FCFA</label><input id="bpPrice" type="number" min="1"><label>Description</label><textarea id="bpDesc"></textarea><div class="notice warning">À la publication, BuSAF prélève immédiatement 5 % du prix indiqué. Le produit reste affiché à son prix exact.</div><button class="btn" onclick="saveBoutiqueProduct()">VALIDER ET PUBLIER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal("🏪 Ma Boutique numérique",`<div class="notice warning">La publication de produits physiques est suspendue. Pour vendre un produit numérique, passe par le Marché BuSAF et utilise le partage du produit.</div><button class="btn" onclick="closeModal();setScreen('market')">OUVRIR LE MARCHÉ NUMÉRIQUE</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
-
 async function saveBoutiqueProduct(){
- const f=document.getElementById('bpPhoto')?.files?.[0],name=document.getElementById('bpName')?.value.trim(),price=Number(document.getElementById('bpPrice')?.value||0),description=document.getElementById('bpDesc')?.value.trim();
- if(!f||!name||price<=0){alert('Photo, nom et prix valides obligatoires.');return;}
- if(!state.userId||!state.token){alert('Tu dois être connecté pour publier un produit.');return;}
- await loadProfile();
- const creatorId=state.profile?.id;
- if(!creatorId){alert('Ton profil BuSAF n’est pas chargé. Déconnecte-toi puis reconnecte-toi avant de publier.');return;}
-
- if(!isFounder()){
-   const allowed=await hasConfirmedMarketPurchase();
-   if(!allowed){
-     closeModal();
-     openModal('🛒 Achat requis',`<div class="notice warning"><strong>Publication bloquée.</strong><br>Avant de créer ta Boutique, tu dois avoir au moins un <strong>achat confirmé</strong> d'un produit du Marché BuSAF.</div><button class="btn" onclick="closeModal();setScreen('market')">ACHETER UN PRODUIT</button><button class="btn alt" onclick="closeModal()">OK</button>`);
-     return;
-   }
- }
-
- const fee=price*.05;
- const reader=new FileReader();
- reader.onload=async()=>{
-   const localProduct={name,price,description,image:reader.result,createdAt:new Date().toISOString(),publicationFee:fee,ownerId:state.userId};
-   try{
-     const body={Produits:name,nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId};
-     let created=null;
-     try{
-       const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)});
-       created=Array.isArray(rows)?rows[0]:rows;
-     }catch(dbErr){
-       console.warn('Insertion image/catalogue DB:',dbErr);
-       // Si une politique ou une colonne optionnelle bloque la première tentative, on conserve une version minimale du produit.
-       const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId})});
-       created=Array.isArray(rows)?rows[0]:rows;
-     }
-     if(!created?.id)throw new Error("Le produit n'a pas été enregistré dans le Marché.");
-     localProduct.dbId=created.id;
-     state.boutiqueProducts.unshift(localProduct);
-     addNotification('🏪 Produit publié',`${name} est maintenant publié. Le prélèvement de publication de 5 % doit être confirmé côté serveur en production.`,'boutique_publish');
-     saveState();
-     state.marketCatalogLoaded=false;
-     await loadMarketCatalog(true);
-     closeModal();render();
-     openModal('✅ Produit publié',`<div class="notice success"><strong>${esc(name)}</strong> est maintenant publié dans ta <strong>🏪 Boutique</strong> pour les autres membres.</div><div class="notice">Prix public : ${money(price)}<br>Prélèvement BuSAF à la publication : ${money(fee)} (5 %).</div><button class="btn" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" onclick="closeModal()">OK</button>`);
-   }catch(e){
-     alert('❌ Publication impossible : '+e.message);
-   }
- };
- reader.readAsDataURL(f);
+ openModal("Publication suspendue",`<div class="notice warning">Aucun produit physique n’a été publié. Utilise le Marché BuSAF pour les produits numériques.</div><button class="btn" onclick="closeModal();setScreen('market')">OUVRIR LE MARCHÉ</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
 function openBoutiqueSale(i){const p=state.boutiqueProducts[i];if(!p)return;openModal("🏪 Boutique physique suspendue",`<div class="notice warning"><strong>Cette fonction est temporairement suspendue.</strong><br>BuSAF ne doit pas enregistrer une vente physique ni créditer un bénéfice sans paiement vérifié côté serveur.</div><div class="rule"><strong>${esc(p.name)}</strong><br>Prix affiché : ${money(p.price)}</div><p>Les ventes de la Boutique physique seront réactivées uniquement après mise en place d’un parcours de paiement sécurisé.</p><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
 function confirmBoutiqueSale(i){openModal("Vente non enregistrée",`<div class="notice warning">La Boutique physique est suspendue. Aucune vente, commande, notification de paiement ou augmentation de portefeuille n’a été créée.</div><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
@@ -5219,12 +5163,8 @@ async function copyBuSAFText(){
 }
 
 function memberStockBoutique(){
- const realProducts=filterRealProducts(state.boutiqueProducts);
- state.boutiqueProducts=realProducts;
- saveState();
- return page("🏷️ Stock Boutique",`<div class="stat">Produits<strong>${realProducts.length}</strong></div><div class="notice">Stock séparé du Marché BuSAF.</div>${realProducts.length?`<ul class="list">${realProducts.map((p,i)=>`<li><strong>${esc(p.name)}</strong><br>${money(p.price)}<br>${esc(p.description||"")}<button class="btn" onclick="openBoutiqueSale(${i})">VENDRE</button></li>`).join("")}</ul>`:`<div class="empty">Aucun produit. Ajoute d'abord un produit dans Ma Boutique.</div>`}<button class="btn" onclick="setScreen('boutique')">GÉRER MA BOUTIQUE</button>`);
+ return page("🏷️ Ma vitrine numérique",`<div class="notice">Le stock de produits physiques est suspendu sur BuSAF. Les produits numériques se consultent et se partagent depuis le Marché BuSAF.</div><button class="btn" onclick="setScreen('market')">OUVRIR LE MARCHÉ NUMÉRIQUE</button><button class="btn alt" onclick="setScreen('boutique')">RETOUR À MA BOUTIQUE</button>`);
 }
-
 function memberMeetings(){const list=state.meetings.length?`<ul class="list">${state.meetings.map((x,i)=>`<li><strong>${esc(x.type)}</strong><br>${esc(x.date)} à ${esc(x.time)}<br><span class="small">${esc(x.status||"Prévue")}</span><button class="btn" onclick="joinMeeting(${i})">🎥 REJOINDRE EN DIRECT</button></li>`).join("")}</ul>`:`<div class="empty">Aucune réunion programmée.</div>`;return page("🎥 Réunions",`<div class="rule"><h3>RÉUNION GÉNÉRALE</h3><p>Créée uniquement par le fondateur et visible par les membres connectés.</p></div><div class="rule"><h3>Réunions personnelles</h3><p>Avec tes invités ou clients.</p></div><button class="btn" onclick="createMeeting()">➕ CRÉER UNE RÉUNION</button>${list}`);}
 function memberNotifications(){
  const unread=unreadNotificationCount();
