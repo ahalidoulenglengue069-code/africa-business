@@ -5134,9 +5134,9 @@ async function loadMemberProfits(){
    api('/rest/v1/busaf_commissions?select=type_commission,montant,statut&beneficiaire_id=eq.'+encodeURIComponent(state.profile.id)+'&limit=500',{timeoutMs:15000}),
    api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:state.profile.id,p_compte:'Compte Marché'}),timeoutMs:12000})
   ]);
-  const confirmed=(Array.isArray(commissions)?commissions:[]).filter(x=>x.statut==='confirmee');
-  const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo')).reduce((n,x)=>n+Number(x.montant||0),0);
-  const referral=confirmed.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Number(x.montant||0),0);
+  const confirmed=(Array.isArray(commissions)?commissions:[]).filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
+  const seller=confirmed.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const referral=confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
   const balance=Number(balanceResult);
   if(!Number.isFinite(balance))throw new Error('Solde du portefeuille invalide.');
   sellerEl.textContent=money(seller);referralEl.textContent=money(referral);walletEl.textContent=money(Math.max(0,balance));
