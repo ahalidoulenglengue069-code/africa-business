@@ -2527,7 +2527,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","trainingCenter","sellerAcademy","sellerLeaderboard"];
+ const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","trainingCenter","sellerAcademy","sellerLeaderboard","sellerDashboard"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -2541,6 +2541,7 @@ function setScreen(screen){
  if(screen===state.screen){
   if((screen==="trainingCenter"||screen==="sellerAcademy")&&state.userId)loadTrainingProgressFromServer();
   if(screen==="sellerLeaderboard"&&state.userId)loadSellerLeaderboard();
+  if(screen==="sellerDashboard"&&state.userId)loadMemberSellerDashboard();
   if((screen==="member"||screen==="partner")&&state.userId)loadMemberSalesProgress();
   if(screen==="member"&&state.userId)loadMemberHomeMetrics();
   if(screen==="notifications")render();
