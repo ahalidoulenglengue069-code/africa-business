@@ -4738,10 +4738,10 @@ let memberOrdersServer=[];
 let memberOrdersLoading=false;
 let memberOrdersError="";
 function memberOrderStatus(status){
- const s=String(status||"").toLowerCase();
- if(["confirmee","confirmée","confirme","confirmé","validee","validée","valide","terminee","terminée","completed","complete","success","paid","successful"].includes(s))return "Confirmée";
+ const s=String(status||"").trim().toLowerCase();
+ if(["confirmee","confirmée","validee","validée"].includes(s))return "Confirmée";
  if(s==="expiree"||s==="expirée")return "Expirée";
- if(s==="echec"||s==="failed"||s==="failure")return "Échec";
+ if(s==="echec"||s==="échec"||s==="failed"||s==="failure")return "Échec";
  if(s==="refusee"||s==="refusée")return "Refusée";
  return "En attente";
 }
