@@ -5099,7 +5099,7 @@ async function loadMemberSellerDashboard(){
   set('sellerDashBalance',moneyValue(balance));
   if(recent)recent.innerHTML=all.length?all.slice(0,8).map(x=>{
    const p=productMap.get(String(x.produit_id));
-   return '<article class="rule"><strong>'+esc(p?.nom||'Produit numérique BuSAF')+'</strong><br>'+esc(x._kind)+' · '+moneyValue(x.montant)+' FCFA<br><small>'+esc(dateLabel(x._date))+'</small><div class="small">Paiement confirmé</div></article>';
+   return '<article class="rule"><strong>'+esc(p?.nom||'Produit numérique BuSAF')+'</strong><br>'+esc(x._kind)+' · '+moneyValue(x.montant)+'<br><small>'+esc(dateLabel(x._date))+'</small><div class="small">Paiement confirmé</div></article>';
   }).join(''):'<div class="empty">Aucune vente numérique confirmée pour le moment. Les ventes en attente ou expirées ne sont pas comptabilisées.</div>';
   if(message)message.textContent='Données synchronisées depuis Supabase. Le chiffre d’affaires correspond aux montants des ventes confirmées ; les bénéfices affichés proviennent uniquement des commissions enregistrées et confirmées.';
  }catch(e){
