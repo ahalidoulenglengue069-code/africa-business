@@ -5065,52 +5065,59 @@ async function loadMemberSellerDashboard(){
  const dateKey=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
  const dateLabel=v=>{if(!v)return 'Date non renseignée';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('fr-FR');};
  const set=(id,v)=>{const n=el(id);if(n)n.textContent=String(v);};
- if(message)message.textContent='Chargement des ventes et commissions confirmées…';
+ if(message)message.textContent='Actualisation indépendante des ventes, commissions et du solde…';
  if(recent)recent.innerHTML='<div class="empty">Chargement de l’historique…</div>';
- try{
-  const pid=encodeURIComponent(profileId);
-  const [sales,resales,products,commissions,balanceResult]=await Promise.all([
-   api('/rest/v1/ventes?select=id,produit_id,montant,statut,date_vente,created_at&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
-   api('/rest/v1/busaf_reventes?select=id,produit_id,montant,statut,created_at,quantite&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
-   api('/rest/v1/produits?select=id,nom,type_produit&limit=3000',{timeoutMs:15000}),
-   api('/rest/v1/busaf_commissions?select=id,type_commission,montant,statut,created_at&beneficiaire_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
-   api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:profileId,p_compte:'Compte Marché'}),timeoutMs:12000})
-  ]);
-  if(String(state.profile?.id||'')!==profileId||String(state.userId||'')!==userId)return;
-  if(![sales,resales,products,commissions].every(Array.isArray))throw new Error('Supabase a retourné des données incomplètes.');
+ const pid=encodeURIComponent(profileId);
+ const requests=await Promise.allSettled([
+  api('/rest/v1/ventes?select=id,produit_id,montant,statut,date_vente,created_at&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+  api('/rest/v1/busaf_reventes?select=id,produit_id,montant,statut,created_at,quantite&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+  api('/rest/v1/produits?select=id,nom,type_produit&limit=3000',{timeoutMs:15000}),
+  api('/rest/v1/busaf_commissions?select=id,type_commission,montant,statut,created_at&beneficiaire_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+  api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:profileId,p_compte:'Compte Marché'}),timeoutMs:12000})
+ ]);
+ if(String(state.profile?.id||'')!==profileId||String(state.userId||'')!==userId)return;
+ const value=i=>requests[i].status==='fulfilled'?requests[i].value:null;
+ const sales=value(0),resales=value(1),products=value(2),commissions=value(3),balanceResult=value(4);
+ const issues=[];
+ const salesReady=Array.isArray(sales)&&Array.isArray(resales)&&Array.isArray(products);
+ if(salesReady){
   const productMap=new Map(products.map(p=>[String(p.id),p]));
-  const digital=row=>String(productMap.get(String(row.produit_id))?.type_produit||'').toLowerCase()==='digital';
+  const digital=row=>String(productMap.get(String(row.produit_id))?.type_produit||'').trim().toLowerCase()==='digital';
   const all=[
    ...sales.filter(x=>confirmed(x.statut)&&digital(x)).map(x=>({...x,_kind:'Vente directe',_date:x.date_vente||x.created_at})),
    ...resales.filter(x=>confirmed(x.statut)&&digital(x)).map(x=>({...x,_kind:'Revente',_date:x.created_at}))
   ].sort((a,b)=>new Date(b._date||0)-new Date(a._date||0));
   const thisMonth=all.filter(x=>dateKey(x._date)===monthKey);
   const turnover=rows=>rows.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
-  const confirmedCommissions=commissions.filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
-  const sellerProfit=confirmedCommissions.filter(x=>String(x.type_commission||'').startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
-  const referralProfit=confirmedCommissions.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
-  const balance=Number(balanceResult);
-  if(!Number.isFinite(balance))throw new Error('Le solde du compte marché n’a pas pu être vérifié.');
   set('sellerDashSales',all.length);
   set('sellerDashMonthSales',thisMonth.length);
   set('sellerDashRevenue',moneyValue(turnover(all)));
   set('sellerDashMonthRevenue',moneyValue(turnover(thisMonth)));
-  set('sellerDashProfit',moneyValue(sellerProfit));
-  set('sellerDashReferral',moneyValue(referralProfit));
-  set('sellerDashBalance',moneyValue(balance));
   if(recent)recent.innerHTML=all.length?all.slice(0,8).map(x=>{
    const p=productMap.get(String(x.produit_id));
    return '<article class="rule"><strong>'+esc(p?.nom||'Produit numérique BuSAF')+'</strong><br>'+esc(x._kind)+' · '+moneyValue(x.montant)+'<br><small>'+esc(dateLabel(x._date))+'</small><div class="small">Paiement confirmé</div></article>';
   }).join(''):'<div class="empty">Aucune vente numérique confirmée pour le moment. Les ventes en attente ou expirées ne sont pas comptabilisées.</div>';
-  if(message)message.textContent='Données synchronisées depuis Supabase. Le chiffre d’affaires correspond aux montants des ventes confirmées ; les bénéfices affichés proviennent uniquement des commissions enregistrées et confirmées.';
- }catch(e){
-  console.error('Tableau de bord vendeur BuSAF:',e);
-  if(message)message.textContent='Synchronisation incomplète : '+(e.message||'Erreur Supabase')+'. Aucun montant estimé ou non confirmé n’est affiché.';
-  if(recent)recent.innerHTML='<div class="notice warning">Historique vendeur indisponible pour le moment.</div>';
-  for(const id of ids)if(el(id))el(id).textContent='Indisponible';
+ }else{
+  ['sellerDashSales','sellerDashMonthSales','sellerDashRevenue','sellerDashMonthRevenue'].forEach(id=>set(id,'Indisponible'));
+  if(recent)recent.innerHTML='<div class="notice warning">Les ventes et le catalogue numérique n’ont pas tous pu être vérifiés. Réessaie l’actualisation.</div>';
+  issues.push('ventes / catalogue');
  }
+ if(Array.isArray(commissions)){
+  const confirmedCommissions=commissions.filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
+  const sellerProfit=confirmedCommissions.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const referralProfit=confirmedCommissions.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  set('sellerDashProfit',moneyValue(sellerProfit));
+  set('sellerDashReferral',moneyValue(referralProfit));
+ }else{
+  set('sellerDashProfit','Indisponible');set('sellerDashReferral','Indisponible');issues.push('commissions');
+ }
+ const balance=Number(balanceResult);
+ if(balanceResult!==null&&Number.isFinite(balance))set('sellerDashBalance',moneyValue(balance));
+ else{set('sellerDashBalance','Indisponible');issues.push('solde');}
+ if(message)message.textContent=issues.length
+  ?'Synchronisation partielle : '+issues.join(', ')+'. Les autres données affichées ont été vérifiées. Aucun montant manquant n’est remplacé par zéro.'
+  :'Toutes les données vendeur sont synchronisées depuis Supabase. Seules les ventes numériques et opérations confirmées sont comptabilisées.';
 }
-
 function memberProfits(){
  return page("💰 Mes Bénéfices",`
  <div class="profit-cards">
