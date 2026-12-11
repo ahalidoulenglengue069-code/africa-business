@@ -4749,6 +4749,7 @@ async function loadMemberOrders(){
  if(!state.profile?.id||!state.token)return;
  memberOrdersLoading=true;memberOrdersError="";
  try{
+  if(!state.marketCatalogLoaded)await loadMarketCatalog();
   const [sales,resales]=await Promise.all([
    api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at&acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100'),
    api('/rest/v1/busaf_reventes?select=id,produit_id,quantite,montant,statut,reference,moyen_paiement,nom_client,created_at&vendeur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100')
