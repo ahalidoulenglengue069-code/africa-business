@@ -3708,7 +3708,7 @@ async function loadFounderPartner(){
  const box=document.getElementById('fpList');
  if(!isFounder())return;
  if(box)box.innerHTML='<div class="empty">Vérification des ventes numériques confirmées…</div>';
- const confirmedStatus=new Set(['confirmee','confirmée','confirme','confirmé','validee','validée','valide','terminee','terminée','completed','complete','success','paid','successful']);
+ const confirmedStatus=new Set(['confirmee','validee']);
  const monthKey=new Date().toISOString().slice(0,7);
  const isConfirmed=s=>confirmedStatus.has(String(s||'').trim().toLowerCase());
  const monthOf=value=>{if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,7);};
