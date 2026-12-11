@@ -5213,11 +5213,11 @@ async function loadMemberDepositHistory(){
   const target=current();if(!target)return;
   if(!Array.isArray(rows)||!rows.length){target.innerHTML='<div class="empty">Aucun dépôt enregistré pour ce compte.</div>';return;}
   target.innerHTML=rows.map(r=>{
-   const status=String(r.statut||'inconnu').toLowerCase();
-   const label=['confirme','confirmé','confirmee','confirmée','paye','payé','payee','payée','success','succeeded'].includes(status)?'CONFIRMÉ':status==='en_attente'?'EN ATTENTE DE PAIEMENT / VALIDATION':['echec','échec','failed','cancelled','annule','annulé'].includes(status)?'ÉCHEC / ANNULÉ':['refuse','refusé'].includes(status)?'REFUSÉ':String(r.statut||'À VÉRIFIER').replace(/_/g,' ').toUpperCase();
+   const status=String(r.statut||'inconnu').trim().toLowerCase();
+   const label=['confirme','confirmé','confirmee','confirmée'].includes(status)?'CONFIRMÉ':status==='en_attente'?'EN ATTENTE DE PAIEMENT / VALIDATION':['echec','échec','failed','cancelled','annule','annulé'].includes(status)?'ÉCHEC / ANNULÉ':['refuse','refusé'].includes(status)?'REFUSÉ':String(r.statut||'À VÉRIFIER').replace(/_/g,' ').toUpperCase();
    const color=label==='CONFIRMÉ'?'#16733a':['ÉCHEC / ANNULÉ','REFUSÉ'].includes(label)?'#b3261e':'#8a5a00';
    const date=r.created_at?new Date(r.created_at).toLocaleString('fr-FR'):'Date inconnue';
-   return '<div class="rule" style="margin:8px 0;border-left:4px solid #16733a"><strong style="color:#16733a">📥 DÉPÔT DEMANDÉ : '+esc(money(Number(r.montant||0)))+'</strong><div>Compte : '+esc(String(r.compte||'Compte non précisé'))+' · '+esc(String(r.operateur||'Opérateur non précisé'))+'</div><div class="small">'+esc(date)+'</div><div style="font-weight:900;color:'+color+';margin-top:5px">STATUT : '+esc(label)+'</div><div class="small">Référence : '+esc(String(r.reference||r.id||'—'))+'</div></div>';
+   return '<div class="rule" style="margin:8px 0;border-left:4px solid '+color+'"><strong style="color:'+color+'">📥 DÉPÔT DEMANDÉ : '+esc(money(Number(r.montant||0)))+'</strong><div>Compte : '+esc(String(r.compte||'Compte non précisé'))+' · '+esc(String(r.operateur||'Opérateur non précisé'))+'</div><div class="small">'+esc(date)+'</div><div style="font-weight:900;color:'+color+';margin-top:5px">STATUT : '+esc(label)+'</div><div class="small">Référence : '+esc(String(r.reference||r.id||'—'))+'</div></div>';
   }).join('');
  }catch(e){
   console.error('Historique des dépôts BuSAF:',e);
@@ -5238,8 +5238,8 @@ async function loadMemberWithdrawalHistory(){
   const target=current();if(!target)return;
   if(!Array.isArray(rows)||!rows.length){target.innerHTML='<div class="empty">Aucun retrait enregistré pour ce compte.</div>';return;}
   target.innerHTML=rows.map(r=>{
-   const status=String(r.statut||'inconnu').toLowerCase();
-   const label=['confirme','payee','payé','paye','success','succeeded'].includes(status)?'PAYÉ':['approuve','approuvé'].includes(status)?'APPROUVÉ — EN ATTENTE DE PAIEMENT':status==='en_attente'?'EN ATTENTE DE VALIDATION':['echec','échec','failed'].includes(status)?'ÉCHEC':['refuse','refusé'].includes(status)?'REFUSÉ':String(r.statut||'À VÉRIFIER').replace(/_/g,' ').toUpperCase();
+   const status=String(r.statut||'inconnu').trim().toLowerCase();
+   const label=['paye','payé'].includes(status)?'PAYÉ':['approuve','approuvé'].includes(status)?'APPROUVÉ — EN ATTENTE DE PAIEMENT':status==='en_attente'?'EN ATTENTE DE VALIDATION':['echec','échec','failed'].includes(status)?'ÉCHEC':['refuse','refusé'].includes(status)?'REFUSÉ':String(r.statut||'À VÉRIFIER').replace(/_/g,' ').toUpperCase();
    const color=label==='PAYÉ'?'#16733a':['REFUSÉ','ÉCHEC'].includes(label)?'#b3261e':'#8a5a00';
    const date=r.created_at?new Date(r.created_at).toLocaleString('fr-FR'):'Date inconnue';
    return '<div class="rule" style="margin:8px 0;border-left:4px solid #b17b42"><strong style="color:#8a633b">📤 RETRAIT DEMANDÉ : '+esc(money(Number(r.montant||0)))+'</strong><div>Vers '+esc(String(r.operateur||'Opérateur'))+' · '+esc(String(r.numero_mobile_money||'Numéro non indiqué'))+'</div><div class="small">'+esc(date)+'</div><div style="font-weight:900;color:'+color+';margin-top:5px">STATUT : '+esc(label)+'</div><div class="small">Référence : '+esc(String(r.id||'—'))+'</div></div>';
