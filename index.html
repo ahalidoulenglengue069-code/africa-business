@@ -4768,10 +4768,29 @@ async function loadMemberOrders(){
  }catch(e){memberOrdersError=e.message||"Impossible de charger l'historique des commandes.";}
  finally{memberOrdersLoading=false;if(state.screen==="orders")render();}
 }
+function memberOrderTrackingCard(o){
+ const isPurchase=o.kind==="Achat";
+ const confirmed=o.status==="Confirmée";
+ const terminal=["Expirée","Échec","Refusée"].includes(o.status);
+ const tone=confirmed?"#287a55":terminal?"#a64b42":"#9a7432";
+ const paymentLabel=confirmed?"Paiement confirmé":terminal?("Paiement : "+o.status):"Paiement en attente";
+ const finalLabel=terminal?"Aucun produit délivré pour cette opération":confirmed?(isPurchase?"Produit ajouté au stock numérique BuSAF":"Vente confirmée dans ton activité"):"Disponible après confirmation du paiement";
+ const step=(label,done,current)=>'<div style="display:flex;gap:10px;align-items:flex-start;margin:9px 0"><span aria-hidden="true" style="flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:'+(done?'#e5f2e9':current?'#f7efdf':'#f0f1f2')+';color:'+(done?'#287a55':current?'#9a7432':'#858585')+';font-weight:800">'+(done?'✓':current?'•':'○')+'</span><span style="font-size:13px;color:var(--text,#333)">'+label+'</span></div>';
+ return '<article class="rule" style="border-left:4px solid '+tone+';margin:12px 0;padding:14px">'+
+  '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><strong>'+esc(o.product)+'</strong><span style="font-size:12px;font-weight:800;color:'+tone+';background:'+ (confirmed?'#e5f2e9':terminal?'#f8e9e7':'#f7efdf') +';padding:5px 9px;border-radius:20px">'+esc(o.status)+'</span></div>'+
+  '<div style="font-size:13px;margin-top:7px;color:var(--muted,#666)">'+esc(o.kind)+' · <strong>'+money(o.amount)+'</strong></div>'+
+  '<div style="margin-top:12px;padding-top:5px;border-top:1px solid rgba(120,120,120,.16)">'+
+   step("Commande enregistrée",true,false)+
+   step(paymentLabel,confirmed||terminal,!confirmed&&!terminal)+
+   step(finalLabel,confirmed||terminal,!confirmed&&!terminal)+
+  '</div>'+
+  '<div class="small" style="margin-top:10px">'+(o.method?'Mode : '+esc(o.method)+' · ':'')+(o.customer?'Client : '+esc(o.customer)+' · ':'')+(o.reference?'Référence : '+esc(o.reference)+' · ':'')+esc(o.date||"Date non disponible")+'</div>'+
+ '</article>';
+}
 function memberOrders(){
  const rows=memberOrdersServer;
- const content=memberOrdersError?'<div class="notice error">Historique non chargé : '+esc(memberOrdersError)+'</div>':memberOrdersLoading?'<div class="empty">Chargement de tes commandes depuis Supabase…</div>':rows.length?'<ul class="list">'+rows.map(o=>'<li><strong>'+esc(o.product)+'</strong><br>'+esc(o.kind)+' · '+money(o.amount)+'<br>Statut : <strong>'+esc(o.status)+'</strong><br>Mode : '+esc(o.method)+(o.customer?'<br>Client : '+esc(o.customer):'')+(o.reference?'<br>Référence : '+esc(o.reference):'')+'<br><span class="small">'+esc(o.date||"Date non disponible")+'</span></li>').join('')+'</ul>':'<div class="empty">Aucune commande ou revente enregistrée pour le moment.</div>';
- return page("📦 Mes Commandes",content+'<button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER L’HISTORIQUE</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
+ const content=memberOrdersError?'<div class="notice error">Historique non chargé : '+esc(memberOrdersError)+'</div>':memberOrdersLoading?'<div class="empty">Chargement de tes commandes depuis Supabase…</div>':rows.length?'<div class="small">Suivi des achats et des reventes à partir des statuts enregistrés dans BuSAF.</div>'+rows.map(memberOrderTrackingCard).join(''):'<div class="empty">Aucune commande ou revente enregistrée pour le moment.</div>';
+ return page("📦 Suivi de mes commandes",content+'<button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER LE SUIVI</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
 }
 
 
