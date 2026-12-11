@@ -5091,11 +5091,11 @@ async function loadMemberSellerDashboard(){
   if(!Number.isFinite(balance))throw new Error('Le solde du compte marché n’a pas pu être vérifié.');
   set('sellerDashSales',all.length);
   set('sellerDashMonthSales',thisMonth.length);
-  set('sellerDashRevenue',moneyValue(turnover(all))+' FCFA');
-  set('sellerDashMonthRevenue',moneyValue(turnover(thisMonth))+' FCFA');
-  set('sellerDashProfit',moneyValue(sellerProfit)+' FCFA');
-  set('sellerDashReferral',moneyValue(referralProfit)+' FCFA');
-  set('sellerDashBalance',moneyValue(balance)+' FCFA');
+  set('sellerDashRevenue',moneyValue(turnover(all)));
+  set('sellerDashMonthRevenue',moneyValue(turnover(thisMonth)));
+  set('sellerDashProfit',moneyValue(sellerProfit));
+  set('sellerDashReferral',moneyValue(referralProfit));
+  set('sellerDashBalance',moneyValue(balance));
   if(recent)recent.innerHTML=all.length?all.slice(0,8).map(x=>{
    const p=productMap.get(String(x.produit_id));
    return '<article class="rule"><strong>'+esc(p?.nom||'Produit numérique BuSAF')+'</strong><br>'+esc(x._kind)+' · '+moneyValue(x.montant)+' FCFA<br><small>'+esc(dateLabel(x._date))+'</small><div class="small">Paiement confirmé</div></article>';
