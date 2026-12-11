@@ -3705,7 +3705,44 @@ async function loadFounderReferral(){
  try{const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,parrain_id,created_at&order=created_at.desc');const e=id=>document.getElementById(id);if(e('frMembers'))e('frMembers').textContent=rows.length;if(e('frCodes'))e('frCodes').textContent=rows.filter(x=>x.code_parrain).length;if(e('frList'))e('frList').innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle : '+esc(x.role||'membre')+'<br>Code : '+esc(x.code_parrain||'—')+'<br>Parrain ID : '+esc(x.parrain_id||'—')+'</div>').join(''):'<div class="empty">Aucun membre.</div>';}catch(e){const n=document.getElementById('frList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
 }
 async function loadFounderPartner(){
- try{const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc');const n=document.getElementById('fpList');if(n)n.innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle enregistré : '+esc(x.role||'membre')+'<br>Code : '+esc(x.code_parrain||'—')+'</div>').join(''):'<div class="empty">Aucun membre.</div>';}catch(e){const n=document.getElementById('fpList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
+ const box=document.getElementById('fpList');
+ if(!isFounder())return;
+ if(box)box.innerHTML='<div class="empty">Vérification des ventes numériques confirmées…</div>';
+ const confirmedStatus=new Set(['confirmee','confirmée','confirme','confirmé','validee','validée','valide','terminee','terminée','completed','complete','success','paid','successful']);
+ const monthKey=new Date().toISOString().slice(0,7);
+ const isConfirmed=s=>confirmedStatus.has(String(s||'').trim().toLowerCase());
+ const monthOf=value=>{if(!value)return '';const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toISOString().slice(0,7);};
+ try{
+  const [profiles,products,sales,resales]=await Promise.all([
+   api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc&limit=2000',{timeoutMs:18000}),
+   api('/rest/v1/produits?select=id,type_produit&limit=3000',{timeoutMs:18000}),
+   api('/rest/v1/ventes?select=id,vendeur_id,produit_id,statut,date_vente,created_at&limit=5000',{timeoutMs:18000}),
+   api('/rest/v1/busaf_reventes?select=id,vendeur_id,produit_id,statut,created_at&limit=5000',{timeoutMs:18000})
+  ]);
+  if(![profiles,products,sales,resales].every(Array.isArray))throw new Error('Réponse incomplète de Supabase.');
+  const productTypes=new Map(products.map(p=>[String(p.id),String(p.type_produit||'').toLowerCase()]));
+  const counts=new Map(profiles.map(p=>[String(p.id),{month:0,total:0}]));
+  let monthTotal=0,totalConfirmed=0;
+  const addSale=(row,date)=>{
+   if(!isConfirmed(row.statut)||productTypes.get(String(row.produit_id))!=='digital')return;
+   const id=String(row.vendeur_id||'');if(!counts.has(id))return;
+   const c=counts.get(id);c.total++;totalConfirmed++;
+   if(monthOf(date)===monthKey){c.month++;monthTotal++;}
+  };
+  sales.forEach(x=>addSale(x,x.date_vente||x.created_at));
+  resales.forEach(x=>addSale(x,x.created_at));
+  const partners=profiles.filter(p=>counts.get(String(p.id)).month>=10).length;
+  const stats='<div class="statgrid"><div class="stat">Ventes numériques confirmées ce mois<strong>'+monthTotal+'</strong></div><div class="stat">Ventes confirmées au total<strong>'+totalConfirmed+'</strong></div><div class="stat">Membres suivis<strong>'+profiles.length+'</strong></div><div class="stat">Objectif 10 atteint ce mois<strong>'+partners+'</strong></div></div>';
+  const list=profiles.map(p=>({...p,...counts.get(String(p.id))})).sort((a,b)=>b.month-a.month||b.total-a.total);
+  const rows=list.map(p=>{
+   const reached=p.month>=10;
+   return '<article class="rule"><strong>'+esc(p.nom_complet||'Membre')+'</strong><br>Rôle enregistré : '+esc(p.role||'membre')+'<br>Code : '+esc(p.code_parrain||'—')+'<br><b>Ventes numériques confirmées ce mois : '+p.month+'/10</b><br>Ventes numériques confirmées au total : '+p.total+'<br><span class="small">'+(reached?'Objectif mensuel atteint — statut à vérifier selon la règle de gestion.':'Objectif mensuel non atteint')+'</span></article>';
+  }).join('');
+  if(box)box.innerHTML=stats+(rows||'<div class="empty">Aucun membre enregistré.</div>');
+ }catch(e){
+  console.error('Suivi PARTNER fondateur:',e);
+  if(box)box.innerHTML='<div class="notice warning">Suivi PARTNER indisponible : '+esc(e.message||'Erreur Supabase')+'. Aucun statut n’a été modifié.</div>';
+ }
 }
 function founderCommissions(){
  if(!isFounder())return memberHome();
