@@ -4057,6 +4057,7 @@ function memberHome(){
   ['money','👛','Portefeuille','Dépôts, retraits et solde','tile-wallet'],
   ['stockMarket','📦','Mes stocks','Produits disponibles à revendre','tile-stock'],
   ['orders','🛍️','Commandes','Achats et ventes effectués','tile-orders'],
+  ['sellerDashboard','📊','Espace vendeur','Statistiques, ventes et bénéfices confirmés','tile-profits'],
   ['profits','💰','Bénéfices','Gains issus de mes ventes','tile-profits'],
   ['commissions','🤝','Commissions','Récompenses de parrainage','tile-commissions'],
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
@@ -4094,7 +4095,7 @@ function memberHome(){
    <p id="mhMetricsMessage" class="hub-sync-note">Synchronisation avec votre compte BuSAF…</p>
   </section>
   <section class="hub-services">
-   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">11 SERVICES</span></div>
+   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">13 SERVICES</span></div>
    <div class="hub-service-grid">${tiles.map(([id,ico,label,desc,cls],index)=>`<button class="hub-service-card ${cls}" onclick="setScreen('${id}')"><span class="hub-service-icon">${ico}</span><span class="hub-service-copy"><b>${label}</b><small>${desc}</small></span><span class="hub-service-arrow">→</span></button>`).join('')}</div>
   </section>
   <section class="hub-earnings">
@@ -5023,6 +5024,91 @@ async function saveProfile(){
  }
 }
 
+function memberSellerDashboard(){
+ return page("📊 Mon espace vendeur",`
+  <section class="rule" style="border-left:4px solid #b17b42">
+   <div class="small">TABLEAU DE BORD PROFESSIONNEL</div>
+   <h2 style="margin:6px 0">Pilote ton activité BuSAF</h2>
+   <p>Retrouve tes ventes numériques confirmées, ton chiffre d'affaires, tes bénéfices enregistrés et tes commissions.</p>
+  </section>
+  <div class="statgrid">
+   <div class="stat">Ventes confirmées<strong id="sellerDashSales">…</strong></div>
+   <div class="stat">Ventes du mois<strong id="sellerDashMonthSales">…</strong></div>
+   <div class="stat">Chiffre d'affaires confirmé<strong id="sellerDashRevenue">…</strong></div>
+   <div class="stat">Chiffre d'affaires du mois<strong id="sellerDashMonthRevenue">…</strong></div>
+  </div>
+  <div class="profit-cards">
+   <div class="profit-card profit-market"><span class="profit-label">💰 Bénéfices vendeur confirmés</span><strong id="sellerDashProfit">…</strong></div>
+   <div class="profit-card profit-boutique"><span class="profit-label">🤝 Commissions de parrainage</span><strong id="sellerDashReferral">…</strong></div>
+   <div class="profit-card profit-sales"><span class="profit-label">👛 Solde du compte marché</span><strong id="sellerDashBalance">…</strong></div>
+  </div>
+  <p id="sellerDashMessage" class="small" role="status">Synchronisation des données réelles…</p>
+  <section class="rule"><h3>🧾 Dernières ventes confirmées</h3><div id="sellerDashRecent"><div class="empty">Chargement de l’historique…</div></div></section>
+  <div class="profit-actions">
+   <button class="btn" onclick="setScreen('orders')">📦 MES COMMANDES</button>
+   <button class="btn alt" onclick="setScreen('commissions')">🤝 MES COMMISSIONS</button>
+   <button class="btn alt" onclick="setScreen('money')">👛 MON PORTEFEUILLE</button>
+  </div>
+  <button class="btn alt" onclick="loadMemberSellerDashboard()">🔄 ACTUALISER LES STATISTIQUES</button>`);
+}
+async function loadMemberSellerDashboard(){
+ const ids=['sellerDashSales','sellerDashMonthSales','sellerDashRevenue','sellerDashMonthRevenue','sellerDashProfit','sellerDashReferral','sellerDashBalance'];
+ const el=id=>document.getElementById(id),message=el('sellerDashMessage'),recent=el('sellerDashRecent');
+ if(!ids.some(id=>el(id)))return;
+ if(!state.profile?.id||!state.userId||!state.token){if(message)message.textContent='Connecte-toi pour consulter ton activité vendeur.';return;}
+ const profileId=String(state.profile.id),userId=String(state.userId);
+ const confirmed=s=>['confirmee','validee'].includes(String(s||'').trim().toLowerCase());
+ const moneyValue=v=>money(Math.max(0,Number(v)||0));
+ const now=new Date(),monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ const dateKey=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+ const dateLabel=v=>{if(!v)return 'Date non renseignée';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('fr-FR');};
+ const set=(id,v)=>{const n=el(id);if(n)n.textContent=String(v);};
+ if(message)message.textContent='Chargement des ventes et commissions confirmées…';
+ if(recent)recent.innerHTML='<div class="empty">Chargement de l’historique…</div>';
+ try{
+  const pid=encodeURIComponent(profileId);
+  const [sales,resales,products,commissions,balanceResult]=await Promise.all([
+   api('/rest/v1/ventes?select=id,produit_id,montant,statut,date_vente,created_at&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+   api('/rest/v1/busaf_reventes?select=id,produit_id,montant,statut,created_at,quantite&vendeur_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+   api('/rest/v1/produits?select=id,nom,type_produit&limit=3000',{timeoutMs:15000}),
+   api('/rest/v1/busaf_commissions?select=id,type_commission,montant,statut,created_at&beneficiaire_id=eq.'+pid+'&order=created_at.desc&limit=1000',{timeoutMs:15000}),
+   api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:profileId,p_compte:'Compte Marché'}),timeoutMs:12000})
+  ]);
+  if(String(state.profile?.id||'')!==profileId||String(state.userId||'')!==userId)return;
+  if(![sales,resales,products,commissions].every(Array.isArray))throw new Error('Supabase a retourné des données incomplètes.');
+  const productMap=new Map(products.map(p=>[String(p.id),p]));
+  const digital=row=>String(productMap.get(String(row.produit_id))?.type_produit||'').toLowerCase()==='digital';
+  const all=[
+   ...sales.filter(x=>confirmed(x.statut)&&digital(x)).map(x=>({...x,_kind:'Vente directe',_date:x.date_vente||x.created_at})),
+   ...resales.filter(x=>confirmed(x.statut)&&digital(x)).map(x=>({...x,_kind:'Revente',_date:x.created_at}))
+  ].sort((a,b)=>new Date(b._date||0)-new Date(a._date||0));
+  const thisMonth=all.filter(x=>dateKey(x._date)===monthKey);
+  const turnover=rows=>rows.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const confirmedCommissions=commissions.filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
+  const sellerProfit=confirmedCommissions.filter(x=>String(x.type_commission||'').startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const referralProfit=confirmedCommissions.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const balance=Number(balanceResult);
+  if(!Number.isFinite(balance))throw new Error('Le solde du compte marché n’a pas pu être vérifié.');
+  set('sellerDashSales',all.length);
+  set('sellerDashMonthSales',thisMonth.length);
+  set('sellerDashRevenue',moneyValue(turnover(all))+' FCFA');
+  set('sellerDashMonthRevenue',moneyValue(turnover(thisMonth))+' FCFA');
+  set('sellerDashProfit',moneyValue(sellerProfit)+' FCFA');
+  set('sellerDashReferral',moneyValue(referralProfit)+' FCFA');
+  set('sellerDashBalance',moneyValue(balance)+' FCFA');
+  if(recent)recent.innerHTML=all.length?all.slice(0,8).map(x=>{
+   const p=productMap.get(String(x.produit_id));
+   return '<article class="rule"><strong>'+esc(p?.nom||'Produit numérique BuSAF')+'</strong><br>'+esc(x._kind)+' · '+moneyValue(x.montant)+' FCFA<br><small>'+esc(dateLabel(x._date))+'</small><div class="small">Paiement confirmé</div></article>';
+  }).join(''):'<div class="empty">Aucune vente numérique confirmée pour le moment. Les ventes en attente ou expirées ne sont pas comptabilisées.</div>';
+  if(message)message.textContent='Données synchronisées depuis Supabase. Le chiffre d’affaires correspond aux montants des ventes confirmées ; les bénéfices affichés proviennent uniquement des commissions enregistrées et confirmées.';
+ }catch(e){
+  console.error('Tableau de bord vendeur BuSAF:',e);
+  if(message)message.textContent='Synchronisation incomplète : '+(e.message||'Erreur Supabase')+'. Aucun montant estimé ou non confirmé n’est affiché.';
+  if(recent)recent.innerHTML='<div class="notice warning">Historique vendeur indisponible pour le moment.</div>';
+  for(const id of ids)if(el(id))el(id).textContent='Indisponible';
+ }
+}
+
 function memberProfits(){
  return page("💰 Mes Bénéfices",`
  <div class="profit-cards">
@@ -5370,7 +5456,7 @@ function render(){
    founderDashboard:"founderDashboard",founderStats:"founderDashboard",founderFinance:"founderFinance",
    founderWallet:"founderWallet",money:"money",founderPayments:"founderPayments",orders:"orders",
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
-   account:"account",profits:"profits",commissions:"commissions",partner:"partner",sellerLeaderboard:"member",
+   account:"account",profits:"profits",commissions:"commissions",partner:"partner",sellerDashboard:"member",sellerLeaderboard:"member",
    memberBenefits:"benefits",stockMarket:"stockMarket",
    notifications:"notifications",trainingCenter:"member",sellerAcademy:"member",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
@@ -5428,6 +5514,7 @@ function render(){
     };
     content=(founderMap[state.screen]||founderHome)();
      if(state.screen==="sellerLeaderboard")setTimeout(()=>loadSellerLeaderboard(),0);
+    if(state.screen==="sellerDashboard")setTimeout(()=>loadMemberSellerDashboard(),0);
      if(state.screen==='founderReferral')setTimeout(()=>loadFounderReferral().catch(()=>{}),0);
      if(state.screen==='partner')setTimeout(()=>loadFounderPartner().catch(()=>{}),0);
      if(state.screen==='commissions')setTimeout(()=>loadFounderCommissions().catch(()=>{}),0);
@@ -5445,7 +5532,7 @@ function render(){
    }else{
     const map={
      member:memberHome,market:memberMarket,trainingCenter:trainingCenter,sellerAcademy:sellerAcademy,sellerLeaderboard:sellerLeaderboard,invites:memberInvites,orders:memberOrders,account:memberAccount,
-     profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,
+     profits:memberProfits,commissions:memberCommissions,partner:memberPartner,sellerDashboard:memberSellerDashboard,memberBenefits:memberAdvantages,money:memberMoney,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
     };
