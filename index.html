@@ -5045,6 +5045,7 @@ function memberSellerDashboard(){
    <div class="profit-card profit-sales"><span class="profit-label">👛 Solde du compte marché</span><strong id="sellerDashBalance">…</strong></div>
   </div>
   <p id="sellerDashMessage" class="small" role="status">Synchronisation des données réelles…</p>
+  <section class="rule"><h3>🏆 Produits les plus vendus</h3><div id="sellerDashTopProducts"><div class="empty">Classement en cours de chargement…</div></div></section>
   <section class="rule"><h3>🧾 Dernières ventes confirmées</h3><div id="sellerDashRecent"><div class="empty">Chargement de l’historique…</div></div></section>
   <div class="profit-actions">
    <button class="btn" onclick="setScreen('orders')">📦 MES COMMANDES</button>
@@ -5089,6 +5090,17 @@ async function loadMemberSellerDashboard(){
   ].sort((a,b)=>new Date(b._date||0)-new Date(a._date||0));
   const thisMonth=all.filter(x=>dateKey(x._date)===monthKey);
   const turnover=rows=>rows.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const topProducts=new Map();
+  all.forEach(x=>{
+   const key=String(x.produit_id);
+   const current=topProducts.get(key)||{count:0,revenue:0,name:productMap.get(key)?.nom||'Produit numérique BuSAF'};
+   current.count+=1;current.revenue+=Math.max(0,Number(x.montant)||0);topProducts.set(key,current);
+  });
+  const topBox=el('sellerDashTopProducts');
+  if(topBox){
+   const ranked=[...topProducts.values()].sort((a,b)=>b.count-a.count||b.revenue-a.revenue).slice(0,5);
+   topBox.innerHTML=ranked.length?'<ol class="list">'+ranked.map((p,i)=>'<li><strong>'+esc(p.name)+'</strong><br>'+p.count+' vente(s) confirmée(s) · '+moneyValue(p.revenue)+'</li>').join('')+'</ol>':'<div class="empty">Aucun produit vendu confirmé pour le moment. Le classement apparaîtra après les premières ventes numériques confirmées.</div>';
+  }
   set('sellerDashSales',all.length);
   set('sellerDashMonthSales',thisMonth.length);
   set('sellerDashRevenue',moneyValue(turnover(all)));
@@ -5101,6 +5113,7 @@ async function loadMemberSellerDashboard(){
   ['sellerDashSales','sellerDashMonthSales','sellerDashRevenue','sellerDashMonthRevenue'].forEach(id=>set(id,'Indisponible'));
   if(recent)recent.innerHTML='<div class="notice warning">Les ventes et le catalogue numérique n’ont pas tous pu être vérifiés. Réessaie l’actualisation.</div>';
   issues.push('ventes / catalogue');
+  const topBox=el('sellerDashTopProducts');if(topBox)topBox.innerHTML='<div class="notice warning">Classement indisponible : les données des ventes ou du catalogue n’ont pas pu être vérifiées.</div>';
  }
  if(Array.isArray(commissions)){
   const confirmedCommissions=commissions.filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
