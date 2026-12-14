@@ -8354,6 +8354,167 @@ input:focus,textarea:focus,select:focus{border-color:#a98753!important;box-shado
  background:linear-gradient(135deg,#8a6a3f,#a98753)!important;color:#fffefa!important
 }
 
+
+/* BuSAF — harmonisation neutre : ivoire, blanc, grège et brun doux (sans dominante jaune) */
+:root{
+ --green:#756451;--green2:#8a7966;--light:#f5f4f0;--card:#ffffff;
+ --text:#302f2b;--muted:#77736b;--line:#e5e2da;--gold:#8a7966;
+ --busaf-accent:#756451;--busaf-accent-dark:#514538;
+ --shadow:0 5px 18px rgba(48,43,36,.055);
+}
+html[data-busaf-theme],#app.founder-mode,#app.member-mode{
+ --green:#756451!important;--green2:#8a7966!important;--light:#f5f4f0!important;
+ --text:#302f2b!important;--muted:#77736b!important;--line:#e5e2da!important;
+ --card:#fff!important;--gold:#8a7966!important;
+}
+html,body,#app{background:#f5f4f0!important;color:#302f2b!important}
+#app .header,#app.founder-mode .header,#app.member-mode .header,.header{
+ background:#fff!important;background-image:none!important;color:#393630!important;
+ border-bottom:1px solid #e5e2da!important;box-shadow:0 2px 10px rgba(48,43,36,.04)!important
+}
+.header .logo,.header .logo small,.header .notif-top,.header .notif-count,
+.header .hbtn{color:#514b42!important}
+.header .hbtn{background:#f5f4f0!important;border:1px solid #e5e2da!important}
+.wrap{background:transparent!important}
+.hero,.card,.info,.rule,.profile-section-card,.profile-summary-card,.public-info-card,
+.reference-card,.tile,.founder-app,.invitee-card,.member-v2-section,.member-v2-progress,
+.market-v2-card,.public-product,.market-product-card,.profile-action-card,
+.founder-v2-section,.founder-v2-tile,.member-v2-tile,.member-v2-actions button,
+.stat,.dash-stat,.money-balance-card,.profit-card,.founder-stat{
+ background:#fff!important;background-image:none!important;color:#393630!important;
+ border:1px solid #e5e2da!important;box-shadow:0 4px 15px rgba(48,43,36,.045)!important;
+}
+.hero h1,.card h1,.card h2,.section-title,.rule h3,.profile-section-heading h3,
+.profile-actions-title,.invite-list-title,.public-section-head h2,.market-section-heading h2,
+.founder-v2-heading h2,.founder-v2-tile b,.member-v2-title h2,.member-v2-title>span,
+.member-v2-tile b{color:#514b42!important}
+.member-welcome,.member-v2-head,.profile-cover,.invite-hero,.public-hero,.market-hero,
+.market-page-v2-head,.member-market-v2-head,#app .founder-hero,
+#app .public-v2-hero,#app.founder-mode .founder-v2-hero{
+ background:#eeece6!important;background-image:none!important;color:#393630!important;
+ border:1px solid #dedbd2!important;box-shadow:0 5px 16px rgba(48,43,36,.05)!important
+}
+.member-welcome h1,.member-welcome h2,.member-v2-head h1,.profile-identity-text h2,
+.invite-hero h2,.public-hero h1,.market-hero h1,.market-page-v2-head h1,
+.member-market-v2-head h1,#app .founder-hero h1,#app .founder-hero h2,
+#app .public-v2-hero h1,#app .public-v2-hero h2{color:#393630!important}
+.member-welcome p,.member-v2-head p,.profile-identity-text p,.profile-identity-text small,
+.invite-hero p,.public-hero p,.market-hero p,.market-page-v2-head p,
+.member-market-v2-head p{color:#69655d!important}
+.btn:not(.red),.public-action.primary,.market-join-banner button,.market-v2-info>button,
+.invite-share-button,.profile-code-box button,.profile-edit-cover,
+.member-v2-balance button,#app .founder-wallet-panel .btn:not(.red){
+ background:#756451!important;background-image:none!important;color:#fff!important;
+ border:1px solid #665541!important;box-shadow:none!important
+}
+.btn.alt,.back,.photo-controls button{
+ background:#f1f0ec!important;background-image:none!important;color:#514b42!important;
+ border:1px solid #e1ded6!important
+}
+.quickbar,.bottom{
+ background:#fff!important;background-image:none!important;border-top:1px solid #e5e2da!important;
+ box-shadow:0 -3px 12px rgba(48,43,36,.035)!important
+}
+.quickbar button,.bottom button{color:#77736b!important}
+.quickbar button.active,.bottom button.active{color:#514b42!important}
+.tile,.reference-card{color:#393630!important}
+.tile .ico,.reference-icon,.founder-v2-tile>span,.founder-v2-tile>i{color:#756451!important}
+.reference-card:before,.public-info-card:before{background:#aaa397!important}
+.reference-card.main-space{border:1px solid #d9d5cb!important;background:#f7f6f2!important}
+.member-v2-balance,.member-v2-actions button{background:#fff!important;border:1px solid #e5e2da!important;color:#393630!important}
+.member-v2-balance strong,.stat strong,.profile-summary-card strong,
+.profile-code-box strong,.founder-v2-stats b{color:#514b42!important}
+.member-v2-progress-item{border-color:#e9e7e1!important}
+.member-v2-track{background:#e9e7e1!important}
+.member-v2-track i{background:#8a7966!important}
+.market-hero h1 em,.market-eyebrow,.market-section-heading span,
+.market-product-price,.market-v2-price,.market-v2-earning strong{color:#756451!important}
+.market-float{background:#fff!important;color:#514b42!important}
+.market-benefit-strip>div,.market-join-banner{background:#fff!important;border:1px solid #e5e2da!important;color:#514b42!important}
+.market-product-image,.market-v2-image{background:#f0efeb!important}
+.market-product-tag,.market-v2-image>span{background:#efeee9!important;color:#514b42!important;border:1px solid #e2dfd7!important}
+.market-v2-benefit,.market-v2-earning,.market-v2-rate,.public-product .benefit,
+.profit-market,.profit-sales,.profit-boutique{
+ background:#f3f2ee!important;background-image:none!important;border:1px solid #e5e2da!important;color:#514b42!important
+}
+.market-v2-benefit b,.market-v2-rate,.profit-market strong,.profit-sales strong,
+.profit-boutique strong{color:#756451!important}
+input,textarea,select,.password-field{
+ background:#fff!important;border:1px solid #dedbd3!important;color:#302f2b!important
+}
+input:focus,textarea:focus,select:focus{border-color:#8a7966!important;box-shadow:0 0 0 3px rgba(117,100,81,.10)!important}
+.profile-photo,.profile-avatar{border-color:#c9c4b9!important}
+.profile-code-box{background:#f5f4f0!important;border:1px dashed #c9c4b9!important}
+.profile-code-box span{color:#77736b!important}
+.workspace-notif-button{background:#f1f0ec!important;color:#514b42!important;border-color:#e1ded6!important}
+.notice{background:#f4f3ef!important;border-color:#e5e2da!important;color:#514b42!important}
+.notice.success{background:#edf2e9!important;border-color:#d9e1d2!important;color:#526348!important}
+.empty{border-color:#dedbd3!important;color:#77736b!important}
+#app.founder-mode .founder-badge{color:#756451!important;border-color:#d8d3c9!important}
+#app.founder-mode .founder-app .ficon{background:#f1f0ec!important;color:#756451!important;border-color:#e5e2da!important}
+#app.founder-mode .founder-app b,#app.founder-mode .rule h3{color:#514b42!important}
+#app.founder-mode .founder-stat *{color:#514b42!important}
+#app .founder-wallet-panel{background:#fff!important;border-color:#e5e2da!important}
+html body #app .wallet-hero{
+ background:#eeece6!important;background-image:none!important;background-color:#eeece6!important;
+ color:#393630!important;border:1px solid #dedbd2!important;box-shadow:0 5px 16px rgba(48,43,36,.05)!important
+}
+html body #app .wallet-hero:after{display:none!important;content:none!important}
+html body #app .wallet-hero .wallet-hero-top,
+html body #app .wallet-hero .wallet-hero-top *,
+html body #app .wallet-hero>small,html body #app .wallet-hero>p{color:#514b42!important;background:transparent!important}
+html body #app .wallet-hero .wallet-balance-card,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{
+ background:#fff!important;background-image:none!important;color:#393630!important;
+ border:1px solid #e5e2da!important;box-shadow:0 4px 15px rgba(48,43,36,.045)!important
+}
+html body #app .wallet-hero .wallet-balance-card *,
+html body #app .wallet-hero .wallet-balance-status,
+html body #app .wallet-hero .wallet-balance-label,
+html body #app .wallet-hero .wallet-balance-info>p{color:#514b42!important}
+html body #app .wallet-hero .wallet-visual{background:#efeee9!important;background-image:none!important;border:1px solid #dedbd2!important;color:#756451!important;box-shadow:none!important}
+html body #app .wallet-hero .wallet-visual:before{border-color:#d4d0c7!important;background:transparent!important}
+html body #app .wallet-hero .wallet-visual>b{color:#514b42!important}
+html body #app .wallet-hero .wallet-balance-info>strong{background:#756451!important;background-image:none!important;border:1px solid #665541!important;color:#fff!important}
+html body #app .wallet-action,html body #app .wallet-action.wallet-deposit,
+html body #app .wallet-action.wallet-withdraw{
+ background:#fff!important;background-image:none!important;border:1px solid #e5e2da!important;
+ color:#514b42!important;box-shadow:0 3px 10px rgba(48,43,36,.04)!important
+}
+html body #app .wallet-action b,html body #app .wallet-action small{color:#514b42!important}
+html body #app .wallet-action>span{background:#756451!important;color:#fff!important;border:0!important}
+html body #app .wallet-security-note{background:#f4f3ef!important;border:1px solid #e5e2da!important;color:#514b42!important}
+html body #app .wallet-history-panel{background:#fff!important;border:1px solid #e5e2da!important;color:#393630!important}
+html body #app .wallet-panel-heading>span{background:#efeee9!important;color:#514b42!important;border-color:#e5e2da!important}
+html body #app .wallet-panel-heading h3,html body #app .wallet-panel-heading p,
+html body #app .wallet-history-panel .rule,html body #app .wallet-history-panel .rule *{color:#514b42!important}
+html body #app .wallet-history-panel .rule{background:#f8f7f4!important;border-color:#e9e7e1!important}
+#app .public-v2-hero h1,#app .public-v2-hero h2,#app .public-v2-hero p,
+#app .public-v2-hero strong,#app .public-v2-hero small,
+#app.founder-mode .founder-v2-brand span,#app.founder-mode .founder-v2-brand small,
+#app.founder-mode .founder-v2-welcome h1,#app.founder-mode .founder-v2-welcome p,
+#app.founder-mode .founder-v2-welcome>small,
+#app.member-mode .member-v2-user h1,#app.member-mode .member-v2-user small,
+#app.member-mode .member-v2-user span,#app.member-mode .member-v2-balance small,
+#app.member-mode .member-v2-balance strong{color:#393630!important}
+#app.founder-mode .founder-v2-stats>div{background:#fff!important;border:1px solid #e5e2da!important}
+#app.founder-mode .founder-v2-stats small{color:#77736b!important}
+#app.founder-mode .founder-v2-section,#app.founder-mode .founder-v2-tile,
+#app.member-mode .member-v2-section,#app.member-mode .member-v2-progress{
+ background:#fff!important;background-image:none!important;border:1px solid #e5e2da!important;color:#393630!important
+}
+#app.founder-mode .founder-v2-heading small,#app.founder-mode .founder-v2-tile small,
+#app.member-mode .member-v2-tile small,#app.member-mode .member-v2-progress-item p{color:#77736b!important}
+#app.member-mode .member-v2-bell{background:#fff!important;color:#756451!important;border:1px solid #e5e2da!important}
+#app .market-v2-card .market-v2-info h3{color:#393630!important}
+#app .market-v2-card .market-v2-info p{color:#77736b!important}
+#app .market-v2-card .market-v2-image>span{background:#efeee9!important;color:#514b42!important;border:1px solid #e2dfd7!important}
+#app .market-v2-card .market-v2-benefit,#app .market-v2-card .market-v2-earning,
+#app .market-v2-card .market-v2-rate{background:#f3f2ee!important;border-color:#e5e2da!important;color:#514b42!important}
+#app .market-v2-card .market-v2-info>button{background:#756451!important;background-image:none!important;color:#fff!important}
+@media(max-width:600px){.wrap{padding-left:11px!important;padding-right:11px!important}.hero,.card,.info,.busaf-page-content{border-radius:15px!important}}
+
+
 </style>
 </body>
 </html>
