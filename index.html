@@ -1675,49 +1675,68 @@ html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!import
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{color:#403321!important}
 
 
-/* Portefeuille membre : reprendre exactement la palette de la rubrique Profil */
+/* Portefeuille membre : palette champagne et or, sans vert ni gris sombre */
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-heading .busaf-back{
+ background:#eadfc8!important;color:#76552a!important;border:1px solid #d8c49b!important;
+ box-shadow:0 3px 10px rgba(91,65,28,.08)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-heading small{color:#8b6b3e!important}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-heading h1{color:#5c4528!important}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-content{
+ background:#fffdf8!important;border-color:#eadfc9!important;
+ box-shadow:0 8px 24px rgba(94,72,39,.06)!important;
+}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-hero{
- background:linear-gradient(135deg,#087a38,#0b9347)!important;
- color:#fff!important;border:0!important;box-shadow:var(--shadow)!important;
+ background:linear-gradient(135deg,#fffaf0 0%,#f3ead8 100%)!important;
+ color:#594326!important;border:1px solid #ddc99f!important;
+ border-radius:20px!important;box-shadow:0 7px 18px rgba(91,65,28,.08)!important;
 }
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top{color:#795b32!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{
- background:#fff!important;color:#173523!important;border:1px solid #d6e7da!important;
- box-shadow:0 4px 15px rgba(0,0,0,.08)!important;
+ background:linear-gradient(145deg,#fffefa,#f8f1e5)!important;color:#493821!important;
+ border:1px solid #e3d2ae!important;border-radius:18px!important;
+ box-shadow:0 5px 16px rgba(91,65,28,.07)!important;
 }
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{border-color:#d6e7da!important;color:#087a38!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual:before{border-color:#0b9347!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>b{color:#087a38!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-status{color:#087a38!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-label{color:#173523!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>p{color:#63736a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{
+ background:#f2e7d2!important;border:2px solid #d9c18e!important;
+ color:#8b672f!important;box-shadow:inset 0 0 0 5px #fffaf0!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual:before{border-color:#c8a96c!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>b{color:#806033!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-status{color:#8a6939!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-label{color:#493821!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>p{color:#6b5a42!important;opacity:1!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>strong{
- background:linear-gradient(135deg,#087a38,#0b9347)!important;
- border:1px solid #087a38!important;color:#fff!important;
+ background:linear-gradient(135deg,#8a6a3d,#a88751)!important;
+ border:1px solid #806037!important;color:#fffdf8!important;
+ border-radius:14px!important;box-shadow:0 4px 10px rgba(91,65,28,.12)!important;
 }
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-action{
- background:#fff!important;border:1px solid #d6e7da!important;color:#173523!important;
- box-shadow:0 4px 12px rgba(0,0,0,.06)!important;
+ background:linear-gradient(145deg,#fffefa,#f7f0e4)!important;
+ border:1px solid #dfcda8!important;color:#493821!important;
+ box-shadow:0 5px 14px rgba(91,65,28,.07)!important;border-radius:17px!important;
 }
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-action b{color:#087a38!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-action small{color:#63736a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action b{color:#6f512b!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action small{color:#74634b!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-deposit>span,
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-withdraw>span{background:#087a38!important;color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-withdraw>span{
+ background:#8b6a3d!important;color:#fff!important;
+}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note{
- background:#eef8f1!important;color:#173523!important;border:1px solid #d6e7da!important;
+ background:#fbf6eb!important;color:#5a472d!important;border:1px solid #e3d2ae!important;
 }
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel{
- background:#fff!important;color:#173523!important;border:1px solid #d6e7da!important;
- box-shadow:0 4px 15px rgba(0,0,0,.08)!important;
+ background:#fffefa!important;color:#493821!important;border:1px solid #e3d2ae!important;
+ box-shadow:0 4px 14px rgba(91,65,28,.05)!important;
 }
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading>span{background:#eef8f1!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading h3{color:#087a38!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading p{color:#63736a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading>span{background:#f3ead8!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading h3{color:#654b2c!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading p{color:#74634b!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule{
- background:#f8fcf9!important;border-color:#d6e7da!important;color:#173523!important;
+ background:#fdfaf4!important;border-color:#e8dcc4!important;color:#493821!important;
 }
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule *{color:#173523!important}
-#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{color:#63736a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule *{color:#493821!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{color:#74634b!important}
 
 /* Interfaces de pilotage dédiées au fondateur : distinctes des écrans membres */
 .founder-learning-shell,.founder-academy-shell{display:grid;gap:16px}
