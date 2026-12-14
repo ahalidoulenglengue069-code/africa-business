@@ -2636,9 +2636,15 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
+ const route=String(screen||"");
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","trainingCenter","sellerAcademy","sellerLeaderboard","sellerDashboard"];
- return allowed.includes(String(screen||""))?String(screen):fallback;
+ const publicRoutes=["public","market","benefits","profits","commissions","rules","signup","login"];
+ const memberRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","memberSupportRequests","trainingCenter","sellerAcademy","sellerLeaderboard","sellerDashboard"];
+ const founderRoutes=["founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport"];
+ if(!state.userId)return publicRoutes.includes(route)?route:"public";
+ if(publicRoutes.includes(route))return route==="market"||route==="benefits"||route==="profits"||route==="commissions"||route==="rules"?route:fallback;
+ if(founderRoutes.includes(route))return isFounder()?route:fallback;
+ return memberRoutes.includes(route)?route:fallback;
 }
 
 function setScreen(screen){
@@ -5981,6 +5987,13 @@ async function start(){
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
       if(authenticated){
+        // Vérifier les droits de la route après chargement du profil Supabase :
+        // un membre ne doit pas rester sur une URL réservée au fondateur.
+        const authorizedScreen=normalScreen(state.screen);
+        if(authorizedScreen!==state.screen){
+          state.screen=authorizedScreen;
+          history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
+        }
         // Après lecture du profil, afficher le bon espace fondateur sans écraser
         // une autre rubrique privée que le membre vient d'ouvrir.
         if(state.screen==="member"&&isFounder()){
