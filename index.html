@@ -5932,7 +5932,10 @@ async function start(){
       state.userId=savedUserId;
       state.token=savedAccess;
       state.email=savedEmail;
-      state.screen="member";
+      // Conserver la rubrique demandée lors d'une réouverture avec session active.
+      // Les routes publiques d'authentification ne doivent pas remplacer l'espace connecté.
+      const privateStartupRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","trainingCenter","sellerAcademy","sellerLeaderboard","sellerDashboard"];
+      state.screen=privateStartupRoutes.includes(route)?route:"member";
     }else if(route && ["public","market","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
     }else{
@@ -5947,8 +5950,15 @@ async function start(){
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
       if(authenticated){
-        // La restauration Auth ne doit jamais écraser une rubrique ouverte par le membre.
-        // L'écran initial est déjà choisi avant cette requête réseau.
+        // Après lecture du profil, afficher le bon espace fondateur sans écraser
+        // une autre rubrique privée que le membre vient d'ouvrir.
+        if(state.screen==="member"&&isFounder()){
+          state.screen="founder";
+          history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
+          render();
+        }else if(state.screen==="member"||state.screen==="founder"){
+          render();
+        }
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
         initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
