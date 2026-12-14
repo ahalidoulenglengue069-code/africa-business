@@ -2845,7 +2845,16 @@ async function restoreAuthenticatedSessionCore(){
   const storedToken=localStorage.getItem("busaf_access_token")||"";
   const storedRefresh=localStorage.getItem("busaf_refresh_token")||"";
   if(!storedToken&&!storedRefresh){
-    state.userId=""; state.email=""; state.token=""; state.profile=null;
+    const hadSavedUser=!!localStorage.getItem("busaf_user_id");
+    state.userId=""; state.email=localStorage.getItem("busaf_email")||""; state.token=""; state.profile=null;
+    if(hadSavedUser){
+      // Un ancien identifiant local sans jeton ne constitue pas une session.
+      // Nettoyer uniquement cet identifiant : le compte et ses données Supabase restent intacts.
+      localStorage.removeItem("busaf_user_id");
+      state.screen="login";
+      history.replaceState({busafScreen:"login"},"",location.pathname+"#login");
+      if(document.getElementById("app"))render();
+    }
     return false;
   }
   // Chemin rapide : si le jeton mémorisé est encore valide, la lecture RLS du
@@ -3080,7 +3089,6 @@ async function login(e){
   }
   if(!profil?.id)throw new Error("Le compte est reconnu, mais le profil BuSAF n'a pas pu être récupéré ou créé à partir des informations d'inscription.");
   saveState();
-  addNotification("🔐 Connexion","Connexion réussie sur ton espace BuSAF.","login");
   setScreen("member");
  }catch(err){
   msg.className="notice error";msg.textContent="❌ "+(err?.message||"Connexion impossible.");
