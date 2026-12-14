@@ -5389,24 +5389,7 @@ async function loadMemberWalletBalance(){
  try{return await task;}finally{if(window.__busafWalletBalancePromise?.promise===task)window.__busafWalletBalancePromise=null;}
 }
 
-function memberMoney(){return page("👛 Mon portefeuille",`
- <div class="wallet-modern-shell">
-  <section class="wallet-modern-balance">
-   <div class="wallet-modern-topline"><span class="wallet-modern-brand"><span class="wallet-modern-brand-icon">▣</span> COMPTE MARCHÉ</span><span class="wallet-modern-secure">● COMPTE SÉCURISÉ</span></div>
-   <div class="wallet-modern-main">
-    <div class="wallet-modern-copy"><span class="wallet-modern-eyebrow">SOLDE DISPONIBLE</span><strong id="memberWalletBalancePage">${money(state.marketBalance)}</strong><span class="wallet-modern-currency">Franc CFA (FCFA)</span></div>
-    <div class="wallet-modern-symbol" aria-hidden="true">👛</div>
-   </div>
-   <p class="wallet-modern-description">Retrouve ici tes dépôts, tes retraits et toutes les opérations confirmées de ton compte BuSAF.</p>
-  </section>
-  <div class="wallet-modern-actions">
-   <button class="wallet-modern-action" onclick="openMoneyDeposit()"><span class="wallet-modern-action-icon">＋</span><span class="wallet-modern-action-copy"><b>Faire un dépôt</b><small>Recharger mon compte</small></span><span class="wallet-modern-arrow">↗</span></button>
-   <button class="wallet-modern-action" onclick="openMoneyWithdraw()"><span class="wallet-modern-action-icon">↗</span><span class="wallet-modern-action-copy"><b>Demander un retrait</b><small>Recevoir par Mobile Money</small></span><span class="wallet-modern-arrow">↗</span></button>
-  </div>
-  <div class="wallet-modern-security"><span class="wallet-modern-security-icon">🔒</span><div><b>Protection de ton argent</b><p>Un dépôt est crédité uniquement après confirmation sécurisée du paiement. Un retrait est soumis à la vérification du solde disponible.</p></div></div>
-  <section class="wallet-modern-history deposit-history-panel"><div class="wallet-modern-history-heading"><span class="wallet-modern-history-icon">↓</span><div><h3>Historique des dépôts</h3><p>Recharges et paiements entrants</p></div></div><div id="memberDepositHistory"><div class="empty">Chargement des dépôts…</div></div></section>
-  <section class="wallet-modern-history withdrawal-history-panel"><div class="wallet-modern-history-heading"><span class="wallet-modern-history-icon">↑</span><div><h3>Historique des retraits</h3><p>Demandes et paiements sortants</p></div></div><div id="memberWithdrawalHistory"><div class="empty">Chargement des retraits…</div></div></section>
- </div>`);setTimeout(()=>{loadMemberWalletBalance();loadMemberDepositHistory();loadMemberWithdrawalHistory();},0);}
+function memberMoney(){return page("👛 Mon portefeuille",`<section class="wallet-hero"><div class="wallet-hero-top"><span>▣ COMPTE MARCHÉ</span></div><div class="wallet-balance-card"><div class="wallet-visual" aria-hidden="true"><span>👛</span><i>●</i><b>BuSAF</b></div><div class="wallet-balance-info"><div class="wallet-balance-status">● DONNÉES DU COMPTE</div><div class="wallet-balance-label">Solde disponible</div><strong id="memberWalletBalancePage">${money(state.marketBalance)}</strong><p>Ton portefeuille BuSAF centralise tes dépôts, retraits et opérations confirmées.</p></div></div></section><div class="wallet-action-grid"><button class="wallet-action wallet-deposit" onclick="openMoneyDeposit()"><span>＋</span><b>Faire un dépôt</b><small>Recharger le compte</small></button><button class="wallet-action wallet-withdraw" onclick="openMoneyWithdraw()"><span>↗</span><b>Demander un retrait</b><small>Recevoir par Mobile Money</small></button></div><div class="wallet-security-note">🔐 <strong>Protection du solde</strong><br>Un dépôt est crédité uniquement après confirmation sécurisée du paiement. Un retrait est soumis à la vérification du solde disponible.</div><section class="wallet-history-panel deposit-history-panel"><div class="wallet-panel-heading"><span>📥</span><div><h3>Historique des dépôts</h3><p>Recharges et paiements entrants</p></div></div><div id="memberDepositHistory"><div class="empty">Chargement des dépôts…</div></div></section><section class="wallet-history-panel withdrawal-history-panel"><div class="wallet-panel-heading"><span>📤</span><div><h3>Historique des retraits</h3><p>Demandes et paiements sortants</p></div></div><div id="memberWithdrawalHistory"><div class="empty">Chargement des retraits…</div></div></section>`);setTimeout(()=>{loadMemberWalletBalance();loadMemberDepositHistory();loadMemberWithdrawalHistory();},0);}
 async function loadMemberDepositHistory(){
  const boxId="memberDepositHistory";
  const generation=(window.__busafDepositHistoryGeneration||0)+1;
@@ -7692,6 +7675,65 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
  #app .wallet-modern-action-icon{flex-basis:30px;width:30px;height:30px}
  #app .wallet-modern-action-copy b{font-size:11px}
  #app .wallet-modern-action-copy small{font-size:9px}
+}
+
+
+/* BuSAF — portefeuille existant conservé, modernisé en gris argent */
+#app .wallet-hero{
+ background:#f2f3f4!important;border:1px solid #d6d9dc!important;
+ border-radius:22px!important;padding:14px!important;
+ box-shadow:0 8px 22px rgba(35,42,49,.07)!important;
+}
+#app .wallet-hero-top{
+ background:#505963!important;color:#fff!important;border:0!important;
+ border-radius:15px 15px 0 0!important;padding:16px!important;
+}
+#app .wallet-hero-top *{color:#fff!important}
+#app .wallet-balance-card{
+ background:linear-gradient(140deg,#646d77,#505963)!important;
+ border:1px solid #7b838c!important;border-radius:0 0 17px 17px!important;
+ color:#fff!important;box-shadow:none!important;
+}
+#app .wallet-balance-card *{color:#fff!important}
+#app .wallet-visual{
+ background:#737c86!important;border:1px solid #939ba3!important;
+ border-right:1px solid #939ba3!important;border-radius:17px!important;
+}
+#app .wallet-visual :is(span,i,b){color:#fff!important}
+#app .wallet-balance-status,#app .wallet-balance-label,
+#app .wallet-balance-info>p{color:#fff!important}
+#app .wallet-balance-info>strong{
+ background:#414951!important;border:1px solid #818a93!important;
+ color:#fff!important;border-radius:13px!important;
+}
+#app .wallet-action-grid{gap:12px!important}
+#app .wallet-action,#app .wallet-action.wallet-deposit,#app .wallet-action.wallet-withdraw{
+ background:linear-gradient(145deg,#68727c,#555f69)!important;
+ border:1px solid #87909a!important;border-top:1px solid #87909a!important;
+ border-radius:17px!important;color:#fff!important;
+ box-shadow:0 6px 15px rgba(35,42,49,.09)!important;
+}
+#app .wallet-action *{color:#fff!important}
+#app .wallet-action>span{
+ background:#858e98!important;border:1px solid #a0a8b0!important;color:#fff!important;
+}
+#app .wallet-security-note{
+ background:#e9ecef!important;border:1px solid #d1d6db!important;
+ border-left:4px solid #87919b!important;border-radius:16px!important;color:#343a40!important;
+}
+#app .wallet-security-note strong{color:#303840!important}
+#app .wallet-history-panel{
+ background:#fff!important;border:1px solid #dfe3e7!important;
+ border-radius:17px!important;box-shadow:0 5px 16px rgba(35,42,49,.05)!important;
+}
+#app .wallet-panel-heading h3{color:#343a40!important}
+#app .wallet-panel-heading p{color:#6b747d!important}
+#app .wallet-panel-heading>span{background:#e9ecef!important;color:#4d5660!important;border:1px solid #d5d9de!important}
+#app .wallet-history-panel .rule{background:#f7f8f9!important;border:1px solid #e4e6e9!important}
+@media(max-width:390px){
+ #app .wallet-hero{padding:10px!important}
+ #app .wallet-balance-card{gap:10px!important;padding:12px!important}
+ #app .wallet-visual{flex-basis:62px!important;width:62px!important;height:62px!important}
 }
 
 </style>
