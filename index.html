@@ -1799,6 +1799,46 @@ html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!import
 .busaf-order-filter.is-active{background:#60482d;color:#fff;border-color:#60482d;box-shadow:0 4px 12px rgba(70,49,25,.16)}
 .busaf-order-filter.is-active b{background:#fff;color:#60482d}
 
+
+/* Développement intérieur des rubriques : commissions, portefeuille, vendeur et fondateur */
+#app .busaf-commission-intro{padding:20px;border-radius:20px;background:linear-gradient(130deg,#fffaf1,#efe2cc);border:1px solid #ddc7a3;margin-bottom:14px}
+#app .busaf-commission-intro small{font-size:10px;letter-spacing:1.2px;font-weight:900;color:#947448}
+#app .busaf-commission-intro h2{margin:7px 0;color:#493a27;font-size:22px}
+#app .busaf-commission-intro p{margin:0;color:#75634a;font-size:13px;line-height:1.5}
+#app .busaf-commission-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#app .busaf-commission-kpis article{padding:15px;border-radius:16px;background:linear-gradient(150deg,#fffdf9,#f6efe4);border:1px solid #e3d5bf;box-shadow:0 5px 16px rgba(70,53,30,.05)}
+#app .busaf-commission-kpis small,#app .busaf-commission-kpis span{display:block;color:#78684f;font-size:10px;font-weight:800}
+#app .busaf-commission-kpis strong{display:block;margin:7px 0;color:#60482d;font-size:clamp(17px,4vw,23px);overflow-wrap:anywhere}
+#app .busaf-commission-filters{display:flex;gap:7px;overflow-x:auto;padding:8px 0 12px}
+#app .busaf-commission-filter{flex:0 0 auto;padding:9px 12px;border-radius:999px;border:1px solid #dfd2bd;background:#fffaf2;color:#665239;font-size:11px;font-weight:800}
+#app .busaf-commission-filter.is-active{background:#60482d;color:#fff;border-color:#60482d}
+#app .busaf-commission-filter b{margin-left:4px}
+#app .busaf-commission-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:13px;margin:8px 0;border-radius:15px;background:#fffdf9;border:1px solid #e6dac7}
+#app .busaf-commission-row strong{display:block;color:#493d2d;font-size:13px}
+#app .busaf-commission-row small{display:block;margin-top:5px;color:#81735e;font-size:10px}
+#app .busaf-commission-amount{color:#5d472e;font-weight:900;font-size:14px;text-align:right}
+#app .busaf-commission-status{grid-column:1/-1;width:max-content;max-width:100%;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:900}
+#app .busaf-commission-status.confirmed{background:#e8efe8;color:#365c45}
+#app .busaf-commission-status.pending{background:#f7efdf;color:#8b6837}
+#app .busaf-commission-status.other{background:#f3e8e5;color:#8b5146}
+#app .wallet-hero{background:linear-gradient(130deg,#fffaf1,#f0e3ce)!important;border:1px solid #ddc7a3!important;border-radius:22px!important;padding:17px!important;box-shadow:0 9px 24px rgba(70,53,30,.07)!important}
+#app .wallet-balance-card{background:linear-gradient(130deg,#493522,#765a36)!important;border:1px solid #987b52!important;border-radius:18px!important;color:#fffaf1!important}
+#app .wallet-balance-info strong,#app .wallet-balance-info .wallet-balance-label,#app .wallet-balance-info p{color:#fffaf1!important}
+#app .wallet-action{background:#fffdf9!important;border:1px solid #e3d5bf!important;border-radius:16px!important;color:#60482d!important;box-shadow:0 5px 16px rgba(70,53,30,.06)!important}
+#app .wallet-security-note{background:#f7f0e5!important;border:1px solid #e2d2b8!important;color:#655239!important;border-radius:14px!important;padding:13px!important}
+#app .wallet-history-panel{background:#fffdf9!important;border:1px solid #e5d9c8!important;border-radius:18px!important;padding:15px!important;margin-top:13px!important;box-shadow:0 5px 17px rgba(70,53,30,.045)!important}
+#app .wallet-panel-heading h3{color:#51402c!important}
+#app .wallet-history-panel .rule{background:#fbf7f0!important;border-color:#e4d7c4!important;border-radius:13px!important}
+#app .profit-card{border:1px solid #e2d4bf!important;border-radius:16px!important;box-shadow:0 5px 16px rgba(70,53,30,.05)!important}
+#app .busaf-page-content .rule,#app .rule{border-radius:16px}
+#app .founder-v2 .founder-v2-section{background:#fffdf9!important;border-color:#e1d3bd!important}
+#app .founder-v2 .founder-v2-hero{background:linear-gradient(130deg,#493522,#6d5030)!important;border-color:#8c714c!important}
+#app .founder-v2 .founder-v2-founder-profile{background:linear-gradient(130deg,#fffaf1,#f0e2cb)!important}
+#app .founder-v2 .founder-v2-tile{background:linear-gradient(150deg,#fffdf9,#f5eee2)!important;border:1px solid #e1d3bd!important}
+#app .founder-v2 .founder-v2-tile>span{background:#eee3d1!important;color:#725638!important}
+#app .founder-v2 .founder-v2-tile b{color:#493a27!important}
+@media(max-width:380px){#app .busaf-commission-kpis{gap:7px}#app .busaf-commission-kpis article{padding:11px}#app .busaf-commission-row{padding:11px}}
+
 </style>
 
 <style>
@@ -5275,7 +5315,22 @@ async function loadMemberProfits(){
  }catch(e){message.textContent='Chargement impossible : '+(e.message||'Erreur Supabase');}
 }
 
-function memberCommissions(){return page("🤝 Mes Commissions",`<div id="memberCommissionSummary"><div class="empty">Chargement de tes commissions réelles…</div></div><div id="memberCommissionRows"></div><div class="rule"><h3>Règle BuSAF</h3><p>Le parrain direct reçoit 7 % après le premier achat confirmé et sur les reventes validées de ses invités directs. Aucun niveau indirect n'est commissionné.</p></div><button class="btn alt" onclick="loadMemberCommissions()">🔄 ACTUALISER</button><button class="btn" onclick="setScreen('profits')">VOIR MES BÉNÉFICES</button>`);}
+let memberCommissionsCache=[];
+let memberCommissionsActiveFilter='Toutes';
+function memberCommissions(){return page("🤝 Mes Commissions",`<section class="busaf-commission-intro"><small>ESPACE FINANCIER PERSONNEL</small><h2>Mes commissions & bénéfices</h2><p>Consulte les commissions de parrainage et les bénéfices vendeur enregistrés sur ton compte.</p></section><div id="memberCommissionSummary"><div class="empty">Chargement de tes commissions réelles…</div></div><div id="memberCommissionRows"></div><div class="rule"><h3>Règle BuSAF</h3><p>Le parrain direct reçoit 7 % après le premier achat confirmé et sur les reventes validées de ses invités directs. Le vendeur reçoit 40 % sur ses ventes numériques confirmées. Les opérations en attente ne sont pas comptabilisées comme gains.</p></div><button class="btn alt" onclick="loadMemberCommissions()">🔄 ACTUALISER</button><button class="btn" onclick="setScreen('profits')">VOIR MES BÉNÉFICES</button>`);}
+function renderMemberCommissionRows(filter){
+ const box=document.getElementById("memberCommissionRows");if(!box)return;
+ memberCommissionsActiveFilter=filter;
+ const all=memberCommissionsCache;
+ const status=x=>String(x.statut||'').trim().toLowerCase();
+ const confirmed=all.filter(x=>status(x)==='confirmee');
+ const pending=all.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
+ const other=all.filter(x=>!['confirmee','en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
+ const items=filter==='Confirmées'?confirmed:filter==='En attente'?pending:filter==='Autres'?other:all;
+ const label=x=>x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':String(x.type_commission||'').startsWith('benefice_vendeur')?'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)':'Commission BuSAF';
+ box.innerHTML='<div class="busaf-commission-filters">'+[['Toutes',all.length],['Confirmées',confirmed.length],['En attente',pending.length],['Autres',other.length]].map(([name,count])=>'<button type="button" class="busaf-commission-filter'+(filter===name?' is-active':'')+'" aria-pressed="'+(filter===name?'true':'false')+'" onclick="renderMemberCommissionRows(\''+name+'\')">'+name+' <b>'+count+'</b></button>').join('')+'</div>'+
+ (items.length?'<div class="busaf-commission-list">'+items.map(x=>{const st=status(x);const ok=st==='confirmee';const waiting=['en_attente','pending','a_confirmer','à_confirmer'].includes(st);const date=x.created_at?new Date(x.created_at).toLocaleString('fr-FR'):'Date non précisée';return '<article class="busaf-commission-row"><div><strong>'+label(x)+'</strong><small>'+esc(date)+'</small></div><div class="busaf-commission-amount">'+money(x.montant)+'</div><span class="busaf-commission-status '+(ok?'confirmed':waiting?'pending':'other')+'">'+(ok?'Confirmée':waiting?'En attente':esc(x.statut||'À vérifier'))+'</span></article>';}).join('')+'</div>':'<div class="empty">Aucune commission dans cette catégorie.</div>');
+}
 async function loadMemberCommissions(){
  const summary=document.getElementById("memberCommissionSummary"),rowsBox=document.getElementById("memberCommissionRows");
  if(!summary||!rowsBox)return;
@@ -5283,19 +5338,17 @@ async function loadMemberCommissions(){
  summary.innerHTML='<div class="empty">Chargement depuis Supabase…</div>';
  try{
   const rows=await api('/rest/v1/busaf_commissions?select=id,type_commission,taux,montant,statut,vente_id,revente_id,created_at&beneficiaire_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100',{timeoutMs:15000});
-  const all=Array.isArray(rows)?rows:[];
+  if(!Array.isArray(rows))throw new Error('Réponse inattendue du serveur.');
+  if(!document.getElementById("memberCommissionRows"))return;
+  memberCommissionsCache=rows;
   const status=x=>String(x.statut||'').trim().toLowerCase();
-  const confirmed=all.filter(x=>status(x)==='confirmee');
-  const pending=all.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
-  const other=all.filter(x=>!['confirmee','en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
+  const confirmed=rows.filter(x=>status(x)==='confirmee');
+  const pending=rows.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
   const total=items=>items.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
   const referral=total(confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7'));
   const seller=total(confirmed.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')));
-  summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct confirmées<strong>'+money(referral)+'</strong></div><div class="stat">Bénéfices vendeur confirmés<strong>'+money(seller)+'</strong></div></div><p class="small">'+confirmed.length+' opération(s) confirmée(s) · '+pending.length+' en attente · '+other.length+' autre(s) statut(s). Les opérations non confirmées ne sont pas ajoutées aux gains.</p>';
-  const label=x=>x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':(String(x.type_commission||'').startsWith('benefice_vendeur')?'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)':'Commission BuSAF');
-  const renderRows=(items,heading,stateLabel)=>items.length?'<h3 class="section-title">'+heading+'</h3><div class="list">'+items.map(x=>'<li><strong>'+label(x)+'</strong><br>'+money(x.montant)+'<br><small>'+esc(x.created_at||'')+' · '+stateLabel(x)+'</small></li>').join('')+'</div>':'';
-  rowsBox.innerHTML=renderRows(confirmed,'Historique confirmé',()=> 'Confirmée')+renderRows(pending,'Opérations en attente',()=> 'En attente — non comptabilisée')+renderRows(other,'Autres opérations',x=>esc(x.statut||'Statut non précisé'));
-  if(!all.length)rowsBox.innerHTML='<div class="empty">Aucune commission enregistrée pour le moment. Les opérations apparaîtront ici dès leur création dans BuSAF.</div>';
+  summary.innerHTML='<section class="busaf-commission-kpis"><article><small>GAINS CONFIRMÉS</small><strong>'+money(total(confirmed))+'</strong><span>'+confirmed.length+' opération(s)</span></article><article><small>PARRAINAGE · 7 %</small><strong>'+money(referral)+'</strong><span>Commissions confirmées</span></article><article><small>VENDEUR · 40 %</small><strong>'+money(seller)+'</strong><span>Bénéfices confirmés</span></article><article><small>EN ATTENTE</small><strong>'+money(total(pending))+'</strong><span>Non inclus dans les gains</span></article></section>';
+  renderMemberCommissionRows(memberCommissionsActiveFilter||'Toutes');
  }catch(e){
   summary.innerHTML='<div class="notice error">Chargement des commissions impossible : '+esc(e.message||'Erreur Supabase')+'</div>';
   rowsBox.innerHTML='';
