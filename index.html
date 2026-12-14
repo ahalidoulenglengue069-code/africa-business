@@ -7567,6 +7567,66 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
  background:#414141!important;border:1px solid #5b5b5b!important;color:#fff!important;
 }
 
+
+/* BuSAF — portefeuille gris anthracite équilibré, sans vert ni noir excessif */
+/* Enveloppe claire : retire le cadre vert visible sur mobile */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero{
+ background:#e7e7e7!important;border:1px solid #c9c9c9!important;
+ border-radius:22px!important;box-shadow:0 7px 18px rgba(0,0,0,.07)!important;
+ padding:15px!important;color:#fff!important;
+}
+/* En-tête et compte : anthracite moyen, pas noir profond */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top{
+ background:#454545!important;color:#fff!important;border:0!important;
+ border-radius:15px 15px 0 0!important;padding:16px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top *{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{
+ background:#555!important;border:1px solid #6b6b6b!important;
+ border-radius:0 0 18px 18px!important;box-shadow:none!important;color:#fff!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card *{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual:before{
+ background:#686868!important;border:1px solid #858585!important;
+ box-shadow:none!important;color:#fff!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{border-right:1px solid #858585!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual :is(span,i,b){color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-status,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-label,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>p{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>strong{
+ background:#414141!important;border:1px solid #777!important;color:#fff!important;
+}
+/* Actions : gris anthracite moyen, textes blancs */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action.wallet-deposit,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action.wallet-withdraw{
+ background:#555!important;border:1px solid #777!important;border-top:1px solid #777!important;
+ border-radius:17px!important;color:#fff!important;box-shadow:0 5px 14px rgba(0,0,0,.09)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action *{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action>span{
+ background:#707070!important;border:1px solid #929292!important;color:#fff!important;
+}
+/* Information et historique : fonds doux et contraste net */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note{
+ background:#555!important;border:1px solid #777!important;border-left:4px solid #aaa!important;color:#fff!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note *{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel{
+ background:#f4f4f4!important;border:1px solid #d3d3d3!important;color:#333!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel :is(h3,p,span,b,strong,small){color:#333!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{
+ background:#fff!important;border:1px solid #ddd!important;color:#444!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading>span{
+ background:#e5e5e5!important;border:1px solid #ccc!important;color:#444!important;
+}
+
 </style>
 
 </body>
