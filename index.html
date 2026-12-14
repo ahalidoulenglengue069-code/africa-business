@@ -4746,9 +4746,15 @@ function memberOrderStatus(status){
  return "En attente";
 }
 async function loadMemberOrders(){
- if(!state.profile?.id||!state.token)return;
+ if(memberOrdersLoading)return;
  memberOrdersLoading=true;memberOrdersError="";
+ if(state.screen==="orders")render();
  try{
+  // Restaurer le profil avant de demander les commandes : une session valide
+  // peut être disponible alors que le profil n'a pas encore été chargé.
+  if(!state.token)throw new Error("Session BuSAF non disponible. Reconnecte-toi puis actualise le suivi.");
+  if(!state.profile?.id)await loadProfile();
+  if(!state.profile?.id)throw new Error("Profil membre introuvable. Ouvre Mon compte, puis réessaie.");
   if(!state.marketCatalogLoaded)await loadMarketCatalog();
   const [sales,resales]=await Promise.all([
    api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at&acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100'),
