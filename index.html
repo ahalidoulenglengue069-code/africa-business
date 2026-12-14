@@ -4795,8 +4795,26 @@ function memberOrderTrackingCard(o){
 }
 function memberOrders(){
  const rows=memberOrdersServer;
- const content=memberOrdersError?'<div class="notice error">Historique non chargé : '+esc(memberOrdersError)+'</div>':memberOrdersLoading?'<div class="empty">Chargement de tes commandes depuis Supabase…</div>':rows.length?'<div class="small">Suivi des achats et des reventes à partir des statuts enregistrés dans BuSAF.</div>'+rows.map(memberOrderTrackingCard).join(''):'<div class="empty">Aucune commande ou revente enregistrée pour le moment.</div>';
- return page("📦 Suivi de mes commandes",content+'<button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER LE SUIVI</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
+ const confirmed=rows.filter(o=>o.status==="Confirmée");
+ const pending=rows.filter(o=>o.status==="En attente");
+ const closed=rows.filter(o=>["Expirée","Échec","Refusée"].includes(o.status));
+ const total=rows.reduce((sum,o)=>sum+Number(o.amount||0),0);
+ const content=memberOrdersError
+  ? '<div class="notice error">Historique non chargé : '+esc(memberOrdersError)+'</div>'
+  : memberOrdersLoading
+   ? '<div class="empty">Chargement de tes commandes depuis BuSAF…</div>'
+   : rows.length
+    ? '<div class="busaf-order-list-intro">Toutes tes opérations numériques au même endroit. Ouvre une commande pour consulter son état de paiement et sa disponibilité.</div>'+rows.map(memberOrderTrackingCard).join('')
+    : '<div class="busaf-orders-empty"><div class="busaf-orders-empty-icon">▤</div><strong>Aucune opération pour le moment</strong><p>Tes achats et tes ventes numériques apparaîtront ici automatiquement après leur enregistrement.</p><button class="btn" onclick="setScreen(\'market\')">DÉCOUVRIR LE MARCHÉ</button></div>';
+ const overview='<section class="busaf-orders-hero"><div class="busaf-orders-kicker">BUSINESS AFRICAIN · ESPACE PERSONNEL</div><h2>Mon activité &amp; mes commandes</h2><p>Un suivi clair de tes achats, paiements et opérations de revente.</p><div class="busaf-orders-total"><span>Montant total des opérations affichées</span><strong>'+money(total)+'</strong></div></section>'+
+ '<section class="busaf-orders-stats">'+
+ '<article><span>Opérations</span><strong>'+rows.length+'</strong><small>Historique total</small></article>'+
+ '<article><span>Confirmées</span><strong>'+confirmed.length+'</strong><small>Paiement validé</small></article>'+
+ '<article><span>En attente</span><strong>'+pending.length+'</strong><small>À suivre</small></article>'+
+ '<article><span>Clôturées</span><strong>'+closed.length+'</strong><small>Expirées ou échouées</small></article>'+
+ '</section>';
+ return page("Suivi de mes commandes",overview+'<section class="busaf-orders-section"><div class="busaf-orders-section-head"><div><span class="busaf-orders-kicker">HISTORIQUE EN TEMPS RÉEL</span><h3>Mes opérations</h3></div><span class="busaf-orders-count">'+rows.length+' élément(s)</span></div>'+content+'</section>'+
+ '<div class="busaf-orders-actions"><button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER LE SUIVI</button><button class="btn" onclick="setScreen(\'market\')">EXPLORER LE MARCHÉ</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">MON STOCK NUMÉRIQUE</button></div>');
 }
 
 
@@ -7106,6 +7124,32 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
 #app .hub-service-card.tile-invites,#app .hub-service-card.tile-account{background:#fff}
 #app .hub-service-icon{background:#f1eee7}
 @media(max-width:600px){#app .hub-avatar{width:68px;height:68px;border-radius:19px}}
+
+
+/* BuSAF — nouvelle interface visible du suivi des commandes */
+#app .busaf-orders-hero{padding:22px;border-radius:20px;background:linear-gradient(125deg,#fffaf1,#f3e9d7);border:1px solid #ddc9a6;box-shadow:0 8px 24px rgba(86,65,35,.07);margin:14px 0;color:#493a27}
+#app .busaf-orders-kicker{font-size:10px;letter-spacing:1.25px;font-weight:800;color:#987744}
+#app .busaf-orders-hero h2{font-size:23px;line-height:1.2;margin:9px 0 7px;color:#46351f}
+#app .busaf-orders-hero p{font-size:13px;line-height:1.55;color:#74634c;margin:0}
+#app .busaf-orders-total{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #dfcfb2}
+#app .busaf-orders-total span{font-size:12px;color:#75664f}
+#app .busaf-orders-total strong{font-size:21px;color:#493820}
+#app .busaf-orders-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+#app .busaf-orders-stats article{padding:14px;border:1px solid #e8e2d8;border-radius:15px;background:#fff;box-shadow:0 4px 14px rgba(45,40,30,.045);display:flex;flex-direction:column;gap:4px}
+#app .busaf-orders-stats article span{font-size:11px;color:#776e60}
+#app .busaf-orders-stats article strong{font-size:23px;color:#493820}
+#app .busaf-orders-stats article small{font-size:10px;color:#938a7d}
+#app .busaf-orders-section{padding:16px;border:1px solid #e8e2d8;border-radius:18px;background:#fff}
+#app .busaf-orders-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#app .busaf-orders-section-head h3{font-size:18px;margin:4px 0;color:#352f26}
+#app .busaf-orders-count{font-size:11px;color:#796c57;background:#f5f0e7;border-radius:30px;padding:6px 9px}
+#app .busaf-order-list-intro{font-size:12px;line-height:1.5;color:#777064;margin:0 0 12px}
+#app .busaf-orders-empty{text-align:center;padding:26px 12px}
+#app .busaf-orders-empty-icon{width:54px;height:54px;border-radius:17px;background:#f5efe4;color:#9a7a4d;display:grid;place-items:center;font-size:27px;margin:0 auto 12px}
+#app .busaf-orders-empty strong{display:block;color:#443a2b;font-size:15px}
+#app .busaf-orders-empty p{font-size:12px;line-height:1.6;color:#827969;max-width:290px;margin:8px auto 16px}
+#app .busaf-orders-actions{display:grid;gap:9px;margin:14px 0 22px}
+@media(min-width:560px){#app .busaf-orders-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 </style>
 
