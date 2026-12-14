@@ -1749,6 +1749,48 @@ html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!import
 .founder-academy-rules h3{margin:0 0 8px}.founder-academy-rules ul{padding-left:18px;margin:0}
 @media(max-width:620px){.founder-academy-grid{grid-template-columns:1fr}.founder-learning-hero,.founder-academy-hero{padding:18px}.founder-learning-metrics small{font-size:9px}}
 
+
+
+/* BuSAF — harmonisation réelle des espaces et des rubriques */
+/* Espaces membre : champagne, ivoire et accents brun doré */
+#app.member-mode .header{background:linear-gradient(120deg,#fffaf1,#efe2cc)!important;color:#493a27!important;border-bottom:1px solid #ddc9a8!important;box-shadow:0 4px 16px rgba(82,62,35,.08)!important}
+#app.member-mode .header .logo,#app.member-mode .header .logo small,#app.member-mode .header .notif-top,#app.member-mode .header .hbtn{color:#493a27!important}
+#app.member-mode .header .hbtn{background:#fffdf8!important;border:1px solid #d9c39d!important}
+#app.member-mode .wrap{color:#393329}
+#app.member-mode .wrap .card,#app.member-mode .wrap .hero,#app.member-mode .wrap .info,#app.member-mode .wrap .notice{background:#fffdf9;border-color:#e6dac7;box-shadow:0 6px 20px rgba(70,53,30,.055)}
+#app.member-mode .wrap h1,#app.member-mode .wrap h2,#app.member-mode .wrap h3,#app.member-mode .wrap .section-title{color:#51432f}
+#app.member-mode .wrap p,#app.member-mode .wrap small,#app.member-mode .wrap label{color:#71634f}
+#app.member-mode .wrap input,#app.member-mode .wrap select,#app.member-mode .wrap textarea{background:#fffefa;border:1px solid #ddcfb8;color:#3d352a}
+#app.member-mode .wrap .btn:not(.alt),#app.member-mode .wrap button.btn:not(.alt){background:linear-gradient(120deg,#765b38,#5d472e)!important;color:#fff!important;border-color:#765b38!important}
+#app.member-mode .wrap .btn.alt{background:#f5eddf!important;color:#665137!important;border:1px solid #dfcfb4!important}
+#app.member-mode .bottom,#app.member-mode .quickbar{background:rgba(255,250,242,.98)!important;border-color:#e3d4bd!important}
+#app.member-mode .bottom button,#app.member-mode .quickbar button{color:#665239!important}
+#app.member-mode .bottom button.active,#app.member-mode .quickbar button.active{color:#8b6738!important}
+/* Marché membre : fond clair, cartes compactes, textes contrastés */
+#app.member-mode .member-market-v2-head,#app.member-mode .market-page-v2-head{background:linear-gradient(125deg,#fff8eb,#ead9bd)!important;color:#493a27!important;border:1px solid #ddc49d!important}
+#app.member-mode .member-market-v2-head h1,#app.member-mode .market-page-v2-head h1{color:#493a27!important}
+#app.member-mode .member-market-v2-head p,#app.member-mode .market-page-v2-head p,#app.member-mode .member-market-v2-head small{color:#715c3d!important}
+#app.member-mode .member-market-v2 .market-v2-card,#app.member-mode .market-v2-card{background:#fffdf9!important;border:1px solid #e5d9c7!important;color:#393329!important;box-shadow:0 5px 16px rgba(70,53,30,.06)!important}
+/* Espace fondateur : marron profond, champagne et ivoire */
+#app.founder-mode .header{background:linear-gradient(120deg,#493522,#6d5030)!important;color:#fffaf1!important}
+#app.founder-mode .header .logo,#app.founder-mode .header .logo small,#app.founder-mode .header .notif-top,#app.founder-mode .header .hbtn{color:#fffaf1!important}
+#app.founder-mode .header .hbtn{background:#ffffff18!important;border:1px solid #ffffff55!important}
+#app.founder-mode .wrap{color:#393329}
+#app.founder-mode .wrap .card,#app.founder-mode .wrap .hero,#app.founder-mode .wrap .info{background:#fffdf9;border-color:#e2d4bf;box-shadow:0 6px 20px rgba(70,53,30,.06)}
+#app.founder-mode .wrap h1,#app.founder-mode .wrap h2,#app.founder-mode .wrap h3,#app.founder-mode .wrap .section-title{color:#51402c}
+#app.founder-mode .wrap p,#app.founder-mode .wrap small,#app.founder-mode .wrap label{color:#71604a}
+#app.founder-mode .wrap input,#app.founder-mode .wrap select,#app.founder-mode .wrap textarea{background:#fffefa;border:1px solid #ddcfb8;color:#3d352a}
+#app.founder-mode .wrap .btn:not(.alt),#app.founder-mode .wrap button.btn:not(.alt){background:linear-gradient(120deg,#6b4c2d,#493522)!important;color:#fff!important;border-color:#6b4c2d!important}
+#app.founder-mode .wrap .btn.alt{background:#f4ecdf!important;color:#604a30!important;border:1px solid #dfcfb4!important}
+#app.founder-mode .bottom,#app.founder-mode .quickbar{background:rgba(255,250,242,.98)!important;border-color:#e0d0b8!important}
+#app.founder-mode .bottom button,#app.founder-mode .quickbar button{color:#604a30!important}
+#app.founder-mode .founder-v2 .founder-v2-hero{background:linear-gradient(130deg,#493522,#6d5030)!important}
+#app.founder-mode .founder-v2 .founder-v2-founder-profile{background:linear-gradient(130deg,#fffaf1,#f0e2cb)!important;border:1px solid #d9c29c!important}
+#app.founder-mode .founder-v2 .founder-v2-tile{background:linear-gradient(150deg,#fffdf9,#f7f0e5)!important;border:1px solid #e2d4bf!important}
+#app.founder-mode .founder-v2 .founder-v2-section{background:#fffdf9!important;border-color:#e2d4bf!important}
+#app.founder-mode .founder-v2 .founder-v2-tile b,#app.founder-mode .founder-v2 .founder-v2-heading h2{color:#51402c!important}
+@media(max-width:600px){#app.member-mode .wrap,#app.founder-mode .wrap{padding-left:10px;padding-right:10px}}
+
 </style>
 
 <style>
