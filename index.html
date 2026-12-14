@@ -5586,6 +5586,8 @@ function render(){
     content=(map[state.screen]||memberHome)();
     if(state.screen==="sellerLeaderboard")setTimeout(()=>loadSellerLeaderboard(),0);
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
+    // L'espace vendeur doit charger ses données réelles après insertion de ses cartes.
+    if(state.screen==="sellerDashboard")setTimeout(()=>loadMemberSellerDashboard(),0);
      if(state.screen==="member"||state.screen==="partner")setTimeout(()=>{
       if(!state.userId||!state.token)return;
       (async()=>{
