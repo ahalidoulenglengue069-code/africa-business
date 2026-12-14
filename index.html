@@ -5198,11 +5198,19 @@ async function loadMemberCommissions(){
  summary.innerHTML='<div class="empty">Chargement depuis Supabase…</div>';
  try{
   const rows=await api('/rest/v1/busaf_commissions?select=id,type_commission,taux,montant,statut,vente_id,revente_id,created_at&beneficiaire_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100',{timeoutMs:15000});
-  const confirmed=(Array.isArray(rows)?rows:[]).filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
-  const referral=confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
-  const seller=confirmed.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
-  summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct<strong>'+money(referral)+'</strong></div><div class="stat">Bénéfices vendeur<strong>'+money(seller)+'</strong></div></div>';
-  rowsBox.innerHTML=confirmed.length?'<h3 class="section-title">Historique confirmé</h3><div class="list">'+confirmed.map(x=>'<li><strong>'+(x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':(x.type_commission==='benefice_vendeur_40'?'💰 Bénéfice vendeur (40 %)':(x.type_commission==='benefice_vendeur_promo'?'🎉 Bénéfice promotionnel ('+Number(x.taux||0)+' %)':'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)')))+'</strong><br>'+money(x.montant)+'<br><small>'+esc(x.created_at||'')+'</small></li>').join('')+'</div>':'<div class="empty">Aucune commission confirmée pour le moment. Elles apparaîtront automatiquement après confirmation du paiement.</div>';
+  const all=Array.isArray(rows)?rows:[];
+  const status=x=>String(x.statut||'').trim().toLowerCase();
+  const confirmed=all.filter(x=>status(x)==='confirmee');
+  const pending=all.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
+  const other=all.filter(x=>!['confirmee','en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
+  const total=items=>items.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
+  const referral=total(confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7'));
+  const seller=total(confirmed.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')));
+  summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct confirmées<strong>'+money(referral)+'</strong></div><div class="stat">Bénéfices vendeur confirmés<strong>'+money(seller)+'</strong></div></div><p class="small">'+confirmed.length+' opération(s) confirmée(s) · '+pending.length+' en attente · '+other.length+' autre(s) statut(s). Les opérations non confirmées ne sont pas ajoutées aux gains.</p>';
+  const label=x=>x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':(String(x.type_commission||'').startsWith('benefice_vendeur')?'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)':'Commission BuSAF');
+  const renderRows=(items,heading,stateLabel)=>items.length?'<h3 class="section-title">'+heading+'</h3><div class="list">'+items.map(x=>'<li><strong>'+label(x)+'</strong><br>'+money(x.montant)+'<br><small>'+esc(x.created_at||'')+' · '+stateLabel(x)+'</small></li>').join('')+'</div>':'';
+  rowsBox.innerHTML=renderRows(confirmed,'Historique confirmé',()=> 'Confirmée')+renderRows(pending,'Opérations en attente',()=> 'En attente — non comptabilisée')+renderRows(other,'Autres opérations',x=>esc(x.statut||'Statut non précisé'));
+  if(!all.length)rowsBox.innerHTML='<div class="empty">Aucune commission enregistrée pour le moment. Les opérations apparaîtront ici dès leur création dans BuSAF.</div>';
  }catch(e){
   summary.innerHTML='<div class="notice error">Chargement des commissions impossible : '+esc(e.message||'Erreur Supabase')+'</div>';
   rowsBox.innerHTML='';
