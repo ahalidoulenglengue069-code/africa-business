@@ -8029,6 +8029,56 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule *{color:#59472f!important}
 #app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule{background:#fdfaf4!important;border-color:#e8dcc4!important}
 
+
+/* CORRECTION DIRECTE — écran Mon portefeuille, sans dépendre du conteneur */
+html body #app .wallet-hero,
+html body #app section.wallet-hero{
+ background:#f3ead8!important;background-image:linear-gradient(145deg,#fffaf0 0%,#f3ead8 58%,#ead9b9 100%)!important;
+ background-color:#f3ead8!important;color:#594326!important;border:1px solid #ddc99f!important;
+ box-shadow:0 8px 18px rgba(91,65,28,.10)!important;
+}
+html body #app .wallet-hero:after{display:none!important;content:none!important}
+html body #app .wallet-hero .wallet-hero-top,
+html body #app .wallet-hero .wallet-hero-top *,
+html body #app .wallet-hero>small,
+html body #app .wallet-hero>p{color:#6b5435!important;background:transparent!important}
+html body #app .wallet-hero .wallet-balance-card{
+ background:#fffefa!important;background-image:linear-gradient(145deg,#fffefa,#f8f1e5)!important;
+ background-color:#fffefa!important;color:#493821!important;border:1px solid #e3d2ae!important;
+ border-radius:18px!important;box-shadow:0 5px 16px rgba(91,65,28,.07)!important;
+}
+html body #app .wallet-hero .wallet-balance-card *,
+html body #app .wallet-hero .wallet-balance-status,
+html body #app .wallet-hero .wallet-balance-label,
+html body #app .wallet-hero .wallet-balance-info>p{color:#59472f!important}
+html body #app .wallet-hero .wallet-visual{
+ background:#f2e7d2!important;background-image:linear-gradient(145deg,#f8eedc,#ead9b9)!important;
+ border:2px solid #d9c18e!important;color:#8b672f!important;box-shadow:inset 0 0 0 5px #fffaf0!important;
+}
+html body #app .wallet-hero .wallet-visual:before{border-color:#c8a96c!important;background:transparent!important}
+html body #app .wallet-hero .wallet-visual>b{color:#806033!important}
+html body #app .wallet-hero .wallet-balance-info>strong{
+ background:#987747!important;background-image:linear-gradient(135deg,#8a6a3d,#a88751)!important;
+ border:1px solid #806037!important;color:#fffdf8!important;
+}
+html body #app .wallet-action,
+html body #app .wallet-action.wallet-deposit,
+html body #app .wallet-action.wallet-withdraw{
+ background:#f7f0e4!important;background-image:linear-gradient(145deg,#fffefa,#f1e6d3)!important;
+ border:1px solid #dfcda8!important;color:#493821!important;box-shadow:0 6px 13px rgba(91,65,28,.09)!important;
+}
+html body #app .wallet-action b,
+html body #app .wallet-action small{color:#654b2c!important}
+html body #app .wallet-action>span{background:#8b6a3d!important;color:#fff!important;border:0!important}
+html body #app .wallet-security-note{background:#fbf6eb!important;border:1px solid #e3d2ae!important;border-left:1px solid #e3d2ae!important;color:#5a472d!important}
+html body #app .wallet-history-panel{background:#fffefa!important;border:1px solid #e3d2ae!important;color:#493821!important}
+html body #app .wallet-panel-heading>span{background:#f3ead8!important;color:#806033!important;border-color:#e3d2ae!important}
+html body #app .wallet-panel-heading h3,
+html body #app .wallet-panel-heading p,
+html body #app .wallet-history-panel .rule,
+html body #app .wallet-history-panel .rule *{color:#59472f!important}
+html body #app .wallet-history-panel .rule{background:#fdfaf4!important;border-color:#e8dcc4!important}
+
 </style>
 
 </body>
