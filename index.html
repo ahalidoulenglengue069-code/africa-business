@@ -7736,6 +7736,150 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
  #app .wallet-visual{flex-basis:62px!important;width:62px!important;height:62px!important}
 }
 
+
+/* BuSAF — portefeuille aligné sur la référence gris ardoise et argent */
+/* Fond général et barre de titre, uniquement sur l'écran portefeuille */
+#app .busaf-workspace-page:has(.wallet-hero){background:#eef0f5!important}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-heading h1{color:#20283a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-heading small{color:#596273!important}
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-back{
+ background:#343d50!important;color:#fff!important;border:0!important;border-radius:50%!important;
+ width:44px!important;height:44px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .workspace-notif-button{
+ background:#f8f9fc!important;color:#252d3e!important;border:1px solid #d8dce5!important;
+}
+/* Le conteneur de page reste gris très clair : aucune bordure verte */
+#app .busaf-workspace-page:has(.wallet-hero) .busaf-page-content{
+ background:#f0f2f7!important;border:1px solid #e0e3eb!important;
+ box-shadow:none!important;border-radius:22px!important;
+}
+/* Carte principale ardoise : la règle cible aussi l'ancienne bordure verte */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero{
+ background:linear-gradient(145deg,#626b7b 0%,#414b5d 55%,#303a4d 100%)!important;
+ color:#fff!important;border:1px solid #8b93a1!important;border-radius:22px!important;
+ padding:17px!important;box-shadow:0 9px 18px rgba(31,40,57,.18)!important;
+ position:relative!important;overflow:hidden!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero:after{
+ content:"";display:block;position:absolute;left:-4%;right:-4%;bottom:0;height:22px;
+ border-top:2px solid #c5cad3;
+ background:linear-gradient(170deg,transparent 48%,#9ea5b1 50%,#dce0e6 56%,#747e8d 64%,transparent 66%);
+ opacity:.85;pointer-events:none;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top{
+ color:#fff!important;background:transparent!important;border:0!important;
+ padding:0 2px 12px!important;font-size:12px!important;letter-spacing:.04em!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top *{color:#fff!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{
+ display:flex!important;align-items:center!important;gap:15px!important;
+ background:transparent!important;color:#fff!important;border:0!important;
+ border-top:1px solid rgba(255,255,255,.28)!important;border-radius:0!important;
+ box-shadow:none!important;padding:13px 2px 22px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{
+ position:relative!important;flex:0 0 104px!important;width:104px!important;min-height:104px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:2px solid #c4cad4!important;border-radius:50%!important;
+ background:linear-gradient(145deg,#758092,#3c4659)!important;
+ box-shadow:0 0 0 5px rgba(218,222,230,.14),inset 0 1px 8px rgba(255,255,255,.25)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual:before{
+ content:"";position:absolute!important;inset:5px!important;width:auto!important;height:auto!important;
+ border:1px solid rgba(255,255,255,.3)!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>span{
+ font-size:42px!important;filter:none!important;z-index:1!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>i{display:none!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>b{
+ position:absolute!important;bottom:7px!important;font-size:9px!important;
+ color:#fff!important;z-index:2!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info{
+ min-width:0!important;flex:1!important;border-left:1px solid rgba(255,255,255,.42)!important;
+ padding-left:14px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-status{
+ color:#fff!important;font-size:10px!important;font-weight:850!important;letter-spacing:.07em!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-label{
+ color:#f0f2f6!important;font-size:12px!important;font-weight:800!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>strong{
+ display:block!important;background:#737d8e!important;border:1px solid #929aaa!important;
+ border-radius:14px!important;padding:7px 10px!important;color:#fff!important;
+ font-size:clamp(29px,8vw,39px)!important;font-weight:900!important;text-align:center!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>p{
+ color:#f1f3f6!important;font-size:11px!important;line-height:1.45!important;margin:8px 0 0!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero>small,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero>strong,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero>p{color:#fff!important}
+/* Deux cartes d'action ardoise */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;margin:0 0 14px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action.wallet-deposit,
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action.wallet-withdraw{
+ display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;
+ background:linear-gradient(145deg,#667184,#424d61)!important;
+ border:1px solid #8993a4!important;border-radius:18px!important;
+ color:#fff!important;min-height:112px!important;padding:13px 9px!important;
+ box-shadow:0 6px 13px rgba(38,47,65,.16)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action>span{
+ width:38px!important;height:38px!important;border-radius:10px!important;
+ background:transparent!important;border:0!important;color:#fff!important;font-size:29px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action b{
+ color:#fff!important;font-size:13px!important;font-weight:850!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action small{
+ color:#f0f2f6!important;font-size:10px!important;
+}
+/* Protection claire et historique en cartes blanches */
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note{
+ display:flex!important;align-items:center!important;gap:11px!important;
+ background:#e2e6ef!important;border:1px solid #cbd1de!important;
+ border-radius:17px!important;color:#252e41!important;padding:14px!important;
+ box-shadow:0 4px 10px rgba(34,44,63,.06)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note strong{color:#202a3d!important;font-size:13px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel{
+ background:#fbfbfd!important;border:1px solid #e1e4eb!important;border-radius:18px!important;
+ padding:13px!important;box-shadow:0 4px 10px rgba(34,44,63,.09)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading>span{
+ background:#e5e8ef!important;border:0!important;border-radius:50%!important;
+ color:#4b566a!important;width:48px!important;height:48px!important;flex:0 0 48px!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading h3{color:#202a3d!important;font-size:14px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading p{color:#5e687a!important;font-size:10px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-panel-heading:after{
+ content:"›";margin-left:auto;color:#202a3d;font-size:30px;font-weight:400;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule{
+ background:#f5f6f9!important;border:1px solid #e0e3e9!important;border-radius:12px!important;
+ color:#30394b!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .rule *{color:#30394b!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel .empty{
+ background:#f5f6f9!important;border:1px dashed #d1d6df!important;color:#596477!important;
+}
+@media(max-width:390px){
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-hero{padding:13px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{gap:10px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{flex-basis:78px!important;width:78px!important;min-height:78px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>span{font-size:34px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info{padding-left:10px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-action{min-height:104px!important}
+}
+
 </style>
 
 </body>
