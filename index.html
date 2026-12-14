@@ -2399,7 +2399,8 @@ html[data-busaf-theme] #app .profile-code-box{background:var(--card);border-colo
 <style id="busaf-auto-status-cleanup-v1">.market-auto-status{display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:9px;background:#edf5ef;color:#315b40;font-size:11px;font-weight:700;white-space:nowrap}.hub-section-heading>[role="status"]{font-size:11px;color:#52705d}</style>
 <style id="busaf-founder-tile-notifications">
 #app .founder-v2-tile{position:relative}
-#app .founder-tile-badge{position:absolute;top:9px;right:9px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px rgba(120,20,20,.22);z-index:2}
+#app .member-tile-unread{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#9a713d;color:#fff;font-size:11px;font-weight:800;flex:0 0 auto;box-shadow:0 2px 7px rgba(90,61,28,.16)}
+.founder-tile-badge{position:absolute;top:9px;right:9px;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:#c62828;color:#fff;font-size:11px;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 7px rgba(120,20,20,.22);z-index:2}
 #app .founder-tile-badge[hidden]{display:none!important}
 </style>
 </head>
@@ -2643,6 +2644,7 @@ function normalScreen(screen){
 function setScreen(screen){
  screen=normalScreen(screen);
  if(isFounder()&&founderTileSources[screen])markFounderTileSeen(screen);
+ if(!isFounder())markMemberTileSeen(screen);
  if(screen==="notifications"){
   state.notifications.forEach(n=>{if(n)n.read=true;});
   saveState();
@@ -4206,7 +4208,7 @@ function memberHome(){
   </section>
   <section class="hub-services">
    <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">13 SERVICES</span></div>
-   <div class="hub-service-grid">${tiles.map(([id,ico,label,desc,cls],index)=>`<button class="hub-service-card ${cls}" onclick="setScreen('${id}')"><span class="hub-service-icon">${ico}</span><span class="hub-service-copy"><b>${label}</b><small>${desc}</small></span><span class="hub-service-arrow">→</span></button>`).join('')}</div>
+   <div class="hub-service-grid">${tiles.map(([id,ico,label,desc,cls],index)=>`<button class="hub-service-card ${cls}" onclick="setScreen('${id}')"><span class="hub-service-icon">${ico}</span><span class="hub-service-copy"><b>${label}</b><small>${desc}</small></span>${memberTileUnreadCount(id)?'<span class="member-tile-unread" aria-label="'+memberTileUnreadCount(id)+' nouveauté(s)">'+(memberTileUnreadCount(id)>99?'99+':memberTileUnreadCount(id))+'</span>':''}<span class="hub-service-arrow">→</span></button>`).join('')}</div>
   </section>
   <section class="hub-earnings">
    <div class="hub-section-heading"><div><span class="hub-eyebrow">SUIVI FINANCIER</span><h2>Mes gains confirmés</h2></div><button class="hub-text-link" onclick="setScreen('profits')">Détails →</button></div>
@@ -5644,6 +5646,34 @@ function founderQuick(){
 
 function unreadNotificationCount(){
  return Array.isArray(state.notifications)?state.notifications.filter(n=>n&&!n.read).length:0;
+}
+// Répartition des notifications déjà synchronisées vers la rubrique concernée.
+const memberTileNotificationMatchers={
+ money:/depot|retrait|paiement|wallet|portefeuille/,
+ stockMarket:/stock|produit_disponible|livraison|telechargement/,
+ orders:/commande|achat|vente|produit_disponible|paiement/,
+ sellerDashboard:/vente|benefice_vendeur|revente/,
+ profits:/benefice_vendeur|gain|profit/,
+ commissions:/commission|parrain/,
+ invites:/invite|inscription|nouveau_membre|parrainage/,
+ memberSupportRequests:/support|aide|reclamation|reponse/,
+ trainingCenter:/formation|attestation|certificat/,
+ sellerAcademy:/formation_vendeur|academie/,
+ sellerLeaderboard:/classement|badge|vendeur/
+};
+function memberTileUnreadCount(screen){
+ const matcher=memberTileNotificationMatchers[screen];
+ if(!matcher||!Array.isArray(state.notifications))return 0;
+ return state.notifications.filter(n=>n&&!n.read&&matcher.test(String(n.type||"")+" "+String(n.title||"")+" "+String(n.text||""))).length;
+}
+function markMemberTileSeen(screen){
+ const matcher=memberTileNotificationMatchers[screen];
+ if(!matcher||!Array.isArray(state.notifications))return;
+ let changed=false;
+ state.notifications.forEach(n=>{
+  if(n&&!n.read&&matcher.test(String(n.type||"")+" "+String(n.title||"")+" "+String(n.text||""))){n.read=true;changed=true;}
+ });
+ if(changed)saveState();
 }
 function notificationTopHtml(){
  const n=unreadNotificationCount();
