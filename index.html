@@ -7385,26 +7385,73 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
 #app h1,#app h2,#app h3{letter-spacing:-.015em}
 @media(max-width:600px){#app .wallet-hero{padding:11px!important}#app .wallet-history-panel{padding:12px!important}#app .founder-v2 .founder-v2-hero{border-radius:19px!important}}
 
+
+/* BuSAF — correction réelle des cartes membre et de la page portefeuille */
+#app .member-v2 .hub-balance-card{
+ background:linear-gradient(135deg,#fffefa 0%,#f2f8f4 100%)!important;
+ border:1px solid #d9e6dc!important;color:#294b3b!important;
+ box-shadow:0 8px 22px rgba(38,75,55,.07)!important;
+}
+#app .member-v2 .hub-balance-card :is(h1,h2,h3,strong,b,.amount,.balance-value){color:#176b45!important}
+#app .member-v2 .hub-balance-card :is(p,small,span,label){color:#5f7468!important}
+#app .member-v2 .hub-balance-card :is(button,a,.btn){background:#fff!important;color:#315b46!important;border:1px solid #d4e1d7!important;box-shadow:none!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero{
+ background:linear-gradient(145deg,#fffefa 0%,#f5f8f3 100%)!important;
+ border:1px solid #dce7dc!important;border-radius:22px!important;
+ box-shadow:0 8px 24px rgba(38,75,55,.07)!important;padding:16px!important;color:#304b3b!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-hero-top{
+ background:transparent!important;border:0!important;color:#486452!important;
+ padding:2px 2px 12px!important;font-weight:800;letter-spacing:.08em;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{
+ display:flex!important;align-items:center!important;gap:15px!important;
+ background:#fff!important;border:1px solid #e4ebe4!important;border-radius:18px!important;
+ padding:17px!important;color:#304b3b!important;box-shadow:0 4px 14px rgba(38,75,55,.045)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{
+ flex:0 0 82px!important;width:82px!important;height:82px!important;
+ border:0!important;border-radius:20px!important;background:#f2f7f1!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ color:#9b7a45!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>span{font-size:38px!important;color:#9b7a45!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-visual :is(i,b){display:none!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info{min-width:0!important;flex:1!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-status{color:#63806c!important;font-size:11px!important;font-weight:800!important;letter-spacing:.06em}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-label{color:#718075!important;font-size:13px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>strong{
+ display:block!important;background:transparent!important;border:0!important;padding:3px 0!important;
+ color:#176b45!important;font-size:clamp(27px,7vw,36px)!important;font-weight:850!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-info>p{color:#68786d!important;font-size:12px!important;line-height:1.55!important;margin:5px 0 0!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin:14px 0!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action{
+ min-width:0!important;min-height:104px!important;display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:center!important;gap:5px!important;
+ padding:15px!important;border:1px solid #dfe8df!important;border-radius:17px!important;
+ background:#fff!important;color:#315b46!important;box-shadow:0 5px 15px rgba(38,75,55,.05)!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action>span{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#eff6ef;color:#39815a!important;font-size:22px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action b{color:#315b46!important;font-size:14px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-action small{color:#718075!important;font-size:11px!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-deposit{border-top:3px solid #6fa77d!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-withdraw{border-top:3px solid #c2a36a!important}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-security-note{
+ background:#f5f8f3!important;border:1px solid #e1e9df!important;border-radius:15px!important;
+ color:#647568!important;padding:13px!important;line-height:1.55!important;
+}
+#app .busaf-workspace-page:has(.wallet-hero) .wallet-history-panel{
+ background:#fff!important;border:1px solid #e4ebe4!important;border-radius:17px!important;
+ box-shadow:0 5px 16px rgba(38,75,55,.04)!important;
+}
+@media(max-width:380px){
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-balance-card{gap:10px!important;padding:12px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-visual{flex-basis:62px!important;width:62px!important;height:62px!important}
+ #app .busaf-workspace-page:has(.wallet-hero) .wallet-visual>span{font-size:30px!important}
+}
+
 </style>
 
 </body>
 </html>
-
-
-/* BuSAF — portefeuille membre clair : supprimer le grand bloc marron */
-#app .member-v2 .hub-balance-card{
-  background:linear-gradient(135deg,#fffefa 0%,#f3f8f4 100%)!important;
-  border:1px solid #d9e6dc!important;
-  color:#294b3b!important;
-  box-shadow:0 10px 26px rgba(38,75,55,.09)!important;
-}
-#app .member-v2 .hub-balance-card :is(h1,h2,h3,strong,b,.amount,.balance-value){color:#176b45!important}
-#app .member-v2 .hub-balance-card :is(p,small,span,label){color:#5f7468!important}
-#app .member-v2 .hub-balance-card :is(button,a,.btn){
-  background:linear-gradient(145deg,#ffffff,#f5f8f5)!important;
-  color:#315b46!important;
-  border:1px solid #d4e1d7!important;
-  box-shadow:0 4px 12px rgba(38,75,55,.06)!important;
-}
-#app .member-v2 .hub-balance-card :is(button,a,.btn):hover{background:#edf5ef!important}
-#app .member-v2 .hub-balance-card :is(svg,i){color:#9a7541!important}
