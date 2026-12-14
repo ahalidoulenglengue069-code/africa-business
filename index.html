@@ -5881,10 +5881,11 @@ async function resumeBusafAfterReturn(){
  busafResumePromise=(async()=>{
   const hasSavedSession=!!(localStorage.getItem("busaf_access_token")||localStorage.getItem("busaf_refresh_token"));
   if(hasSavedSession){
-   const wasUserId=state.userId;
    const authenticated=await restoreAuthenticatedSession();
    if(authenticated){
-    if(!wasUserId||state.screen==="public"||state.screen==="login"||state.screen==="signup"){
+    // La reprise réseau / retour d'arrière-plan ne doit jamais remplacer
+    // une rubrique privée déjà ouverte par l'accueil membre.
+    if(state.screen==="public"||state.screen==="login"||state.screen==="signup"){
      state.screen="member";
      history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
     }
