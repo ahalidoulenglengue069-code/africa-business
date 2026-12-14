@@ -4854,12 +4854,15 @@ function memberInvites(){
 let memberOrdersServer=[];
 let memberOrdersLoading=false;
 let memberOrdersError="";
+function isConfirmedBusafStatus(status){
+ return ["confirmee","confirmée","confirme","confirmé","validee","validée","valide","validé","paid","success","succeeded"].includes(String(status||"").trim().toLowerCase());
+}
 function memberOrderStatus(status){
  const s=String(status||"").trim().toLowerCase();
- if(["confirmee","confirmée","validee","validée"].includes(s))return "Confirmée";
- if(s==="expiree"||s==="expirée")return "Expirée";
- if(s==="echec"||s==="échec"||s==="failed"||s==="failure")return "Échec";
- if(s==="refusee"||s==="refusée")return "Refusée";
+ if(isConfirmedBusafStatus(s))return "Confirmée";
+ if(["expiree","expirée","expired"].includes(s))return "Expirée";
+ if(["echec","échec","failed","failure"].includes(s))return "Échec";
+ if(["refusee","refusée","rejected","declined"].includes(s))return "Refusée";
  return "En attente";
 }
 async function loadMemberOrders(){
@@ -5237,7 +5240,7 @@ async function loadMemberSellerDashboard(){
  if(!ids.some(id=>el(id)))return;
  if(!state.profile?.id||!state.userId||!state.token){if(message)message.textContent='Connecte-toi pour consulter ton activité vendeur.';return;}
  const profileId=String(state.profile.id),userId=String(state.userId);
- const confirmed=s=>['confirmee','validee'].includes(String(s||'').trim().toLowerCase());
+ const confirmed=isConfirmedBusafStatus;
  const moneyValue=v=>money(Math.max(0,Number(v)||0));
  const now=new Date(),monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
  const dateKey=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
@@ -5332,7 +5335,7 @@ async function loadMemberProfits(){
    api('/rest/v1/busaf_commissions?select=type_commission,montant,statut&beneficiaire_id=eq.'+encodeURIComponent(state.profile.id)+'&limit=500',{timeoutMs:15000}),
    api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:state.profile.id,p_compte:'Compte Marché'}),timeoutMs:12000})
   ]);
-  const confirmed=(Array.isArray(commissions)?commissions:[]).filter(x=>String(x.statut||'').trim().toLowerCase()==='confirmee');
+  const confirmed=(Array.isArray(commissions)?commissions:[]).filter(x=>isConfirmedBusafStatus(x.statut));
   const seller=confirmed.filter(x=>String(x.type_commission||'').trim().startsWith('benefice_vendeur')).reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
   const referral=confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7').reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
   const balance=Number(balanceResult);
@@ -5350,7 +5353,7 @@ function renderMemberCommissionRows(filter){
  memberCommissionsActiveFilter=filter;
  const all=memberCommissionsCache;
  const status=x=>String(x.statut||'').trim().toLowerCase();
- const confirmed=all.filter(x=>status(x)==='confirmee');
+ const confirmed=all.filter(x=>isConfirmedBusafStatus(x.statut));
  const pending=all.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
  const other=all.filter(x=>!['confirmee','en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
  const items=filter==='Confirmées'?confirmed:filter==='En attente'?pending:filter==='Autres'?other:all;
@@ -5369,7 +5372,7 @@ async function loadMemberCommissions(){
   if(!document.getElementById("memberCommissionRows"))return;
   memberCommissionsCache=rows;
   const status=x=>String(x.statut||'').trim().toLowerCase();
-  const confirmed=rows.filter(x=>status(x)==='confirmee');
+  const confirmed=rows.filter(x=>isConfirmedBusafStatus(x.statut));
   const pending=rows.filter(x=>['en_attente','pending','a_confirmer','à_confirmer'].includes(status(x)));
   const total=items=>items.reduce((n,x)=>n+Math.max(0,Number(x.montant)||0),0);
   const referral=total(confirmed.filter(x=>String(x.type_commission||'').trim()==='parrain_direct_7'));
