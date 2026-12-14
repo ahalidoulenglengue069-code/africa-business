@@ -5956,10 +5956,11 @@ async function start(){
         if(state.screen==="member"&&isFounder()){
           state.screen="founder";
           history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
-          render();
-        }else if(state.screen==="member"||state.screen==="founder"){
-          render();
         }
+        // Le premier rendu a lieu avant le chargement du profil. Le refaire
+        // après Auth est indispensable pour afficher les rubriques fondateur
+        // demandées directement par leur URL, sans changer la rubrique active.
+        render();
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
         initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
