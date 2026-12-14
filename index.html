@@ -5725,6 +5725,10 @@ function render(){
   document.documentElement.setAttribute("data-busaf-theme",activeTheme);
   const appRoot=document.getElementById("app");
   if(appRoot){
+    appRoot.setAttribute("data-busaf-screen",String(state.screen||"public"));
+    appRoot.classList.remove("screen-public","screen-founder","screen-member","screen-market","screen-wallet","screen-orders","screen-finance","screen-network","screen-learning","screen-support","screen-account");
+    const screenFamily=({public:"public",founder:"founder",founderMarket:"market",market:"market",founderWallet:"wallet",money:"wallet",orders:"orders",founderPayments:"orders",profits:"finance",commissions:"finance",founderFinance:"finance",founderDashboard:"founder",founderStats:"founder",founderMembers:"network",founderDirectInvites:"network",invites:"network",founderReferral:"network",partner:"network",trainingCenter:"learning",sellerAcademy:"learning",sellerLeaderboard:"learning",founderSupport:"support",memberSupportRequests:"support",account:"account",founderSettings:"account",founderStocks:"market",sellerDashboard:"finance",stockMarket:"market",notifications:"support"})[state.screen]||"member";
+    appRoot.classList.add("screen-"+screenFamily);
     appRoot.classList.toggle("founder-mode",!!state.userId&&isFounder());
     appRoot.classList.toggle("member-mode",!!state.userId&&!isFounder());
     appRoot.classList.toggle("workspace-dark",false);
@@ -8514,6 +8518,62 @@ html body #app .wallet-history-panel .rule{background:#f8f7f4!important;border-c
 #app .market-v2-card .market-v2-info>button{background:#756451!important;background-image:none!important;color:#fff!important}
 @media(max-width:600px){.wrap{padding-left:11px!important;padding-right:11px!important}.hero,.card,.info,.busaf-page-content{border-radius:15px!important}}
 
+
+
+/* BuSAF — identités visuelles distinctes par espace fonctionnel */
+#app{--space-accent:#756451;--space-soft:#efeee9;--space-border:#e5e2da;--space-ink:#393630}
+#app.screen-founder{--space-accent:#80623f;--space-soft:#f2ede5;--space-border:#e2d8c9;--space-ink:#493e31}
+#app.screen-member{--space-accent:#786b78;--space-soft:#f1edf1;--space-border:#e4dce5;--space-ink:#443b46}
+#app.screen-market{--space-accent:#a06448;--space-soft:#f7eee9;--space-border:#eadbd2;--space-ink:#4d3930}
+#app.screen-wallet{--space-accent:#65717b;--space-soft:#edf1f3;--space-border:#dce3e7;--space-ink:#34414a}
+#app.screen-orders{--space-accent:#687b8b;--space-soft:#edf1f4;--space-border:#dce4e9;--space-ink:#364653}
+#app.screen-finance{--space-accent:#806b87;--space-soft:#f1edf3;--space-border:#e3dce7;--space-ink:#493e50}
+#app.screen-network{--space-accent:#88704f;--space-soft:#f3f0e9;--space-border:#e5dfd2;--space-ink:#4b4235}
+#app.screen-learning{--space-accent:#697b72;--space-soft:#edf1ed;--space-border:#dce5dd;--space-ink:#39483f}
+#app.screen-support{--space-accent:#77718a;--space-soft:#f0eff4;--space-border:#e0deea;--space-ink:#403e50}
+#app.screen-account{--space-accent:#77736a;--space-soft:#f0efeb;--space-border:#e2e0d9;--space-ink:#403e39}
+#app .busaf-page-heading{color:var(--space-ink)!important}
+#app .busaf-page-content>.rule,#app .busaf-page-content>.card,
+#app .busaf-page-content>.info,#app .busaf-page-content>.stat,
+#app .busaf-page-content>.founder-wallet-panel,
+#app .busaf-page-content>.wallet-history-panel{
+ background:#fff!important;border:1px solid var(--space-border)!important;
+ border-radius:15px!important;box-shadow:0 4px 15px rgba(40,38,34,.045)!important
+}
+#app .busaf-page-content .rule h2,#app .busaf-page-content .rule h3,
+#app .busaf-page-content .card h2,#app .busaf-page-content .card h3{color:var(--space-ink)!important}
+#app .busaf-page-content .btn:not(.red),
+#app .busaf-page-content button.primary,
+#app .busaf-page-content .invite-share-button{
+ background:var(--space-accent)!important;background-image:none!important;
+ border-color:var(--space-accent)!important;color:#fff!important;box-shadow:none!important
+}
+#app .busaf-page-content .btn.alt,
+#app .busaf-page-content .busaf-order-filter,
+#app .busaf-page-content .busaf-commission-filter{
+ background:var(--space-soft)!important;background-image:none!important;
+ border:1px solid var(--space-border)!important;color:var(--space-ink)!important
+}
+#app .busaf-page-content .notice,
+#app .busaf-page-content .busaf-orders-total,
+#app .busaf-page-content .busaf-commission-intro{
+ background:var(--space-soft)!important;border-color:var(--space-border)!important;color:var(--space-ink)!important
+}
+#app .busaf-page-content .stat strong,
+#app .busaf-page-content .profit-card strong{color:var(--space-accent)!important}
+#app .busaf-page-content input:focus,#app .busaf-page-content textarea:focus,
+#app .busaf-page-content select:focus{border-color:var(--space-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--space-accent) 13%,transparent)!important}
+#app.screen-market .market-page-v2-head,#app.screen-market .member-market-v2-head,
+#app.screen-market .market-v2-card{border-radius:18px!important}
+#app.screen-wallet .wallet-hero,#app.screen-wallet .founder-wallet-hero{
+ background:var(--space-soft)!important;background-image:none!important;border:1px solid var(--space-border)!important;color:var(--space-ink)!important
+}
+#app.screen-orders .busaf-orders-hero{background:var(--space-soft)!important;background-image:none!important;border:1px solid var(--space-border)!important;color:var(--space-ink)!important}
+#app.screen-finance .busaf-commission-intro{border-left:4px solid var(--space-accent)!important}
+#app.screen-network .invite-hero{background:var(--space-soft)!important;background-image:none!important;border:1px solid var(--space-border)!important}
+#app.screen-learning .founder-learning-hero{background:var(--space-soft)!important;background-image:none!important;border:1px solid var(--space-border)!important;color:var(--space-ink)!important}
+#app.screen-support .busaf-page-content .rule:first-child{border-left:4px solid var(--space-accent)!important}
+#app.screen-account .profile-dashboard{border-radius:18px!important}
 
 </style>
 </body>
