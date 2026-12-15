@@ -5624,9 +5624,8 @@ window.addEventListener("unhandledrejection",e=>console.error("BuSAF:",e.reason)
      try{await founderLoadStats();if(state.screen==="founder")render();}
      catch(e){console.warn("Indicateurs fondateur en attente :",e.message||e);}
     }
-   }else{
-    // Au démarrage, le tableau de bord membre était affiché sans charger ses métriques.
-    // Ces lectures sont idempotentes/cachées et ne modifient aucune donnée métier.
+   }else if(state.screen==="member"||state.screen==="partner"){
+    // Ne pas lancer les métriques du tableau de bord sur les autres rubriques.
     await Promise.allSettled([
      loadMemberHomeMetrics(),
      loadMemberWalletBalance(),
@@ -5756,10 +5755,13 @@ async function start(){
     if(inviteFromLink)localStorage.setItem("busaf_pending_invite",inviteFromLink);
     if(sharedProductId)localStorage.setItem("busaf_shared_product",sharedProductId);
 
-    // Première peinture immédiate : ne jamais attendre Supabase pour afficher le site.
+    // Une session mémorisée affiche un écran d'ouverture BuSAF soigné
+    // pendant la vérification, afin d'éviter le flash du mauvais espace.
     const savedUserId=localStorage.getItem("busaf_user_id")||"";
     const savedAccess=localStorage.getItem("busaf_access_token")||"";
+    const savedRefresh=localStorage.getItem("busaf_refresh_token")||"";
     const savedEmail=localStorage.getItem("busaf_email")||"";
+    const waitForSession=!!(savedUserId||savedAccess||savedRefresh);
     if(savedUserId){
       state.userId=savedUserId;
       state.token=savedAccess;
@@ -5774,10 +5776,13 @@ async function start(){
       state.screen=sharedProductId?"signup":"public";
     }
     history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
-    render();
-    // Dès que le premier écran BuSAF est rendu, le secours ne doit plus remplacer toute l’application pour une erreur asynchrone secondaire.
     const initialApp=document.getElementById("app");
-    if(initialApp)initialApp.dataset.busafReady="1";
+    if(waitForSession && initialApp){
+      initialApp.innerHTML='<main role="status" aria-live="polite" style="min-height:100svh;display:grid;place-items:center;padding:24px;background:#f7f4ef;color:#51483f;font-family:Arial,sans-serif"><section style="width:min(100%,320px);padding:28px 22px;text-align:center;background:#fff;border:1px solid #e8dfd3;border-radius:20px;box-shadow:0 8px 28px rgba(55,42,28,.07)"><div style="width:48px;height:48px;margin:0 auto 12px;border-radius:15px;background:#f1e8dc;color:#6b5745;display:grid;place-items:center;font-size:25px;font-weight:800">B</div><strong style="font-size:21px;letter-spacing:.5px">BuSAF</strong><p style="margin:9px 0 17px;color:#786e64;font-size:13px">Ouverture sécurisée de votre espace…</p><span aria-hidden="true" style="display:block;width:24px;height:24px;margin:auto;border:3px solid #e8dfd3;border-top-color:#8a725b;border-radius:50%;animation:busafStartupSpin .8s linear infinite"></span><style>@keyframes busafStartupSpin{to{transform:rotate(360deg)}}</style></section></main>';
+    }else{
+      render();
+      if(initialApp)initialApp.dataset.busafReady="1";
+    }
 
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
@@ -5795,10 +5800,14 @@ async function start(){
           state.screen="founder";
           history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
         }
-        // Le premier rendu a lieu avant le chargement du profil. Le refaire
-        // après Auth est indispensable pour afficher les rubriques fondateur
-        // demandées directement par leur URL, sans changer la rubrique active.
+      }
+      // Construire l'interface une seule fois, avec le profil et le bon rôle.
+      if(waitForSession){
         render();
+        const readyApp=document.getElementById("app");
+        if(readyApp)readyApp.dataset.busafReady="1";
+      }
+      if(authenticated){
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
         initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
@@ -5811,6 +5820,11 @@ async function start(){
       return authenticated;
     }).catch(e=>{
       console.warn("Restauration de session BuSAF différée :",e);
+      if(waitForSession){
+        render();
+        const readyApp=document.getElementById("app");
+        if(readyApp)readyApp.dataset.busafReady="1";
+      }
       return false;
     });
 
