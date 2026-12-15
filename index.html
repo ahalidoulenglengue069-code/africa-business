@@ -4913,7 +4913,7 @@ async function start(){
     }catch(renderError){
       console.error("Erreur rendu BuSAF:",renderError);
       const app=document.getElementById("app");
-      if(app)app.innerHTML='<main style="padding:24px;font-family:Arial;text-align:center"><h2>🌍 BuSAF</h2><p>Une erreur technique empêche l’affichage.</p><button onclick="location.reload()">RECHARGER</button></main>';
+      if(app)app.innerHTML='<main style="padding:24px;font-family:Arial;text-align:center"><h2>🌍 BuSAF</h2><p>Une erreur technique empêche l’affichage.</p><p style="color:#a3261e;font-size:13px;overflow-wrap:anywhere">Diagnostic : '+String(renderError&&renderError.message||renderError||"Erreur inconnue").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];})+'</p><button onclick="location.reload()">RECHARGER</button></main>';
     }
   }
 }
