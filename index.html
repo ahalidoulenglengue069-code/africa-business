@@ -1858,6 +1858,112 @@ html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!import
 #app .founder-v2 .founder-v2-tile b{color:#493a27!important}
 @media(max-width:380px){#app .busaf-commission-kpis{gap:7px}#app .busaf-commission-kpis article{padding:11px}#app .busaf-commission-row{padding:11px}}
 
+
+/* BUSAF-PALETTE-PASS-2026-12-15
+   Identités claires par espace + couleurs distinctes par rubrique.
+   CSS uniquement : aucune logique métier ni donnée Supabase modifiée. */
+#app{
+ --space-accent:#6576a8;--space-soft:#eef1fa;--space-border:#dce2f2;--space-ink:#35415e;
+}
+#app.screen-public{--space-accent:#527da9;--space-soft:#edf4fa;--space-border:#d9e7f3;--space-ink:#30465d}
+#app.screen-member{--space-accent:#81709c;--space-soft:#f2eef8;--space-border:#e5ddef;--space-ink:#443b55}
+#app.screen-founder{--space-accent:#6676a8;--space-soft:#eef0fa;--space-border:#dce1f1;--space-ink:#35415f}
+#app.screen-market{--space-accent:#4f83a5;--space-soft:#edf4f8;--space-border:#d8e7ef;--space-ink:#30495c}
+#app.screen-wallet{--space-accent:#3985a0;--space-soft:#eaf4f7;--space-border:#d5e8ee;--space-ink:#294b59}
+#app.screen-orders{--space-accent:#687d9a;--space-soft:#eef1f6;--space-border:#dce3ed;--space-ink:#39495d}
+#app.screen-finance{--space-accent:#806c9d;--space-soft:#f2eef7;--space-border:#e4dced;--space-ink:#4b3e5d}
+#app.screen-network{--space-accent:#6d78a8;--space-soft:#eff0f8;--space-border:#dfe1f0;--space-ink:#414966}
+#app.screen-learning{--space-accent:#46889a;--space-soft:#edf5f6;--space-border:#d9e9ec;--space-ink:#31515a}
+#app.screen-support{--space-accent:#8a7198;--space-soft:#f4eff6;--space-border:#e8deeb;--space-ink:#51425b}
+#app.screen-account{--space-accent:#718091;--space-soft:#f0f2f5;--space-border:#dfe4e9;--space-ink:#3e4a57}
+
+/* Espace membre : accueil clair et 13 services en pastels indépendants */
+#app.member-mode .hub-welcome{
+ background:linear-gradient(125deg,#f1eef8 0%,#f7f4fa 58%,#eaf0f8 100%)!important;
+ border:1px solid #e2dced!important;color:#443b55!important;
+ box-shadow:0 8px 22px rgba(75,62,99,.07)!important;
+}
+#app.member-mode .hub-welcome h1,#app.member-mode .hub-welcome p,
+#app.member-mode .hub-welcome .hub-member-meta{color:#443b55!important}
+#app.member-mode .hub-balance-card{
+ background:linear-gradient(135deg,#edf4f8,#e8f0f6)!important;
+ border:1px solid #d9e5ef!important;color:#34495c!important;
+ box-shadow:0 8px 22px rgba(55,83,112,.07)!important;
+}
+#app.member-mode .hub-balance-card *{color:#34495c}
+#app.member-mode .hub-service-card{
+ border:1px solid rgba(80,91,120,.10)!important;border-radius:17px!important;
+ box-shadow:0 5px 15px rgba(45,55,80,.055)!important;
+ color:#39445b!important;min-height:92px;
+}
+#app.member-mode .hub-service-card:nth-child(8n+1){background:#eeeaf7!important}
+#app.member-mode .hub-service-card:nth-child(8n+2){background:#e9f1f8!important}
+#app.member-mode .hub-service-card:nth-child(8n+3){background:#f7ece9!important}
+#app.member-mode .hub-service-card:nth-child(8n+4){background:#eeeef8!important}
+#app.member-mode .hub-service-card:nth-child(8n+5){background:#eaf3f5!important}
+#app.member-mode .hub-service-card:nth-child(8n+6){background:#f4edf4!important}
+#app.member-mode .hub-service-card:nth-child(8n+7){background:#edf0f6!important}
+#app.member-mode .hub-service-card:nth-child(8n){background:#f4f0e9!important}
+#app.member-mode .hub-service-icon{background:rgba(255,255,255,.72)!important;border:1px solid rgba(90,95,125,.08)}
+#app.member-mode .hub-service-copy b{color:#39445b!important}
+#app.member-mode .hub-service-copy small{color:#667187!important}
+#app.member-mode .hub-service-arrow{color:#68769a!important}
+
+/* Espace fondateur : identité bleu-pervenche, sans grand panneau sombre */
+#app.founder-mode .founder-v2-hero{
+ background:linear-gradient(135deg,#edf0fa 0%,#e8eef8 58%,#f2edf7 100%)!important;
+ border:1px solid #dce2f1!important;color:#35415f!important;
+ box-shadow:0 10px 26px rgba(57,72,112,.08)!important;
+}
+#app.founder-mode .founder-v2-hero:after{border-color:#8794ba30!important}
+#app.founder-mode .founder-v2-brand span,
+#app.founder-mode .founder-v2-brand small,
+#app.founder-mode .founder-v2-welcome h1,
+#app.founder-mode .founder-v2-welcome p,
+#app.founder-mode .founder-v2-welcome>small,
+#app.founder-mode .founder-v2-founder-meta,
+#app.founder-mode .founder-v2-intro{color:#35415f!important}
+#app.founder-mode .founder-v2-brand small{background:#ffffffa8!important;border-color:#d8deed!important}
+#app.founder-mode .founder-v2-stats>div{background:#ffffffb8!important;border:1px solid #dce2f1!important}
+#app.founder-mode .founder-v2-stats small{color:#64718a!important}
+#app.founder-mode .founder-v2-stats b{color:#35415f!important}
+#app.founder-mode .founder-home-refresh,
+#app.founder-mode .founder-v2-hero-actions button{
+ background:#ffffffc9!important;border:1px solid #d6deef!important;color:#465b83!important;
+}
+#app.founder-mode .founder-v2-section{background:#fff!important;border-color:#e2e6ef!important}
+#app.founder-mode .founder-v2-tile{border:1px solid rgba(75,88,125,.10)!important;color:#3d4963!important;box-shadow:0 5px 15px rgba(50,60,90,.055)!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+1){background:#e9eef9!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+2){background:#eaf2f7!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+3){background:#f7ece9!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+4){background:#eeeaf7!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+5){background:#edf1f5!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+6){background:#f3edf4!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n+7){background:#eaf3f5!important}
+#app.founder-mode .founder-v2-tile:nth-child(8n){background:#f3f0eb!important}
+#app.founder-mode .founder-v2-tile>span{background:#ffffffb8!important}
+#app.founder-mode .founder-v2-tile b{color:#3d4963!important}
+#app.founder-mode .founder-v2-tile small{color:#65718a!important}
+#app.founder-mode .founder-v2-tile i{color:#6576a8!important}
+
+/* Les rubriques internes reprennent l’identité de leur espace */
+#app.screen-member .member-v2-section,#app.screen-member .member-v2-progress,
+#app.screen-founder .founder-v2-section{border-color:var(--space-border)!important}
+#app.screen-member .member-v2-title h2,#app.screen-founder .founder-v2-heading h2,
+#app.screen-member .member-v2-title>span{color:var(--space-ink)!important}
+#app.screen-member .member-v2-tile{border:1px solid rgba(75,85,115,.10)!important;color:#3f465c!important}
+#app.screen-member .member-v2-tile:nth-child(8n+1){background:#eeeaf7!important}
+#app.screen-member .member-v2-tile:nth-child(8n+2){background:#e9f1f8!important}
+#app.screen-member .member-v2-tile:nth-child(8n+3){background:#f7ece9!important}
+#app.screen-member .member-v2-tile:nth-child(8n+4){background:#eeeef8!important}
+#app.screen-member .member-v2-tile:nth-child(8n+5){background:#eaf3f5!important}
+#app.screen-member .member-v2-tile:nth-child(8n+6){background:#f4edf4!important}
+#app.screen-member .member-v2-tile:nth-child(8n+7){background:#edf0f6!important}
+#app.screen-member .member-v2-tile:nth-child(8n){background:#f4f0e9!important}
+#app.screen-member .member-v2-tile b{color:#3f465c!important}
+#app.screen-member .member-v2-tile small{color:#667187!important}
+#app.screen-member .member-v2-tile i{color:#68769a!important}
+
 </style>
 
 <style>
