@@ -4744,11 +4744,11 @@ function memberOrders(){
  '<div class="busaf-orders-actions"><button class="btn alt" onclick="loadMemberOrders()">↻ ACTUALISER LE SUIVI</button><button class="btn" onclick="setScreen(\'market\')">EXPLORER LE MARCHÉ</button></div>');
 }
 function setMemberOrdersFilter(filter){
- const allowed=["Toutes","Confirmées","En attente","Clôturées"];
+ const allowed=["Toutes","Confirmées","En attente","Disponibles","Clôturées"];
  if(!allowed.includes(filter))return;
  memberOrdersActiveFilter=filter;
  const rows=memberOrdersServer||[];
- const filtered=filter==="Confirmées"?rows.filter(o=>o.status==="Confirmée"):filter==="En attente"?rows.filter(o=>o.status==="En attente"):filter==="Clôturées"?rows.filter(o=>["Expirée","Échec","Refusée"].includes(o.status)):rows;
+ const filtered=filter==="Confirmées"?rows.filter(o=>o.status==="Confirmée"):filter==="En attente"?rows.filter(o=>o.status==="En attente"):filter==="Disponibles"?rows.filter(o=>o.kind==="Achat"&&o.status==="Confirmée"):filter==="Clôturées"?rows.filter(o=>["Expirée","Échec","Refusée"].includes(o.status)):rows;
  const list=document.getElementById("busafFilteredOrderRows");
  if(list)list.innerHTML=filtered.length?filtered.map(memberOrderTrackingCard).join(''):'<div class="empty">Aucune opération dans cette catégorie.</div>';
  document.querySelectorAll(".busaf-order-filter").forEach(button=>{
@@ -4759,7 +4759,6 @@ function setMemberOrdersFilter(filter){
  const count=document.querySelector(".busaf-orders-count");
  if(count)count.textContent=filtered.length+" élément(s) affiché(s)";
 }
-
 function profilePhotoHtml(){
  const url=state.profile?.photo_url||"";
  const initial=(state.profile?.nom_complet||"M").trim().charAt(0).toUpperCase()||"M";
