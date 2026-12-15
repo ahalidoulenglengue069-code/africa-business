@@ -5749,8 +5749,8 @@ async function start(){
     if(inviteFromLink)localStorage.setItem("busaf_pending_invite",inviteFromLink);
     if(sharedProductId)localStorage.setItem("busaf_shared_product",sharedProductId);
 
-    // Une session mémorisée affiche un écran d'ouverture BuSAF soigné
-    // pendant la vérification, afin d'éviter le flash du mauvais espace.
+    // Afficher immédiatement BuSAF avec l'identité locale mémorisée.
+    // La validation Auth et le chargement du profil continuent en arrière-plan.
     const savedUserId=localStorage.getItem("busaf_user_id")||"";
     const savedAccess=localStorage.getItem("busaf_access_token")||"";
     const savedRefresh=localStorage.getItem("busaf_refresh_token")||"";
@@ -5771,12 +5771,8 @@ async function start(){
     }
     history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
     const initialApp=document.getElementById("app");
-    if(waitForSession && initialApp){
-      initialApp.innerHTML='<main role="status" aria-live="polite" style="min-height:100svh;display:grid;place-items:center;padding:24px;background:#f7f4ef;color:#51483f;font-family:Arial,sans-serif"><section style="width:min(100%,320px);padding:28px 22px;text-align:center;background:#fff;border:1px solid #e8dfd3;border-radius:20px;box-shadow:0 8px 28px rgba(55,42,28,.07)"><div style="width:48px;height:48px;margin:0 auto 12px;border-radius:15px;background:#f1e8dc;color:#6b5745;display:grid;place-items:center;font-size:25px;font-weight:800">B</div><strong style="font-size:21px;letter-spacing:.5px">BuSAF</strong><p style="margin:9px 0 17px;color:#786e64;font-size:13px">Ouverture sécurisée de votre espace…</p><span aria-hidden="true" style="display:block;width:24px;height:24px;margin:auto;border:3px solid #e8dfd3;border-top-color:#8a725b;border-radius:50%;animation:busafStartupSpin .8s linear infinite"></span><style>@keyframes busafStartupSpin{to{transform:rotate(360deg)}}</style></section></main>';
-    }else{
-      render();
-      if(initialApp)initialApp.dataset.busafReady="1";
-    }
+    render();
+    if(initialApp)initialApp.dataset.busafReady="1";
 
     // Les requêtes réseau se font après l'affichage et ne bloquent plus l'accueil.
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
