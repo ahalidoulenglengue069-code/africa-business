@@ -3973,6 +3973,27 @@ async function saveCroppedProfilePhoto(){
  }
 }
 
+function memberHome(){
+ const profile=state.profile||{};
+ const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
+ const country=profile.pays||"Pays non renseigné";
+ const phone=profile.telephone||"Téléphone non renseigné";
+ const photo=profile.photo_url?profilePhotoHtml():'<span style="font-size:28px;font-weight:800;color:#765a3c">'+esc(name.charAt(0).toUpperCase()||"M")+'</span>';
+ const tile=(screen,icon,label,desc,accent)=>'<button type="button" onclick="setScreen(\''+screen+'\')" style="display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:112px;padding:15px;border:1px solid #e5e7eb;border-left:4px solid '+accent+';border-radius:14px;background:#fff;color:#263445;text-align:left;box-shadow:0 4px 14px rgba(25,40,55,.05)"><span style="font-size:22px">'+icon+'</span><strong style="font-size:14px">'+label+'</strong><small style="color:#718096;line-height:1.35">'+desc+'</small><span style="margin-top:auto;color:'+accent+';font-size:12px;font-weight:700">Ouvrir →</span></button>';
+ return '<section style="padding:20px 16px;margin:12px 0 18px;border:1px solid #dfd1bb;border-radius:18px;background:linear-gradient(135deg,#fffdf8,#f7f0e5);color:#514638"><div style="display:flex;align-items:center;gap:14px"><div style="width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#eee4d5;border:2px solid #d8c5a8">'+photo+'</div><div style="min-width:0"><small style="letter-spacing:1px;font-weight:800;color:#8a704e">ESPACE MEMBRE · BuSAF</small><h2 style="margin:5px 0;font-size:20px;color:#44382b">Bienvenue, '+esc(name)+'</h2><div style="font-size:13px;color:#665744">'+esc(countryFlag(country))+' '+esc(country)+' · '+esc(phone)+'</div></div></div><p style="margin:15px 0 0;color:#665744;font-size:13px">Achète, suis tes commandes et développe ton activité numérique.</p></section>'+
+ '<section class="rule"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small class="small">TON ESPACE PERSONNEL</small><h2 style="margin:4px 0 12px">Que souhaites-tu faire ?</h2></div>'+workspaceNotificationButton('member-home-notif')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px">'+
+ tile("market","▦","Marché numérique","Découvrir les produits","#3979b9")+
+ tile("orders","▤","Mes commandes","Paiements et suivi","#8b6aa8")+
+ tile("stockMarket","▣","Mon stock numérique","Produits disponibles","#32877e")+
+ tile("invites","♧","Mes invités","Suivre ton réseau","#c17b55")+
+ tile("sellerDashboard","▥","Espace vendeur","Ventes et bénéfices","#597c9c")+
+ tile("commissions","🤝","Mes commissions","Gains de parrainage","#98734d")+
+ tile("money","◈","Mon portefeuille","Dépôts et retraits","#687b91")+
+ tile("account","◉","Mon profil","Informations du compte","#927d69")+
+ '</div></section>'+
+ '<section class="rule" style="margin-top:14px"><h3>Besoin d’aide ?</h3><p class="small">Retrouve les informations et l’assistance BuSAF.</p><button class="btn alt" onclick="setScreen(\'help\')">Ouvrir l’espace aide</button></section>';
+}
+
 function memberAccount(){
  const profile=state.profile||{};
  const fullName=profile.nom_complet||"Membre BuSAF";
