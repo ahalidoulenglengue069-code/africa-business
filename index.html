@@ -3973,6 +3973,296 @@ async function saveCroppedProfilePhoto(){
  }
 }
 
+async function busafTrainingRequest(action,extra={}){
+ if(!state.userId||!state.token)throw new Error("Connecte-toi à ton compte BuSAF.");
+ const response=await fetch(`${SUPABASE_URL}/functions/v1/valider-formation-busaf`,{
+  method:"POST",
+  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+state.token},
+  body:JSON.stringify({action,...extra})
+ });
+ const raw=await response.text();let data={};
+ try{data=raw?JSON.parse(raw):{};}catch(e){data={};}
+ if(!response.ok)throw new Error(data.error||"La vérification de formation est momentanément indisponible.");
+ return data;
+}
+
+function page(title,body,extra=""){
+ return `<section class="busaf-workspace-page">
+  <div class="busaf-page-heading"><button class="busaf-back" onclick="goBack()" aria-label="Retour">←</button><div><small>BuSAF • ESPACE NUMÉRIQUE</small><h1>${title}</h1></div>${state.userId?workspaceNotificationButton():''}</div>
+  <div class="busaf-page-content">${body}${extra}</div>
+ </section>`;
+}
+
+function marketProductEmoji(p){
+ const t=String(p?.nom||p?.name||p?.type_produit||'').toLowerCase();
+ if(/chauss|souli|sandale/.test(t))return '👟';
+ if(/t-shirt|tee|chemise|pantalon|robe|vetement|vêtement/.test(t))return '👕';
+ if(/telephone|téléphone|smartphone|iphone|android/.test(t))return '📱';
+ if(/ordinateur|pc|laptop/.test(t))return '💻';
+ if(/cosmet|parfum|beauté|beaute/.test(t))return '💄';
+ if(/aliment|nourrit|riz|huile/.test(t))return '🍚';
+ return '🛍️';
+}
+function marketCatalogProducts(){
+ const db=state.marketCatalog||[];
+ return db.length?db:[];
+}
+async function loadCurrentBenefit(){
+ const d=await api('/rest/v1/rpc/busaf_benefice_actuel',{method:'POST',body:'{}',timeoutMs:10000});
+ state.benefitRate=Number(d?.taux||40);state.benefitPromoActive=!!d?.est_promo;state.benefitPromoExpiresAt=d?.expire_at||null;return d;
+}
+function openBenefitPromoModal(){
+ if(!isFounder())return;
+ openModal('🎁 Promotion / bénéfice exceptionnel',`<div class="notice success">Le bénéfice normal est de <strong>40 %</strong>. Le taux spécial sera appliqué pendant la durée choisie, puis retour automatique à 40 %.</div><label>Nouveau bénéfice vendeur (%)</label><input id="benefitPromoRate" type="number" min="0.01" max="100" step="0.01" value="${state.benefitPromoActive?state.benefitRate:50}"><label>Durée (heures)</label><input id="benefitPromoHours" type="number" min="1" max="720" step="1" value="24"><p class="small">Exemple : 50 % pendant 24 heures. Maximum 30 jours.</p><button class="btn" onclick="saveBenefitPromo()">🎉 ACTIVER LA PROMOTION</button>${state.benefitPromoActive?'<button class="btn red" onclick="stopBenefitPromo()">ARRÊTER LA PROMOTION</button>':''}<button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+}
+async function saveBenefitPromo(){
+ if(!isFounder())return;const rate=Number(document.getElementById('benefitPromoRate')?.value||0),hours=Number(document.getElementById('benefitPromoHours')?.value||0);
+ if(!(rate>0&&rate<=100&&hours>=1&&hours<=720&&Number.isInteger(hours))){alert('Taux de 0,01 à 100 et durée entière de 1 à 720 heures.');return;}
+ try{const d=await api('/rest/v1/rpc/busaf_configurer_promo_benefice',{method:'POST',body:JSON.stringify({p_taux:rate,p_duree_heures:hours,p_activer:true}),timeoutMs:15000});state.benefitRate=Number(d?.taux||rate);state.benefitPromoActive=!!d?.est_promo;state.benefitPromoExpiresAt=d?.expire_at||null;closeModal();state.marketCatalogLoaded=false;render();alert('Promotion activée : '+state.benefitRate+' % pendant '+hours+' heure(s).');}catch(e){alert('Promotion non enregistrée : '+(e.message||'Erreur serveur'));}
+}
+async function stopBenefitPromo(){
+ if(!isFounder()||!confirm('Arrêter la promotion et revenir immédiatement à 40 % ?'))return;
+ try{const d=await api('/rest/v1/rpc/busaf_configurer_promo_benefice',{method:'POST',body:JSON.stringify({p_taux:null,p_duree_heures:null,p_activer:false}),timeoutMs:15000});state.benefitRate=Number(d?.taux||40);state.benefitPromoActive=false;state.benefitPromoExpiresAt=null;closeModal();state.marketCatalogLoaded=false;render();alert('Promotion arrêtée. Retour à 40 %.');}catch(e){alert('Arrêt impossible : '+(e.message||'Erreur serveur'));}
+}
+async function loadMarketCatalog(force=false){
+ if(state.marketCatalogLoaded&&!force)return state.marketCatalog;
+ // Partager la même requête si l'accueil public et la session se chargent ensemble.
+ if(state.marketCatalogPromise)return state.marketCatalogPromise;
+ const request=(async()=>{
+  try{
+   // Cette requête fonctionne aussi pour un visiteur non connecté grâce à la policy anon SELECT.
+   // Le Marché n'affiche que les produits numériques actifs ; les archives sont masquées.
+   const [rows]=await Promise.all([api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc'),loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e))]);
+
+   state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
+   state.marketCatalogLoaded=true;
+   return state.marketCatalog;
+  }catch(e){
+   console.warn('Marché BuSAF public:',e);
+   state.marketCatalogLoaded=false;
+   state.marketCatalog=[];
+   return [];
+  }finally{
+   if(state.marketCatalogPromise===request)state.marketCatalogPromise=null;
+  }
+ })();
+ state.marketCatalogPromise=request;
+ return request;
+}
+async function syncConfirmedMarketPurchases(){
+ if(!state.userId||!state.token||!state.profile?.id)return;
+ try{
+   const rows=await api(`/rest/v1/ventes?acheteur_id=eq.${encodeURIComponent(state.profile.id)}&statut=eq.confirmee&select=id,produit_id,montant,reference,date_vente&order=date_vente.asc`);
+   if(!Array.isArray(rows))return;
+   let changed=false;
+   for(const sale of rows){
+     const key=String(sale.id);
+     if(state.orders.some(o=>o.mode==="yengapay_purchase"&&String(o.saleId)===key))continue;
+     const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(sale.produit_id));
+     if(!p)continue;
+     const item=state.marketStockItems.find(x=>String(x.productId)===String(p.id));
+     if(item)item.qty+=1;
+     else state.marketStockItems.push({productId:String(p.id),name:p.nom||"Produit BuSAF",emoji:marketProductEmoji(p),price:Number(p.prix||sale.montant||0),qty:1});
+     state.marketStock+=1;
+     state.orders.unshift({id:Date.now()+Math.random(),saleId:key,product:p.nom||"Produit BuSAF",productId:String(p.id),price:Number(p.prix||sale.montant||0),date:sale.date_vente||new Date().toISOString(),mode:"yengapay_purchase",reference:sale.reference||""});
+     addNotification("✅ Achat confirmé",`${p.nom||"Produit BuSAF"} est maintenant dans ton Stock BuSAF.`,"market_purchase_confirmed");
+     changed=true;
+   }
+   if(changed)saveState();
+ }catch(e){console.warn("Synchronisation des achats BuSAF:",e);}
+}
+function memberMarket(){
+ const all=marketCatalogProducts();
+ const cards=all.map(publicProductView).join('');
+ return `<div class="member-market-v2">
+  <section class="member-market-v2-head"><small>ESPACE MEMBRE • ACHATS ET REVENTE</small><h1>Marché BuSAF</h1><p>Choisis un produit, consulte sa fiche et effectue ton achat. Après confirmation, il sera disponible dans ton stock de revente.</p><div class="member-market-v2-actions"><button onclick="setScreen('stockMarket')">📦 Mon stock</button><button onclick="setScreen('orders')">🧾 Mes commandes</button></div></section>
+  <div class="market-page-v2-toolbar"><div><small>PRODUITS DISPONIBLES</small><b>${all.length} produit(s)</b></div><span class="market-auto-status" aria-live="polite">Mise à jour automatique</span></div>
+  <div class="public-v2-products" id="marketCardsGrid">${cards||`<div class="empty">${state.marketCatalogLoaded?"Aucun produit publié actuellement.":"Chargement des produits…"}</div>`}</div>
+ </div>`;
+}
+
+async function refreshMarketCatalog(){await loadMarketCatalog(true);render();}
+function viewMarketProduct(id){
+ if(isFounder()){setScreen('founderMarket');return;}
+ const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(id));
+ if(!p)return;
+ const price=Number(p.prix||0);
+ const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
+ openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p><strong>Prix : ${money(price)}</strong></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}<button class="btn" onclick="closeModal();startMarketPurchase('${encodeURIComponent(String(id))}')">💳 ACHETER AVEC YENGAPAY</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
+}
+function openSponsorEligibleProducts(ids,errorMessage){
+ const allowed=new Set((Array.isArray(ids)?ids:[]).map(String));
+ const products=(state.marketCatalog||[]).filter(p=>allowed.has(String(p.id)));
+ const content=products.length?'<div class="notice">Pour ton premier achat, choisis un produit déjà acheté et confirmé par ton parrain direct.</div><div class="productgrid">'+products.map(p=>'<div class="product">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy">':'<div class="emoji">📦</div>')+'<h3>'+esc(p.nom||'Produit BuSAF')+'</h3><div class="price">'+money(p.prix||0)+'</div><button class="btn" onclick="closeModal();startMarketPurchase(\''+String(p.id).replace(/'/g,"\\\\'")+'\')">CHOISIR CE PRODUIT</button></div>').join('')+'</div>':'<div class="notice warning">Ton parrain direct n’a pas encore de produit éligible confirmé. Il doit d’abord acheter un produit du Marché. Dès que son paiement sera confirmé, ses produits apparaîtront ici automatiquement.</div>';
+ openModal('🛒 Produits de ton parrain direct',content+'<button class="btn alt" onclick="closeModal()">FERMER</button>');
+}
+async function startMarketPurchase(productId){
+ if(!state.userId||!state.token){
+   openModal('🔐 Connexion requise',`<div class="notice warning busaf-login-required-message" style="display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:64px!important;padding:14px!important;margin:12px 0 16px!important;background:#f3f1ec!important;border:1px solid #e2ddd4!important;border-radius:13px!important;color:#514538!important;font-size:15px!important;font-weight:700!important;line-height:1.55!important;white-space:normal!important;overflow:visible!important">👉 Connecte-toi à ton compte BuSAF pour acheter un produit du Marché. 👈</div><button class="btn" style="display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:44px!important;margin:8px 0!important" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" style="display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:44px!important;margin:8px 0!important" onclick="closeModal()">ANNULER</button>`);
+   return;
+ }
+ const product=(state.marketCatalog||[]).find(x=>String(x.id)===String(productId));
+ if(!product)return;
+ try{
+   openModal('💳 Préparation du paiement',`<div class="notice">Création sécurisée de ton achat BuSAF…</div>`);
+   const training=await busafTrainingRequest("get_status");
+    if(Number(training.total||0)<5||!training.attestation_disponible){
+      openModal("🎓 Formation obligatoire",'<div class="notice warning"><b>Achats non autorisés</b><p>Avant d’acheter, termine les cinq réponses et récupère ton attestation BuSAF. Tu peux continuer à consulter le marché et ses bénéfices.</p></div><button class="btn" onclick="closeModal();setScreen(\'trainingCenter\')">COMMENCER / TERMINER MA FORMATION</button><button class="btn alt" onclick="closeModal()">RETOUR AU MARCHÉ</button>');
+      return;
+    }
+    const response=await fetch(`${SUPABASE_URL}/functions/v1/creer-achat-marche-v2`,{
+     method:'POST',
+     headers:{
+       'Content-Type':'application/json',
+       'apikey':SUPABASE_KEY,
+       'Authorization':'Bearer '+state.token
+     },
+     body:JSON.stringify({produit_id:product.id})
+   });
+   const text=await response.text();
+   let data={};
+   try{data=text?JSON.parse(text):{};}catch{data={};}
+   if(!response.ok){
+     if(Array.isArray(data.sponsor_product_ids)){
+       openSponsorEligibleProducts(data.sponsor_product_ids,data.error||'Premier achat réservé aux produits déjà achetés par ton parrain direct.');
+       return;
+     }
+     throw new Error(data.error||data.message||data.details?.message||'Impossible de préparer le paiement.');
+   }
+   if(!data.checkout_url)throw new Error('YengaPay n’a pas retourné de page de paiement.');
+   closeModal();
+   window.location.href=data.checkout_url;
+ }catch(e){
+   openModal('❌ Paiement impossible',`<div class="notice error">${esc(e.message||'Une erreur est survenue.')}</div><button class="btn" onclick="closeModal()">OK</button>`);
+ }
+}
+async function deleteMarketProduct(id){
+ if(!marketCanPublish()){alert('Seul le fondateur peut gérer les produits du Marché.');return;}
+ const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(id));
+ if(!p)return;
+ if(!confirm(`Retirer « ${p.nom||'ce produit'} » du Marché ? Le produit sera masqué aux acheteurs, mais son historique de ventes, ses achats et ses commissions seront conservés.`))return;
+ try{
+   // Archivage logique : ne jamais effacer un produit référencé par les ventes,
+   // les achats ou les stocks. L'historique financier reste intact.
+   const archived=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(id)}&archived_at=is.null&select=id`,{
+     method:'PATCH',
+     headers:{'Prefer':'return=representation'},
+     body:JSON.stringify({archived_at:new Date().toISOString()})
+   });
+   if(!Array.isArray(archived)||!archived.some(x=>String(x.id)===String(id))){
+     throw new Error('Supabase n’a pas confirmé le retrait du produit. Vérifie les droits du fondateur.');
+   }
+   state.marketCatalog=(state.marketCatalog||[]).filter(x=>String(x.id)!==String(id));
+   state.marketCatalogLoaded=true;
+   render();
+   state.marketCatalogLoaded=false;
+   await loadMarketCatalog(true);
+   render();
+   alert('✅ Produit retiré du Marché. Les ventes et les commissions historiques sont conservées.');
+ }catch(e){
+   alert('❌ Retrait impossible : '+(e.message||'Erreur serveur'));
+ }
+}
+
+function isConfirmedBusafStatus(status){
+ return ["confirmee","confirmée","confirme","confirmé","validee","validée","valide","validé","paid","success","succeeded"].includes(String(status||"").trim().toLowerCase());
+}
+
+function openMarketProductForm(editId=''){
+ if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
+ const p=editId?(state.marketCatalog||[]).find(x=>String(x.id)===String(editId)):null;
+ const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="notice">Type de produit : <strong>Produit numérique</strong>. Le Marché BuSAF est réservé aux produits numériques.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+}
+async function saveMarketProduct(editId=''){
+ if(!marketCanPublish()){
+   alert('Seul le fondateur peut gérer les produits du Marché.');
+   return;
+ }
+ if(!state.userId||!state.token){
+   alert('Session BuSAF absente. Déconnecte-toi puis reconnecte-toi avec le compte fondateur.');
+   return;
+ }
+ let savedProduct=null;
+ let name='',price=0;
+ const submitButton=document.querySelector('#modalbox button[onclick^="saveMarketProduct"]');
+ if(submitButton){submitButton.disabled=true;submitButton.textContent='PUBLICATION EN COURS…';}
+ try{
+   // Le profil déjà chargé suffit : éviter une lecture réseau avant chaque publication.
+   if(!state.profile?.id)await loadProfile();
+   const creatorId=founderProfileId();
+   if(!creatorId)throw new Error('Profil fondateur introuvable.');
+   const f=document.getElementById('mpPhoto')?.files?.[0];
+   name=document.getElementById('mpName')?.value.trim()||'';
+   price=Number(document.getElementById('mpPrice')?.value||0);
+   const desc=document.getElementById('mpDesc')?.value.trim()||'';
+   const typeProduit='digital';
+   if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
+
+   let image_url=editId?((state.marketCatalog||[]).find(x=>String(x.id)===String(editId))?.image_url||null):null;
+   if(f){
+     if(!f.type.startsWith('image/'))throw new Error('Le fichier doit être une image.');
+     if(f.size>5*1024*1024)throw new Error('Image trop lourde : maximum 5 Mo.');
+     const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+     const path=`${state.userId}/product-${Date.now()}.${ext}`;
+     const uploadController=new AbortController();
+     const uploadTimer=setTimeout(()=>uploadController.abort(),15000);
+     let uploadResponse,uploadText;
+     try{
+       uploadResponse=await fetch(`${SUPABASE_URL}/storage/v1/object/marche/${path}`,{
+         method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':f.type,'x-upsert':'true'},
+         body:f,signal:uploadController.signal
+       });
+       uploadText=await uploadResponse.text();
+     }catch(uploadError){
+       if(uploadError?.name==='AbortError')throw new Error('L’envoi de la photo dépasse 15 secondes. Réduis sa taille ou réessaie.');
+       throw new Error('Connexion impossible pendant l’envoi de la photo.');
+     }finally{clearTimeout(uploadTimer);}
+     if(!uploadResponse.ok)throw new Error(uploadText||'Upload image impossible.');
+     image_url=`${SUPABASE_URL}/storage/v1/object/public/marche/${path}`;
+   }
+
+   if(editId){
+     const body={Produits:name,nom:name,description:desc,prix:price,type_produit:typeProduit,image_url};
+     const rows=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(editId)}&select=id,nom,description,prix,type_produit,createur_id,created_at,image_url`,{
+       method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
+     });
+     if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé la modification du produit.');
+     savedProduct=rows[0];
+   }else{
+     const body={Produits:name,nom:name,description:desc,prix:price,type_produit:typeProduit,createur_id:creatorId,image_url};
+     const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url',{
+       method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
+     });
+     savedProduct=Array.isArray(rows)?rows[0]:rows;
+     if(!savedProduct?.id)throw new Error('Supabase n’a pas retourné la confirmation de création.');
+   }
+ }catch(e){
+   console.error('BuSAF saveMarketProduct:',e);
+   if(!savedProduct){
+     const msg=e?.message||'Erreur inconnue.';
+     alert('❌ Publication non confirmée : '+msg+' Si le produit apparaît déjà dans le Marché, actualise la liste avant de recommencer pour éviter un doublon.');
+     if(submitButton){submitButton.disabled=false;submitButton.textContent=editId?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER';}
+     return;
+   }
+ }
+ // À partir d'ici, Supabase a renvoyé l'identifiant : la publication est confirmée.
+ closeModal();
+ state.marketCatalogLoaded=false;
+ openModal(editId?'✅ Produit modifié':'✅ Produit publié',
+   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div><button class="btn" onclick="closeModal()">OK</button>`
+ );
+ // Les mises à jour secondaires ne doivent jamais transformer une publication réussie en message d'échec.
+ Promise.resolve().then(async()=>{
+   try{
+     const rows=await loadMarketCatalog(true);
+     if(Array.isArray(rows)&&rows.some(p=>String(p.id)===String(savedProduct.id)))state.marketCatalogLoaded=true;
+   }catch(e){console.warn('Produit publié; actualisation du catalogue différée:',e);}
+   if(!editId)logSharedBusafEvent('produit_marche','🛒 Nouveau produit du Marché',{nom,prix}).catch(()=>{});
+   try{if(state.screen==='founderMarket'||state.screen==='market')render();}catch(e){console.warn('Rendu après publication différé:',e);}
+ });
+}
+
 function memberHome(){
  const profile=state.profile||{};
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
