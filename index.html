@@ -5826,8 +5826,12 @@ async function start(){
       return false;
     });
 
-    // Le catalogue démarre indépendamment de la restauration Auth.
-    if(["public","market","signup"].includes(state.screen) || savedUserId){
+    // Ne pas charger le catalogue sur chaque ouverture d'espace privé :
+    // les écrans Membre, Portefeuille, Notifications, etc. n'en ont pas besoin.
+    // Le Marché et le Stock le chargent à leur ouverture ; Commandes le charge
+    // uniquement si nécessaire pour associer les noms et images aux achats.
+    const needsCatalogAtStartup=["public","market","signup","founderMarket","founderStocks","stockMarket","orders"].includes(state.screen);
+    if(needsCatalogAtStartup){
       loadMarketCatalog().then(()=>{
         if(!state.userId && ["public","market"].includes(state.screen))render();
       }).catch(e=>console.warn("Marché non chargé :",e));
