@@ -2571,19 +2571,13 @@ async function loadProfile(){
   return busafProfileLoadPromise.promise;
  }
  const task=(async()=>{
-  // RPC sécurisé : renvoie uniquement le profil lié au jeton Auth courant.
-  let rows;
-  try{
-   rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:20000});
-  }catch(rpcError){
-   // Secours en lecture seule : la politique RLS autorise chaque membre à lire
-   // uniquement sa propre ligne. Aucun profil n'est créé ou modifié ici.
-   try{
-    rows=await api("/rest/v1/profils_busaf?select=*&user_id=eq."+encodeURIComponent(requestedUserId)+"&limit=1",{method:"GET",timeoutMs:20000});
-   }catch(fallbackError){
-    throw new Error("Authentification réussie, mais lecture du profil BuSAF impossible. RPC : "+(rpcError?.message||"échec")+" ; lecture sécurisée de secours : "+(fallbackError?.message||"échec")+". Ton profil n'a pas été recréé.");
-   }
-  }
+  // Lecture directe et unique du profil : la politique RLS « own or founder »
+  // limite cette requête au compte connecté. Cela évite l'aller-retour RPC suivi
+  // d'une seconde requête de secours qui ralentissait chaque reprise de session.
+  const rows=await api(
+   "/rest/v1/profils_busaf?select=*&user_id=eq."+encodeURIComponent(requestedUserId)+"&limit=1",
+   {method:"GET",timeoutMs:8000}
+  );
   // Ne jamais appliquer la réponse d'une ancienne session à un autre compte.
   if(state.userId!==requestedUserId||state.token!==requestedToken)return state.profile;
   state.profile=Array.isArray(rows)?(rows.find(p=>String(p.user_id)===String(requestedUserId))||rows[0]||null):null;
@@ -5810,7 +5804,7 @@ async function start(){
       if(authenticated){
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
-        initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
+        // Realtime est chargé à la demande, uniquement lorsqu'une réunion vidéo est ouverte.
         syncSharedBusafEvents().catch(e=>console.warn("Événements non synchronisés :",e));
         if(!window.busafSyncTimer)window.busafSyncTimer=setInterval(()=>{
           syncSharedBusafEvents();
