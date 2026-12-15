@@ -3693,51 +3693,28 @@ async function publishFounderAnnouncement(){
 }
 
 
-async function loadMemberHomeMetrics(){
- const profileId=state.profile?.id,userId=state.userId;
- if(!profileId||!userId||!state.token)return;
- const ids={purchases:'mhPurchases',sales:'mhSales',stock:'mhStock',gains:'mhEarnings'};
- const set=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=String(value)};
- const setStatus=value=>{const e=document.getElementById('mhMetricsMessage');if(e)e.textContent=value;};
- const apply=(key,value)=>{set(ids[key],key==='gains'?money(value):value);if(key==='gains')set('mhEarningsCard',money(value));};
- const cached=window.__busafHomeMetricsCache;
- if(cached&&cached.profileId===profileId&&Date.now()-cached.at<30000){
-  for(const key of Object.keys(ids))if(cached[key]!==null&&cached[key]!==undefined)apply(key,cached[key]);
-  setStatus('Dernières données confirmées — synchronisation automatique en cours…');
- }
- const pending=window.__busafHomeMetricsPromise;
- if(pending&&pending.profileId===profileId)return pending.promise;
- const task=(async()=>{
-  const pid=encodeURIComponent(profileId),uid=encodeURIComponent(userId);
-  const ok=s=>['confirmee','confirmée','confirme','confirmé','validee','validée','valide','validé','payee','payée','paye','paid','success','succeeded','completed','complete','terminée','terminee'].includes(String(s||'').trim().toLowerCase());
-  let completed=0,failed=0;
-  const finish=()=>setStatus(failed
-   ? (completed?('Données partiellement synchronisées ('+completed+'/4). Une rubrique est momentanément indisponible.'):'Connexion aux données indisponible. Réessaie à la prochaine ouverture.')
-   : (completed===4?'Toutes les données confirmées sont synchronisées.':'Chargement automatique des données…'));
-  setStatus('Chargement automatique des données…');
-  const ensureCache=()=>{if(!window.__busafHomeMetricsCache||window.__busafHomeMetricsCache.profileId!==profileId)window.__busafHomeMetricsCache={profileId,purchases:null,sales:null,stock:null,gains:null,at:0};};
-  const run=async(key,path,transform)=>{
-   try{
-    const rows=await api(path,{timeoutMs:15000});
-    if(String(state.profile?.id||'')!==String(profileId)||String(state.userId||'')!==String(userId))return;
-    const value=transform(Array.isArray(rows)?rows:[]);
-    apply(key,value);ensureCache();window.__busafHomeMetricsCache[key]=value;completed++;
-   }catch(e){failed++;set(ids[key],'—');if(key==='gains')set('mhEarningsCard','Indisponible');console.warn('Chargement BuSAF '+key+':',e);}
-   finally{finish();}
-  };
-  await Promise.all([
-   // Les achats du marché sont stockés dans achats_marche et liés au profil acheteur.
-   run('purchases','/rest/v1/achats_marche?select=id,statut&acheteur_id=eq.'+pid+'&limit=1000',rows=>rows.filter(x=>ok(x.statut)).length),
-   // Les ventes directes et les reventes sont deux sources distinctes.
-   (async()=>{
-    try{
-     const [sales,resales,orderProducts]=await Promise.all([
-   api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at&acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100'),
-   api('/rest/v1/busaf_reventes?select=id,produit_id,quantite,montant,statut,reference,moyen_paiement,nom_client,created_at&vendeur_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100'),
+let memberOrdersServer=[];
+let memberOrdersLoading=false;
+let memberOrdersError="";
+function memberOrderStatus(value){
+ const s=String(value||"").trim().toLowerCase();
+ if(["confirmee","confirmée","confirme","confirmé","validee","validée","valide","validé","payee","payée","paid","success","succeeded","completed","complete"].includes(s))return "Confirmée";
+ if(["expiree","expirée","expired"].includes(s))return "Expirée";
+ if(["echec","échec","failed","failure"].includes(s))return "Échec";
+ if(["refusee","refusée","rejected","refused"].includes(s))return "Refusée";
+ return "En attente";
+}
+async function loadMemberOrders(){
+ if(!state.profile?.id||!state.token){memberOrdersServer=[];memberOrdersLoading=false;return;}
+ memberOrdersLoading=true;memberOrdersError="";
+ try{
+  const profileId=encodeURIComponent(state.profile.id);
+  const [sales,resales,products]=await Promise.all([
+   api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at&acheteur_id=eq.'+profileId+'&order=created_at.desc&limit=100'),
+   api('/rest/v1/busaf_reventes?select=id,produit_id,quantite,montant,statut,reference,moyen_paiement,nom_client,created_at&vendeur_id=eq.'+profileId+'&order=created_at.desc&limit=100'),
    api('/rest/v1/produits?select=id,nom,image_url')
   ]);
-  // Inclure aussi les produits archivés pour conserver leur nom dans l'historique.
-  const catalog=Array.isArray(orderProducts)?orderProducts:(state.marketCatalog||[]);
+  const catalog=Array.isArray(products)?products:(state.marketCatalog||[]);
   const purchases=(Array.isArray(sales)?sales:[]).map(v=>{
    const p=catalog.find(x=>String(x.id)===String(v.produit_id));
    return {key:"achat-"+v.id,product:p?.nom||"Produit numérique BuSAF",image_url:p?.image_url||"",amount:Number(v.montant||0),status:memberOrderStatus(v.statut),date:v.date_vente||v.created_at,reference:v.reference||"",kind:"Achat",method:v.moyen_paiement||"—"};
@@ -3747,9 +3724,26 @@ async function loadMemberHomeMetrics(){
    return {key:"revente-"+v.id,product:p?.nom||"Produit numérique BuSAF",image_url:p?.image_url||"",amount:Number(v.montant||0),status:memberOrderStatus(v.statut),date:v.created_at,reference:v.reference||"",kind:"Revente · "+Number(v.quantite||0)+" unité(s)",method:v.moyen_paiement||"—",customer:v.nom_client||""};
   });
   const legacy=(state.orders||[]).filter(o=>o.mode!=="yengapay_purchase").map(o=>({key:"local-"+o.id,product:o.product||"Demande BuSAF",amount:Number(o.price||0),status:"Demande locale",date:o.date,reference:o.reference||"",kind:o.mode||"Demande",method:"—",customer:o.customer||""}));
-  memberOrdersServer=[...purchases,...resaleRows,...legacy].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+  memberOrdersServer=[...purchases,...resaleRows,...legacy].sort((x,y)=>new Date(y.date||0)-new Date(x.date||0));
  }catch(e){memberOrdersError=e.message||"Impossible de charger l'historique des commandes.";}
  finally{memberOrdersLoading=false;if(state.screen==="orders")render();}
+}
+async function loadMemberHomeMetrics(){
+ const profileId=state.profile?.id,userId=state.userId;
+ if(!profileId||!userId||!state.token)return;
+ const ids={purchases:"mhPurchases",sales:"mhSales",stock:"mhStock",gains:"mhEarnings"};
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value);};
+ const ok=s=>["confirmee","confirmée","confirme","confirmé","validee","validée","valide","validé","payee","payée","paye","paid","success","succeeded","completed","complete","terminée","terminee"].includes(String(s||"").trim().toLowerCase());
+ const run=async(key,path,transform)=>{
+  try{const rows=await api(path,{timeoutMs:15000});if(String(state.profile?.id||"")!==String(profileId)||String(state.userId||"")!==String(userId))return;set(ids[key],transform(Array.isArray(rows)?rows:[]));}
+  catch(e){set(ids[key],"—");console.warn("Chargement BuSAF "+key+":",e);}
+ };
+ await Promise.all([
+  run("purchases","/rest/v1/achats_marche?select=id,statut&acheteur_id=eq."+encodeURIComponent(profileId)+"&limit=1000",rows=>rows.filter(x=>ok(x.statut)).length),
+  run("sales","/rest/v1/ventes?select=id,statut&vendeur_id=eq."+encodeURIComponent(profileId)+"&limit=1000",rows=>rows.filter(x=>ok(x.statut)).length),
+  run("stock","/rest/v1/achats_marche?select=id,statut&acheteur_id=eq."+encodeURIComponent(profileId)+"&limit=1000",rows=>rows.filter(x=>ok(x.statut)).length),
+  run("gains","/rest/v1/busaf_commissions?select=montant,montant_commission,statut&beneficiaire_id=eq."+encodeURIComponent(profileId)+"&limit=1000",rows=>money(rows.filter(x=>ok(x.statut)).reduce((n,x)=>n+Number(x.montant??x.montant_commission??0),0)))
+ ]);
 }
 function memberOrderTrackingCard(o){
  const isPurchase=o.kind==="Achat";
