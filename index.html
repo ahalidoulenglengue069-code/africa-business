@@ -5828,28 +5828,8 @@ async function start(){
         if(!state.userId && ["public","market"].includes(state.screen))render();
       }).catch(e=>console.warn("Marché non chargé :",e));
     }
-    // Ne jamais laisser l'écran de démarrage masquer BuSAF indéfiniment.
-    // Les appels Auth/Supabase continuent en arrière-plan; le premier rendu
-    // utilise l'identité locale déjà mémorisée, puis le résultat serveur
-    // remplacera cet affichage dès qu'il sera disponible.
-    if(waitForSession){
-      let startupDeadline;
-      const deadline=new Promise(resolve=>{
-        startupDeadline=setTimeout(()=>resolve("deadline"),4500);
-      });
-      const restoreOutcome=await Promise.race([restoreTask,deadline]);
-      clearTimeout(startupDeadline);
-      if(restoreOutcome==="deadline"){
-        const app=document.getElementById("app");
-        if(app&&app.dataset.busafReady!=="1"){
-          state.sessionRestoreWarning="Vérification du serveur toujours en cours. Votre espace s'ouvre avec les informations mémorisées.";
-          render();
-          app.dataset.busafReady="1";
-        }
-      }
-    }else{
-      await restoreTask;
-    }
+    // La restauration Auth/Supabase reste entièrement en arrière-plan.
+    // Le rendu initial n'attend ni délai artificiel ni réponse réseau.
   }catch(e){
     console.error("Erreur démarrage BuSAF:",e);
     try{
