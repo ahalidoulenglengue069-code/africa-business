@@ -5578,7 +5578,7 @@ function render(){
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+founderQuick();
     // Les badges doivent être recherchés après insertion des tuiles dans le DOM.
     if(state.screen==="founder")setTimeout(()=>{if(state.screen==="founder")refreshFounderTileNotifications();},80);
-    if(state.screen==='founder' && (!state.founderStats || !state.founderStats.loadedAt || Date.now()-state.founderStats.loadedAt>60000)){ setTimeout(()=>{if(state.screen==='founder')founderLoadStats().then(()=>{if(state.screen==='founder')render();}).catch(e=>console.warn('Indicateurs fondateur indisponibles:',e));},0); }
+    // Les indicateurs du fondateur sont chargés une seule fois par loadActiveWorkspaceData().
       if(state.screen==='founderMembers' && !state.founderMembersLoaded && !state.founderMembersLoading){ setTimeout(()=>refreshFounderMembers(),0); }
       if(state.screen==='founderPayments' && !state.founderPaymentsLoaded && !state.founderPaymentsLoading){ setTimeout(()=>refreshFounderPayments(),0); }
       if(state.screen==='founderDirectInvites' && !state.directInvitesLoaded && !state.directInvitesLoading){ setTimeout(()=>loadDirectInvites().then(()=>{if(state.screen==='founderDirectInvites')render();}),0); }
@@ -5596,20 +5596,8 @@ function render(){
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
     // L'espace vendeur doit charger ses données réelles après insertion de ses cartes.
     if(state.screen==="sellerDashboard")setTimeout(()=>loadMemberSellerDashboard(),0);
-     if(state.screen==="member"||state.screen==="partner")setTimeout(()=>{
-      if(!state.userId||!state.token)return;
-      (async()=>{
-       try{
-        if(!state.profile?.id)await loadProfile();
-        if(!state.profile?.id)return;
-        await Promise.allSettled([
-         loadMemberHomeMetrics(),
-         loadMemberWalletBalance(),
-         loadMemberSalesProgress()
-        ]);
-       }catch(e){console.warn("Chargement automatique du tableau de bord membre:",e);}
-      })();
-     },0);
+    // Les métriques membre, le portefeuille et la progression sont chargés une seule fois
+    // par loadActiveWorkspaceData() après restauration de la session.
    }
  }
 }
