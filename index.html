@@ -3771,7 +3771,7 @@ function memberOrderTrackingCard(o){
     (confirmed&&isPurchase?'<div class="busaf-order-card-actions"><button type="button" class="busaf-order-primary" onclick="setScreen(\\'stockMarket\\')">▣ Voir mon stock numérique</button></div>':terminal?'<div class="busaf-order-card-note">Commande clôturée · aucun produit délivré</div>':'<div class="busaf-order-card-note">En attente de confirmation du paiement</div>')+
    '</div>'+
   '</div>'+
-  '<div class="busaf-order-details' id="'+detailsId+'">'+
+  '<div class="busaf-order-details" id="'+detailsId+'">'+
    '<div class="busaf-order-detail-line"><strong>Opération</strong><span>'+esc(o.kind||"Commande")+'</span></div>'+
    '<div class="busaf-order-detail-line"><strong>Mode de paiement</strong><span>'+esc(o.method||"Non renseigné")+'</span></div>'+
    (o.customer?'<div class="busaf-order-detail-line"><strong>Client</strong><span>'+esc(o.customer)+'</span></div>':'')+
