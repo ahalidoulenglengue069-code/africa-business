@@ -2572,22 +2572,18 @@ async function loadProfile(){
  }
  const task=(async()=>{
   // RPC sécurisé : renvoie uniquement le profil lié au jeton Auth courant.
-  let rows,lastError;
-  for(let attempt=0;attempt<2;attempt++){
+  let rows;
+  try{
+   rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:20000});
+  }catch(rpcError){
+   // Secours en lecture seule : la politique RLS autorise chaque membre à lire
+   // uniquement sa propre ligne. Aucun profil n'est créé ou modifié ici.
    try{
-    rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:15000});
-    lastError=null;
-    break;
-   }catch(e){
-    lastError=e;
-    if(attempt===0&&String(e?.message||"").includes("délai de 15 s")){
-     await new Promise(resolve=>setTimeout(resolve,350));
-     continue;
-    }
-    throw new Error("Authentification réussie, mais lecture du profil BuSAF interrompue : "+(e?.message||"réseau lent")+". Ton profil n'a pas été recréé.");
+    rows=await api("/rest/v1/profils_busaf?select=*&user_id=eq."+encodeURIComponent(requestedUserId)+"&limit=1",{method:"GET",timeoutMs:20000});
+   }catch(fallbackError){
+    throw new Error("Authentification réussie, mais lecture du profil BuSAF impossible. RPC : "+(rpcError?.message||"échec")+" ; lecture sécurisée de secours : "+(fallbackError?.message||"échec")+". Ton profil n'a pas été recréé.");
    }
   }
-  if(lastError)throw lastError;
   // Ne jamais appliquer la réponse d'une ancienne session à un autre compte.
   if(state.userId!==requestedUserId||state.token!==requestedToken)return state.profile;
   state.profile=Array.isArray(rows)?(rows.find(p=>String(p.user_id)===String(requestedUserId))||rows[0]||null):null;
