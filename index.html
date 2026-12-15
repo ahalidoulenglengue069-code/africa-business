@@ -4151,7 +4151,133 @@ function printTrainingCertificate(){
  const w=window.open("","_blank","width=900,height=700");
  if(!w){alert("Autorisez les fenêtres contextuelles pour imprimer votre attestation.");return;}
  w.document.open();
- w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Attestation de formation BuSAF</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:35px;color:#29251e;background:#fff}.sheet{max-width:850px;min-height:560px;margin:auto;border:8px double #806b58;padding:48px;text-align:center}.brand{font-size:30px;font-weight:900;letter-spacing:4px;color:#806b58}.small{letter-spacing:3px;color:#806b58;margin-top:36px}.headline{font-family:Georgia,serif;font-size:38px;margin:22px 0;color:#806b58}.name{font-family:Georgia,serif;font-size:32px;font-weight:bold;margin:24px 0;border-bottom:1px solid #e2ddd4;padding-bottom:12px}.body{font-size:18px;line-height:1.7}.modules{font-size:15px;line-height:1.8;margin:24px auto;max-width:620px}.date{margin-top:35px;color:#655b4c}.note{font-size:11px;color:#756d61;margin-top:24px}@media print{body{padding:0}.sheet{min-height:95vh;page-break-inside:avoid}}</style></head><body><main class="sheet"><div class="brand">BuSAF</div><div class="small">BUSINESS AFRICAIN · CENTRE DE FORMATION</div><h1 class="headline">Attestation de réussite pédagogique</h1><p class="body">Cette attestation est remise à</p><div class="name">'+safeName+'</div><p class="body">pour avoir validé les cinq modules du parcours d’initiation au commerce numérique BuSAF.</p><div class="modules">Comprendre le commerce numérique · Choisir et présenter un produit · Partager un produit correctement · Accompagner un acheteur · Sécurité et bonnes pratiques</div><p class="date">Parcours achevé le '+date+'</p><p class="note">Attestation pédagogique générée depuis le navigateur du membre. Elle ne constitue pas un diplôme officiel ni une certification professionnelle reconnue par un organisme tiers.</p></main><script>window.onload=()=>window.print();<\/script></body></html>');
+ w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Attestation de formation BuSAF</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:35px;color:#29251e;background:#fff}.sheet{max-width:850px;min-height:560px;margin:auto;border:8px double #806b58;padding:48px;text-align:center}.brand{font-size:30px;font-weight:900;letter-spacing:4px;color:#806b58}.small{letter-spacing:3px;color:#806b58;margin-top:36px}.headline{font-family:Georgia,serif;font-size:38px;margin:22px 0;color:#806b58}.name{font-family:Georgia,serif;font-size:32px;font-weight:bold;margin:24px 0;border-bottom:1px solid #e2ddd4;padding-bottom:12px}.body{font-size:18px;line-height:1.7}.modules{font-size:15px;line-height:1.8;margin:24px auto;max-width:620px}.date{margin-top:35px;color:#655b4c}.note{font-size:11px;color:#756d61;margin-top:24px}@media print{body{padding:0}.sheet{min-height:95vh;page-break-inside:avoid}}</style></head><body><main class="sheet"><div class="brand">BuSAF</div><div class="small">BUSINESS AFRICAIN · CENTRE DE FORMATION</div><h1 class="headline">Attestation de réussite pédagogique</h1><p class="body">Cette attestation est remise à</p><div class="name">'+safeName+'</div><p class="body">pour avoir validé les cinq modules du parcours d’initiation au commerce numérique BuSAF.</p><div class="modules">Comprendre le commerce numérique · Choisir et présenter un produit · Partager un produit correctement · Accompagner un acheteur · Sécurité et bonnes pratiques</div><p class="date">Parcours achevé le '+date+'</p><p class="note">Attestation pédagogique générée depuis le navigateur du membre. Elle ne constitue pas un diplôme officiel ni une certification professionnelle reconnue par un organisme tiers.</p></main><script>window.onload=()=>window.print();<\/script>
+<style id="busaf-rubriques-palette-2026">
+/* BuSAF — palettes claires et distinctes par rubrique et par espace.
+   Palette volontairement sans jaune, rouge, vert ni fonds noirs/sombres. */
+#app{
+ --space-accent:#647b9b;--space-soft:#edf2f8;--space-border:#dce5ef;--space-ink:#34465b;
+}
+#app.screen-public{--space-accent:#607d9b;--space-soft:#eef3f8;--space-border:#dce6ef;--space-ink:#34485d}
+#app.screen-member{--space-accent:#75658f;--space-soft:#f1edf7;--space-border:#e3dced;--space-ink:#493d5c}
+#app.screen-founder{--space-accent:#806b83;--space-soft:#f2edf3;--space-border:#e4dbe7;--space-ink:#4d4052}
+#app.screen-market{--space-accent:#4f789d;--space-soft:#eaf2f9;--space-border:#d5e3ef;--space-ink:#304b65}
+#app.screen-wallet{--space-accent:#397e99;--space-soft:#eaf4f7;--space-border:#d2e6ec;--space-ink:#2e5362}
+#app.screen-orders{--space-accent:#617a9d;--space-soft:#edf1f8;--space-border:#dce3ef;--space-ink:#3e4d68}
+#app.screen-finance{--space-accent:#80648e;--space-soft:#f2edf6;--space-border:#e4d9eb;--space-ink:#4d3d5b}
+#app.screen-network{--space-accent:#657eaa;--space-soft:#edf1fa;--space-border:#dbe2f1;--space-ink:#3c4c6b}
+#app.screen-learning{--space-accent:#477f98;--space-soft:#eaf3f7;--space-border:#d6e6ed;--space-ink:#315363}
+#app.screen-support{--space-accent:#77709a;--space-soft:#f0eff8;--space-border:#dfddef;--space-ink:#484566}
+#app.screen-account{--space-accent:#687b91;--space-soft:#eef1f5;--space-border:#dce2e9;--space-ink:#3e4b5a}
+
+/* Fondations claires : aucune grande surface noire ou trop sombre. */
+#app .member-v2-head,#app .founder-v2-hero,#app .founder-hero,
+#app .member-welcome,#app .profile-cover,#app .invite-hero,
+#app .market-page-v2-head,#app .member-market-v2-head,
+#app .wallet-hero,#app .founder-wallet-hero{
+ background:linear-gradient(135deg,#f7f8fb,#edf1f7)!important;
+ border:1px solid #dce3ed!important;box-shadow:0 8px 22px rgba(55,68,92,.07)!important;
+ color:#34465b!important;
+}
+#app .member-v2-head *,#app .founder-v2-hero *,
+#app .founder-hero *,#app .member-welcome *,
+#app .profile-cover *,#app .invite-hero *,
+#app .market-page-v2-head *,#app .member-market-v2-head *,
+#app .wallet-hero *,#app .founder-wallet-hero *{color:#34465b!important;text-shadow:none!important}
+#app .member-v2-head button,#app .founder-v2-hero button,
+#app .member-v2-balance button,#app .founder-v2-hero .founder-home-refresh{
+ background:#fff!important;color:var(--space-accent)!important;border:1px solid var(--space-border)!important;
+}
+#app .member-v2-user>div>span,#app .founder-v2-brand small,
+#app .founder-v2-founder-code,#app .member-v2-referral{
+ background:var(--space-soft)!important;color:var(--space-ink)!important;border-color:var(--space-border)!important;
+}
+#app .member-v2-balance,#app .member-v2-earnings{
+ background:var(--space-soft)!important;border:1px solid var(--space-border)!important;color:var(--space-ink)!important;
+}
+#app .member-v2-balance strong,#app .member-v2-earnings *,
+#app .member-v2-referral *{color:var(--space-ink)!important}
+
+/* Menus : chaque tuile possède une teinte propre, toutes les teintes restent pastel. */
+#app .member-v2-tile:nth-child(8n+1),#app .founder-v2-tile:nth-child(8n+1),
+#app .reference-card:nth-child(8n+1),#app .founder-app:nth-child(8n+1){--tile-bg:#e8eff8;--tile-fg:#456487}
+#app .member-v2-tile:nth-child(8n+2),#app .founder-v2-tile:nth-child(8n+2),
+#app .reference-card:nth-child(8n+2),#app .founder-app:nth-child(8n+2){--tile-bg:#eee9f6;--tile-fg:#705b91}
+#app .member-v2-tile:nth-child(8n+3),#app .founder-v2-tile:nth-child(8n+3),
+#app .reference-card:nth-child(8n+3),#app .founder-app:nth-child(8n+3){--tile-bg:#e6f1f6;--tile-fg:#47788e}
+#app .member-v2-tile:nth-child(8n+4),#app .founder-v2-tile:nth-child(8n+4),
+#app .reference-card:nth-child(8n+4),#app .founder-app:nth-child(8n+4){--tile-bg:#f0eaf2;--tile-fg:#805f82}
+#app .member-v2-tile:nth-child(8n+5),#app .founder-v2-tile:nth-child(8n+5),
+#app .reference-card:nth-child(8n+5),#app .founder-app:nth-child(8n+5){--tile-bg:#e9edf5;--tile-fg:#5e6f91}
+#app .member-v2-tile:nth-child(8n+6),#app .founder-v2-tile:nth-child(8n+6),
+#app .reference-card:nth-child(8n+6),#app .founder-app:nth-child(8n+6){--tile-bg:#e8f0f2;--tile-fg:#557985}
+#app .member-v2-tile:nth-child(8n+7),#app .founder-v2-tile:nth-child(8n+7),
+#app .reference-card:nth-child(8n+7),#app .founder-app:nth-child(8n+7){--tile-bg:#eeeaf1;--tile-fg:#75627e}
+#app .member-v2-tile:nth-child(8n),#app .founder-v2-tile:nth-child(8n),
+#app .reference-card:nth-child(8n),#app .founder-app:nth-child(8n){--tile-bg:#e9eef3;--tile-fg:#5b7187}
+#app .member-v2-tile,#app .founder-v2-tile{
+ background:var(--tile-bg)!important;border:1px solid color-mix(in srgb,var(--tile-fg) 18%,white)!important;
+ box-shadow:0 4px 13px rgba(55,68,92,.045)!important;color:var(--space-ink)!important;
+}
+#app .member-v2-tile-icon,#app .founder-v2-tile>span,
+#app .reference-card .reference-icon,#app .founder-app .ficon{
+ background:rgba(255,255,255,.78)!important;color:var(--tile-fg,var(--space-accent))!important;
+}
+#app .member-v2-tile b,#app .founder-v2-tile b,
+#app .reference-card b,#app .founder-app b{color:var(--space-ink)!important}
+#app .member-v2-tile small,#app .founder-v2-tile small,
+#app .reference-card small,#app .founder-app small{color:#657386!important}
+#app .reference-card,#app .founder-app{background:var(--tile-bg,#edf2f8)!important;border-color:var(--space-border)!important}
+#app .reference-card:before,#app .founder-app:before{background:var(--tile-fg,var(--space-accent))!important}
+
+/* Rubriques dans les écrans internes : alternance de bordures et d'icônes. */
+#app .busaf-page-content>.rule:nth-of-type(6n+1),
+#app .busaf-page-content>.profile-section-card:nth-of-type(6n+1){border-left:4px solid #607f9f!important}
+#app .busaf-page-content>.rule:nth-of-type(6n+2){border-left:4px solid #806b9b!important}
+#app .busaf-page-content>.rule:nth-of-type(6n+3){border-left:4px solid #4f8299!important}
+#app .busaf-page-content>.rule:nth-of-type(6n+4){border-left:4px solid #8a6e91!important}
+#app .busaf-page-content>.rule:nth-of-type(6n+5){border-left:4px solid #687caa!important}
+#app .busaf-page-content>.rule:nth-of-type(6n){border-left:4px solid #5b8490!important}
+#app .busaf-page-content .section-title,
+#app .busaf-page-heading h1,#app .card>h1,#app .card>h2,
+#app .rule h3,#app .member-v2-title h2,#app .founder-v2-heading h2{color:var(--space-ink)!important}
+#app .busaf-page-content .btn:not(.red),#app .busaf-page-content button.primary,
+#app .btn:not(.red):not(.alt){background:var(--space-accent)!important;color:#fff!important;border-color:var(--space-accent)!important}
+#app .busaf-page-content .btn.alt,#app .busaf-page-content .back,
+#app .back{background:var(--space-soft)!important;color:var(--space-ink)!important;border-color:var(--space-border)!important}
+#app .btn.red,#app .tile.logout-tile{background:#eeeaf1!important;color:#725b7c!important;border:1px solid #ded5e4!important;box-shadow:none!important}
+#app .notice.error{background:#f1edf5!important;border-color:#ded5e8!important;color:#574564!important}
+#app .notice.error *{color:#574564!important}
+
+/* Navigation : couleur dédiée à chaque destination et à l'espace actif. */
+#app .member-bottom-v2 button:nth-child(1),#app .founder-bottom-v2 button:nth-child(1){color:#607f9f!important}
+#app .member-bottom-v2 button:nth-child(2),#app .founder-bottom-v2 button:nth-child(2){color:#806b9b!important}
+#app .member-bottom-v2 button:nth-child(3),#app .founder-bottom-v2 button:nth-child(3){color:#4f8299!important}
+#app .member-bottom-v2 button:nth-child(4),#app .founder-bottom-v2 button:nth-child(4){color:#8a6e91!important}
+#app .member-bottom-v2 button:nth-child(5),#app .founder-bottom-v2 button:nth-child(5){color:#687caa!important}
+#app .member-bottom-v2 button.active,#app .founder-bottom-v2 button.active{
+ background:var(--space-soft)!important;color:var(--space-accent)!important;
+ box-shadow:inset 0 -3px var(--space-accent)!important;
+}
+#app .bottom-badge,.workspace-notif-count{background:#75658f!important;color:#fff!important}
+#app .profit-market,#app .profit-boutique,#app .profit-sales,
+#app .money-balance-card.market-balance,#app .money-balance-card.boutique-balance{
+ background:#edf2f8!important;border-color:#dce5ef!important;color:#34465b!important
+}
+#app .profit-card strong,#app .money-balance-card strong,#app .money-balance-card small{color:#34465b!important}
+#app .wallet-action,.wallet-security-note,.wallet-history-panel,
+#app .founder-wallet-panel{background:#f7f8fb!important;border-color:#dce3ed!important;color:#34465b!important}
+#app .wallet-action b,#app .wallet-panel-heading h3{color:#34465b!important}
+#app .wallet-deposit>span,#app .wallet-withdraw>span{background:#607f9f!important;color:#fff!important}
+#app .founder-wallet-panel .btn,#app .founder-withdraw-panel .btn{background:#687caa!important;color:#fff!important}
+@media(max-width:600px){
+ #app .member-v2-grid,#app .founder-v2-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .member-v2-head,#app .founder-v2-hero,#app .founder-hero{padding:15px!important}
+ #app .member-v2-tile,#app .founder-v2-tile{min-height:105px}
+}
+</style>
+
+</body></html>');
  w.document.close();
 }
 function sellerAcademy(){
