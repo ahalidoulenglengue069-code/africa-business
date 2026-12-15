@@ -4697,12 +4697,16 @@ function memberOrderTrackingCard(o){
     '<div class="busaf-order-card-top"><span class="busaf-order-ref">'+esc(o.reference||"COMMANDE BuSAF")+'</span><span class="busaf-order-status" style="color:'+tone+';background:'+badgeBg+'">'+(confirmed?'✓ ':terminal?'! ':'◷ ')+esc(o.status)+'</span></div>'+
     '<h3>'+esc(o.product)+'</h3>'+
     '<div class="busaf-order-meta"><span>▣ '+esc(o.date?new Date(o.date).toLocaleDateString("fr-FR"):"Date non disponible")+'</span><b>'+money(o.amount)+'</b></div>'+
-    '<div class="busaf-order-card-actions"><button type="button" class="busaf-order-primary" onclick="setScreen(\'stockMarket\')">'+(confirmed&&isPurchase?'▣ Voir mon stock':'Voir mon espace stock')+'</button><button type="button" class="busaf-order-secondary" aria-expanded="false" aria-controls="'+detailsId+'" onclick="const d=document.getElementById(\''+detailsId+'\');if(d){const open=d.hidden;d.hidden=!open;this.setAttribute(\'aria-expanded\',String(open));this.textContent=open?\'Masquer\':\'Détails\'}">Détails</button></div>'+
+    '<div class="busaf-order-card-actions"><button type="button" class="busaf-order-primary" onclick="setScreen(\'stockMarket\')">'+(confirmed&&isPurchase?'▣ Voir mon stock':'Voir mon espace stock')+'</button></div>'+
    '</div>'+
   '</div>'+
-  '<div class="busaf-order-details" id="'+detailsId+'" hidden>'+
+  '<div class="busaf-order-details" id="'+detailsId+'">'+
+   '<div class="busaf-order-detail-line"><strong>Opération</strong><span>'+esc(o.kind||"Commande")+'</span></div>'+
+   '<div class="busaf-order-detail-line"><strong>Mode de paiement</strong><span>'+esc(o.method||"Non renseigné")+'</span></div>'+
+   (o.customer?'<div class="busaf-order-detail-line"><strong>Client</strong><span>'+esc(o.customer)+'</span></div>':'')+
+   (o.reference?'<div class="busaf-order-detail-line"><strong>Référence</strong><span>'+esc(o.reference)+'</span></div>':'')+
+   '<div class="busaf-order-detail-line"><strong>Date et heure</strong><span>'+esc(o.date||"Date non disponible")+'</span></div>'+
    step("Commande enregistrée",true,false)+step(paymentLabel,confirmed||terminal,!confirmed&&!terminal)+step(finalLabel,confirmed||terminal,!confirmed&&!terminal)+
-   '<p>'+(o.method?'Mode : '+esc(o.method)+' · ':'')+(o.customer?'Client : '+esc(o.customer)+' · ':'')+(o.reference?'Référence : '+esc(o.reference)+' · ':'')+esc(o.date||"Date non disponible")+'</p>'+
   '</div>'+
  '</article>';
 }
@@ -6893,13 +6897,17 @@ article.public-product.market-v2-card .market-v2-info>button{display:block!impor
 .busaf-order-card-actions button{min-height:35px;border-radius:22px;padding:7px 11px;font-size:11px;font-weight:800}
 .busaf-order-primary{flex:1;background:#35424d;color:#fff;border:1px solid #35424d}
 .busaf-order-secondary{background:#f8fafb;color:#25313a;border:1px solid #dce2e7}
-.busaf-order-details{border-top:1px solid #edf0f2;margin-top:12px;padding:8px 2px 0}
-.busaf-order-step{display:flex;gap:9px;align-items:center;margin:8px 0;font-size:12px;color:#34414a}
+.busaf-order-details{display:grid;gap:7px;border-top:1px solid #edf0f2;margin-top:12px;padding:11px 2px 2px;min-width:0}
+.busaf-order-detail-line{display:grid;grid-template-columns:minmax(96px,34%) minmax(0,1fr);gap:8px;align-items:start;font-size:11px;line-height:1.45;min-width:0}
+.busaf-order-detail-line strong{color:#59656e;font-weight:750}
+.busaf-order-detail-line span{text-align:right;color:#17231b;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.busaf-order-step{display:flex;gap:9px;align-items:flex-start;margin:8px 0;font-size:12px;color:#34414a;min-width:0}
+.busaf-order-step>div{min-width:0;overflow-wrap:anywhere;line-height:1.4}
 .busaf-order-step span{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#edf0f2;color:#71808a;font-weight:900;flex:0 0 21px}
 .busaf-order-step span.is-done{background:#edf3ef;color:#426b55}.busaf-order-step span.is-current{background:#fff1c9;color:#9a6900}
 .busaf-order-details p{font-size:10px;color:#6b7780;line-height:1.5;margin:9px 0 2px;overflow-wrap:anywhere}
 .busaf-orders-actions{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:380px){.busaf-orders-stats{gap:6px}.busaf-orders-stats article{padding:10px 8px}.busaf-orders-stats article strong{font-size:19px}.busaf-order-card-main{grid-template-columns:76px minmax(0,1fr);gap:9px}.busaf-order-product-image,.busaf-order-product-placeholder{width:76px;height:94px}.busaf-order-card h3{font-size:13px}}
+@media(max-width:420px){.busaf-order-card{padding:10px;border-radius:16px}.busaf-order-card-main{grid-template-columns:64px minmax(0,1fr);gap:9px;align-items:start}.busaf-order-product-image,.busaf-order-product-placeholder{width:64px;height:78px;border-radius:12px}.busaf-order-card-top{align-items:flex-start;flex-direction:column;gap:5px}.busaf-order-ref{max-width:100%;overflow-wrap:anywhere}.busaf-order-status{white-space:normal;max-width:100%;line-height:1.35}.busaf-order-card h3{font-size:13px;overflow-wrap:anywhere}.busaf-order-meta{align-items:flex-start;flex-direction:column;gap:4px}.busaf-order-card-actions button{width:100%;min-height:38px}.busaf-order-detail-line{grid-template-columns:minmax(84px,36%) minmax(0,1fr);font-size:11px}.busaf-order-step{font-size:11px}.busaf-orders-stats{gap:6px}.busaf-orders-stats article{padding:10px 8px}.busaf-orders-stats article strong{font-size:19px}}
 </style>
 
 
