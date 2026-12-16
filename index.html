@@ -5309,7 +5309,7 @@ async function refreshVisibleBusafData(){
   syncSharedBusafEvents().catch(e=>console.warn("Actualisation notifications:",e));
   if(screen==="founderMembers"&&(!state.founderMembersLoaded||now-(state.founderMembersLoadedAt||0)>60000))refreshFounderMembers().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Actualisation membres:",e));
   if(screen==="founderPayments")refreshFounderPayments().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Actualisation paiements:",e));
-  if(screen==="founderDirectInvites"&&(!state.directInvitesLoaded||now-(state.directInvitesLoadedAt||0)>60000))loadDirectInvites().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Actualisation invités:",e));
+  if(screen==="founderDirectInvites"&&(!state.founderDirectInvitesLoaded||now-(state.founderDirectInvitesLoadedAt||0)>60000))loadFounderDirectInvites();
  }
 }
 // Reprise automatique au retour dans BuSAF : restaure d'abord la session Supabase
@@ -5346,7 +5346,7 @@ async function refreshActiveWorkspaceData(){
    }else if(screen==="founderMembers"){
     await refreshFounderMembers();
    }else if(screen==="founderDirectInvites"){
-    await loadDirectInvites();
+    await loadFounderDirectInvites();
    }else if(screen==="founderPayments"){
     await refreshFounderPayments();
    }else if(screen==="founderStocks"){
