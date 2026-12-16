@@ -2577,7 +2577,7 @@ async function loadProfile(){
   // d'une seconde requête de secours qui ralentissait chaque reprise de session.
   const rows=await api(
    "/rest/v1/profils_busaf?select=*&user_id=eq."+encodeURIComponent(requestedUserId)+"&limit=1",
-   {method:"GET",timeoutMs:8000}
+   {method:"GET",timeoutMs:20000}
   );
   // Ne jamais appliquer la réponse d'une ancienne session à un autre compte.
   if(state.userId!==requestedUserId||state.token!==requestedToken)return state.profile;
@@ -2860,7 +2860,7 @@ async function login(e){
   if(d.refresh_token)localStorage.setItem("busaf_refresh_token",d.refresh_token);
   localStorage.setItem("busaf_user_id",state.userId);
   localStorage.setItem("busaf_email",email);
-  msg.textContent="Compte reconnu. Ouverture de ton espace…";
+  msg.textContent="Connexion Auth réussie. Vérification du profil BuSAF…";
   let profil=await loadProfile();
   if(!profil?.id){
    await ensureMemberProfile(d.user);
