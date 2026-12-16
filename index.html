@@ -4426,6 +4426,38 @@ function sellerLeaderboard(){
  '<section class="rule" style="margin-top:14px"><h3>Besoin d’aide ?</h3><p class="small">Retrouve les informations et l’assistance BuSAF.</p><button class="btn alt" onclick="setScreen(\'help\')">Ouvrir l’espace aide</button></section>';
 }
 
+function memberInvites(){
+ const profileId=String(state.profile?.id||"");
+ const code=invitationCode();
+ return page("👥 Mes invités",`
+  <div class="notice">Retrouve ici les personnes qui ont rejoint BuSAF avec ton code de parrainage.</div>
+  <section class="rule">
+   <h3>🔑 Mon code de parrainage</h3>
+   <p style="font-size:20px;font-weight:800;letter-spacing:1px">${esc(code)}</p>
+   <button class="btn" onclick="shareInvitation()">📲 PARTAGER MON INVITATION</button>
+   <button class="btn alt" onclick="copyInvitation('code')">COPIER MON CODE</button>
+  </section>
+  <section class="rule">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>Mon réseau direct</h3><button class="btn alt" onclick="loadMemberInvites()">ACTUALISER</button></div>
+   <div id="memberInvitesList" class="empty">Chargement de tes invités…</div>
+  </section>
+  <button class="btn alt" onclick="setScreen('member')">← RETOUR À MON ESPACE</button>`);
+}
+async function loadMemberInvites(){
+ const box=document.getElementById("memberInvitesList");
+ if(!box||!state.profile?.id)return;
+ box.innerHTML='<div class="empty">Chargement de tes invités…</div>';
+ try{
+  const id=String(state.profile.id);
+  const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,pays,role,created_at&parrain_id=eq.'+encodeURIComponent(id)+'&order=created_at.desc&limit=200',{method:'GET',timeoutMs:15000});
+  if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
+  if(!box.isConnected||state.screen!=="invites")return;
+  box.innerHTML=rows.length?'<div class="notice success">'+rows.length+' invité(s) direct(s) enregistré(s).</div>'+rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||"Membre BuSAF")+'</strong><br><span class="small">'+esc(x.pays||"Pays non renseigné")+' · '+esc(x.role||"membre")+'</span><br><span class="small">Inscription : '+esc(x.created_at?new Date(x.created_at).toLocaleDateString("fr-FR"):"—")+'</span></div>').join(''):'<div class="empty">Aucun invité direct enregistré pour le moment. Partage ton code pour inviter de nouveaux membres.</div>';
+ }catch(e){
+  if(box.isConnected)box.innerHTML='<div class="notice warning">Impossible de charger tes invités : '+esc(e.message||"Erreur Supabase")+'</div><button class="btn alt" onclick="loadMemberInvites()">RÉESSAYER</button>';
+ }
+}
+
 function memberAccount(){
  const profile=state.profile||{};
  const fullName=profile.nom_complet||"Membre BuSAF";
@@ -5085,6 +5117,7 @@ function render(){
     content=(founderMap[state.screen]||founderHome)();
      if(state.screen==="sellerLeaderboard")setTimeout(()=>loadSellerLeaderboard(),0);
     if(state.screen==="sellerDashboard")setTimeout(()=>loadMemberSellerDashboard(),0);
+    if(state.screen==="invites")setTimeout(()=>loadMemberInvites(),0);
      if(state.screen==='founderReferral')setTimeout(()=>loadFounderReferral().catch(()=>{}),0);
      if(state.screen==='partner')setTimeout(()=>loadFounderPartner().catch(()=>{}),0);
      if(state.screen==='commissions')setTimeout(()=>loadFounderCommissions().catch(()=>{}),0);
