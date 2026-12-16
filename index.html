@@ -4322,7 +4322,65 @@ function memberInvites(){
  </div>`);
 }
 
-function memberOrders(){return page("📦 Mes Commandes",`${state.orders.length?`<ul class="list">${state.orders.map(o=>`<li><strong>${esc(o.product)}</strong><br>${money(o.price)}<br>Mode : ${esc(o.mode)}${o.customer?`<br>Client : ${esc(o.customer)}`:""}<br><span class="small">${o.date}</span></li>`).join("")}</ul>`:`<div class="empty">Aucune commande.</div>`}<button class="btn" onclick="setScreen('market')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen('stockMarket')">VOIR MON STOCK</button>`);}
+async function loadMemberOrders(force=false){
+ if(!state.profile?.id||!state.token){state.memberOrdersError="Connecte-toi pour consulter tes commandes.";state.memberOrdersLoaded=false;return;}
+ const now=Date.now();
+ if(state.memberOrdersLoading)return;
+ if(!force&&state.memberOrdersLoaded&&now-(state.memberOrdersLoadedAt||0)<15000)return;
+ state.memberOrdersLoading=true;state.memberOrdersError="";
+ const profileId=String(state.profile.id),id=encodeURIComponent(profileId);
+ try{
+  const [salesResult,purchasesResult]=await Promise.allSettled([
+   api('/rest/v1/ventes?select=id,produit_id,montant,statut,reference,moyen_paiement,date_vente,created_at,produit:produits(nom,description,image_url)&acheteur_id=eq.'+id+'&order=created_at.desc&limit=200',{timeoutMs:15000}),
+   api('/rest/v1/achats_marche?select=id,produit_id,montant,statut,reference_paiement,moyen_paiement,created_at,updated_at,produit:produits(nom,description,image_url)&acheteur_id=eq.'+id+'&order=created_at.desc&limit=200',{timeoutMs:15000})
+  ]);
+  if(String(state.profile?.id||"")!==profileId)return;
+  const sales=salesResult.status==="fulfilled"&&Array.isArray(salesResult.value)?salesResult.value:[];
+  const purchases=purchasesResult.status==="fulfilled"&&Array.isArray(purchasesResult.value)?purchasesResult.value:[];
+  if(salesResult.status==="rejected"&&purchasesResult.status==="rejected")throw salesResult.reason||purchasesResult.reason||new Error("Historique indisponible");
+  const rows=sales.map(x=>({...x,_source:"vente",_date:x.date_vente||x.created_at,_reference:x.reference||x.id}));
+  const saleKeys=new Set(rows.map(x=>String(x.reference||"")).filter(Boolean));
+  purchases.forEach(x=>{
+   const ref=String(x.reference_paiement||"");
+   if(ref&&saleKeys.has(ref))return;
+   rows.push({...x,_source:"achat",_date:x.created_at,_reference:ref||x.id});
+  });
+  rows.sort((a,b)=>new Date(b._date||0)-new Date(a._date||0));
+  state.memberOrders=rows;state.memberOrdersLoaded=true;state.memberOrdersLoadedAt=Date.now();
+  state.memberOrdersSources={sales:sales.length,purchases:purchases.length};
+  state.memberOrdersError=salesResult.status==="rejected"?"Certaines commandes historiques n’ont pas pu être lues.":purchasesResult.status==="rejected"?"Les anciennes commandes sont momentanément indisponibles.":"";
+ }catch(e){
+  state.memberOrdersError=e?.message||"Impossible de charger les commandes.";
+  state.memberOrdersLoaded=false;
+ }finally{
+  state.memberOrdersLoading=false;
+  if(state.screen==="orders")render();
+ }
+}
+function memberOrderStatus(value){
+ const s=String(value||"").toLowerCase();
+ if(["confirmee","confirme","validee","valide","payee","paye","success","succeeded"].includes(s))return {label:"Paiement confirmé",kind:"success"};
+ if(["en_attente","pending","en cours","processing"].includes(s))return {label:"Paiement en attente",kind:"pending"};
+ if(["expiree","expired","annule","annulée","cancelled","canceled"].includes(s))return {label:"Expirée / annulée",kind:"muted"};
+ if(["echec","échec","failed","refusee","refusé","refused"].includes(s))return {label:"Paiement échoué / refusé",kind:"error"};
+ return {label:String(value||"Statut à vérifier").replace(/_/g," "),kind:"pending"};
+}
+function memberOrders(){
+ const rows=Array.isArray(state.memberOrders)?state.memberOrders:[];
+ const confirmed=rows.filter(x=>memberOrderStatus(x.statut).kind==="success").length;
+ const pending=rows.filter(x=>memberOrderStatus(x.statut).kind==="pending").length;
+ const content=state.memberOrdersLoading&&!state.memberOrdersLoaded
+  ?'<div class="empty">Chargement de ton historique depuis BuSAF…</div>'
+  :state.memberOrdersError&&!state.memberOrdersLoaded
+   ?'<div class="notice error">'+esc(state.memberOrdersError)+'</div>'
+   :rows.length?rows.map(o=>{
+    const st=memberOrderStatus(o.statut),p=o.produit||{},date=o._date?new Date(o._date).toLocaleString("fr-FR"):"Date non renseignée";
+    return '<article class="rule" style="margin:10px 0;border-left:4px solid '+(st.kind==="success"?"#27764b":st.kind==="error"?"#b3261e":"#a17b52")+'">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 12px">':"")+'<strong>'+esc(p.nom||"Produit numérique BuSAF")+'</strong><div style="font-size:18px;font-weight:900;margin:6px 0">'+money(o.montant)+'</div><div><strong>'+esc(st.label)+'</strong></div><div class="small">Commande : '+esc(String(o._reference||o.id||"—"))+'</div><div class="small">Paiement : '+esc(o.moyen_paiement||"Non précisé")+'</div><div class="small">Date : '+esc(date)+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':"")+(o.produit_id?'<button class="btn alt" onclick="viewMarketProduct(\''+String(o.produit_id).replace(/'/g,"\\'")+'\')">VOIR LE PRODUIT</button>':"")+'</article>';
+   }).join("")
+   :'<div class="empty">Aucune commande n’est encore enregistrée pour ton compte. Dès qu’un achat est créé, son montant, son statut, sa référence et sa date apparaîtront ici.</div>';
+ setTimeout(()=>loadMemberOrders(),0);
+ return page("📦 Mes Commandes",'<div class="statgrid"><div class="stat">Commandes<strong>'+rows.length+'</strong></div><div class="stat">Confirmées<strong>'+confirmed+'</strong></div><div class="stat">En attente<strong>'+pending+'</strong></div></div>'+(state.memberOrdersError?'<div class="notice warning">'+esc(state.memberOrdersError)+'</div>':"")+'<div id="memberOrdersList">'+content+'</div><button class="btn alt" onclick="loadMemberOrders(true)">🔄 ACTUALISER MES COMMANDES</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
+}
 
 
 function profilePhotoHtml(){
