@@ -3934,7 +3934,7 @@ async function viewMarketProduct(id){
   const reviews=await loadProductReviews(id);
   let reviewHtml='<section class="rule"><h3>Avis des acheteurs</h3>';
   if(Array.isArray(reviews)&&reviews.length){
-   reviewHtml+='<div class="busaf-review-list">'+reviews.map(r=>'<article class="busaf-review"><strong>'+('★'.repeat(Number(r.note||0)))+('☆'.repeat(5-Number(r.note||0)))+'</strong><p>'+esc(r.commentaire)+'</p><small>'+new Date(r.created_at).toLocaleDateString('fr-FR')+'</small></article>').join('')+'</div>';
+   reviewHtml+='<div class="busaf-review-list">'+reviews.map(r=>'<article class="busaf-review"><strong>'+('★'.repeat(Number(r.note||0)))+('☆'.repeat(5-Number(r.note||0)))+'</strong><p>'+esc(r.commentaire)+'</p><small>Acheteur vérifié · '+new Date(r.created_at).toLocaleDateString('fr-FR')+'</small></article>').join('')+'</div>';
   }else reviewHtml+='<p>Aucun avis publié pour ce produit.</p>';
   let formHtml='';
   if(state.userId&&state.token&&state.profile?.id){
