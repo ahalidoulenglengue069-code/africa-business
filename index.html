@@ -4350,6 +4350,25 @@ async function downloadTrainingCertificate(){
  }catch(e){alert(e.message||"Téléchargement impossible. Réessaie.");}
 }
 
+function sellerAcademy(){
+ if(isFounder()){
+  const levels=[
+   ["🌱","Niveau 1 · Découverte","2 modules validés","Premiers repères du commerce numérique."],
+   ["🚀","Niveau 2 · Mise en pratique","4 modules validés","Consolidation des méthodes et bonnes pratiques."],
+   ["⭐","Niveau 3 · Maîtrise professionnelle","5 modules validés","Parcours complet et attestation pédagogique disponible."]
+  ];
+  return page("🏅 Référentiel de l’Académie des vendeurs",`<div class="founder-academy-shell"><section class="founder-academy-hero"><span>ADMINISTRATION · DÉVELOPPEMENT COMMERCIAL</span><h2>Référentiel des niveaux vendeurs</h2><p>Vue de gestion du parcours pédagogique et des critères de progression appliqués aux membres.</p></section><div class="founder-academy-grid">${levels.map((x,i)=>`<article class="founder-academy-level"><div class="founder-academy-icon">${x[0]}</div><span>PALIER 0${i+1}</span><h3>${x[1]}</h3><b>${x[2]}</b><p>${x[3]}</p></article>`).join("")}</div><section class="founder-academy-rules"><h3>Règles de l’Académie</h3><ul><li>Les niveaux se débloquent selon les modules de formation validés.</li><li>L’attestation est générée automatiquement après validation des cinq modules.</li><li>Les niveaux pédagogiques ne constituent pas une récompense financière.</li><li>Les bénéfices vendeurs restent soumis aux ventes numériques réellement confirmées.</li></ul></section></div>`);
+ }
+ const progress=getTrainingProgress(),done=progress.completed.length;
+ const steps=[
+  ["Niveau 1 · Découverte","Valider les deux premiers modules de formation.",done>=2],
+  ["Niveau 2 · Mise en pratique","Valider les quatre premiers modules de formation.",done>=4],
+  ["Niveau 3 · Maîtrise professionnelle","Valider les cinq modules de formation.",done>=5]
+ ];
+ const next=steps.findIndex(x=>!x[2]);
+ return page("🏅 Académie des vendeurs",`<div class="rule"><h3>Votre parcours de vendeur</h3><p>Les niveaux pédagogiques se débloquent avec les modules réussis du Centre de formation.</p><p><b>Progression actuelle : ${done}/5 modules validés</b></p><small>${next<0?"Tous les niveaux pédagogiques sont atteints.": "Prochaine étape : "+steps[next][0]}</small></div>`+steps.map((x,i)=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:24px">${["🌱","🚀","⭐"][i]}</span><div><h3 style="margin:0 0 6px">${x[0]} ${x[2]?"✓":"🔒"}</h3><p>${x[1]}</p><b style="color:${x[2]?"#756b61":"inherit"}">${x[2]?"Niveau atteint": "À compléter"}</b></div></div></article>`).join("")+`<div class="rule" style="margin-top:12px"><h3>Attestation de formation</h3><p>Lorsque les cinq modules sont validés, votre attestation affiche les informations ci-dessous.</p><p><b>Nom du membre :</b> ${esc(state.profile?.nom_complet||state.email?.split("@")[0]||"Nom non disponible")}</p><p><b>Date de délivrance :</b> ${done>=5?new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"Après validation des 5 modules"}</p><button class="btn" onclick="printTrainingCertificate()" ${done<5?"disabled":""}>${done<5?"Validez les 5 modules pour débloquer":"Imprimer mon attestation"}</button></div><div class="rule" style="margin-top:12px"><h3>Les réflexes d’un bon vendeur</h3><ul><li>Connaître le produit avant de le recommander.</li><li>Respecter le prix et les informations affichés sur BuSAF.</li><li>Partager le lien officiel du produit pour préserver l’attribution.</li><li>Suivre les commandes et ne compter que les ventes confirmées.</li><li>Protéger les données et la confiance des acheteurs.</li></ul></div><div class="notice" style="margin-top:14px"><b>Important</b><p>Ces niveaux sont pédagogiques et ne constituent pas encore une certification officielle ni une récompense financière. Les bénéfices vendeurs restent soumis aux règles BuSAF et aux transactions réellement confirmées.</p></div>`);
+}
+
 function memberHome(){
  const profile=state.profile||{};
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
