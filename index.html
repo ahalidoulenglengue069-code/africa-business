@@ -5383,8 +5383,10 @@ async function resumeBusafAfterReturn(){
   if(!state.userId)return;
   if(screen==="member"||screen==="partner"){
    loadMemberHomeMetrics();
-  }else if(screen==="invites"||screen==="founderDirectInvites"){
-   if(screen==="invites")loadDirectInvites().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Reprise invités:",e));
+  }else if(screen==="invites"){
+   loadDirectInvites().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Reprise invités:",e));
+  }else if(screen==="founderDirectInvites"){
+   loadFounderDirectInvites();
   }else if(screen==="commissions")loadMemberCommissions();
   else if(screen==="profits")loadMemberProfits();
   else if(screen==="stockMarket")loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}}).catch(e=>console.warn("Reprise stock:",e));
