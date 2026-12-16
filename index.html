@@ -4386,18 +4386,6 @@ function getTrainingProgress(){
 function saveTrainingProgress(progress){
  try{localStorage.setItem(trainingProgressKey(),JSON.stringify(progress));busafTrainingProgressCache={userId:String(state.userId||"guest"),completed:[...progress.completed]};return true;}catch(e){return false;}
 }
-async function busafTrainingRequest(action,extra={}){
- if(!state.userId||!state.token)throw new Error("Connecte-toi à ton compte BuSAF.");
- const response=await fetch(`${SUPABASE_URL}/functions/v1/valider-formation-busaf`,{
-  method:"POST",
-  headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+state.token},
-  body:JSON.stringify({action,...extra})
- });
- const raw=await response.text();let data={};
- try{data=raw?JSON.parse(raw):{};}catch(e){data={};}
- if(!response.ok)throw new Error(data.error||"La vérification de formation est momentanément indisponible.");
- return data;
-}
 async function loadTrainingProgressFromServer(){
  if(!state.userId||!state.token||busafTrainingProgressLoading)return;
  busafTrainingProgressLoading=true;
