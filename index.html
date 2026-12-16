@@ -1642,6 +1642,65 @@ html[data-busaf-theme] #app .profile-code-box strong{color:var(--green)}
 html[data-busaf-theme] #app .bottom-inner button.active,
 html[data-busaf-theme] #app .quick-inner button.active{color:var(--green)!important;background:var(--light)!important}
 
+
+/* BuSAF — nouvelle identité visuelle par espace : palettes claires, sans vert ni jaune */
+html[data-busaf-theme="public"]{--green:#42566d;--green2:#647b95;--light:#f2f5f8;--line:#dce3eb;--text:#26384b;--muted:#68798b}
+html[data-busaf-theme="member"]{--green:#315f91;--green2:#4c7eaf;--light:#f1f6fb;--line:#d8e4ef;--text:#263d55;--muted:#687d92}
+html[data-busaf-theme="market"],html[data-busaf-theme="founderMarket"],html[data-busaf-theme="founderStocks"]{--green:#2867a5;--green2:#4387c5;--light:#eff6fd;--line:#d4e4f4;--text:#1d3e60;--muted:#627c96}
+html[data-busaf-theme="orders"],html[data-busaf-theme="founderPayments"]{--green:#a85b36;--green2:#c77a50;--light:#fbf3ef;--line:#ecd9ce;--text:#533426;--muted:#886b5d}
+html[data-busaf-theme="invites"],html[data-busaf-theme="founderDirectInvites"]{--green:#76539b;--green2:#9674b8;--light:#f6f2fa;--line:#e2d9ec;--text:#403050;--muted:#796b89}
+html[data-busaf-theme="account"],html[data-busaf-theme="founderMembers"]{--green:#3d718b;--green2:#5b91aa;--light:#f0f6f8;--line:#d7e5e9;--text:#294654;--muted:#6b818b}
+html[data-busaf-theme="profits"],html[data-busaf-theme="founderFinance"]{--green:#956044;--green2:#b27c5e;--light:#f8f3ef;--line:#e8dbd1;--text:#493629;--muted:#806e61}
+html[data-busaf-theme="commissions"]{--green:#a34d78;--green2:#c16d96;--light:#fbf1f6;--line:#eed7e2;--text:#51283d;--muted:#87677a}
+html[data-busaf-theme="partner"],html[data-busaf-theme="founderReferral"]{--green:#565da0;--green2:#777fc0;--light:#f2f3fa;--line:#dcdfee;--text:#30365d;--muted:#70769a}
+html[data-busaf-theme="money"],html[data-busaf-theme="founderWallet"]{--green:#315f91;--green2:#527eae;--light:#f0f5fa;--line:#d8e3ee;--text:#263d55;--muted:#687d92}
+html[data-busaf-theme="notifications"]{--green:#ad4545;--green2:#ca6666;--light:#fbf1f1;--line:#efd8d8;--text:#512d2d;--muted:#896c6c}
+html[data-busaf-theme="rules"]{--green:#78634f;--green2:#9a8068;--light:#f7f4f0;--line:#e6ded5;--text:#44382d;--muted:#817466}
+html[data-busaf-theme="help"]{--green:#326f9e;--green2:#528fbb;--light:#f0f6fa;--line:#d7e5ee;--text:#29475d;--muted:#6c8190}
+html[data-busaf-theme="privacy"],html[data-busaf-theme="founderSettings"]{--green:#566579;--green2:#78899d;--light:#f2f4f7;--line:#dce2e9;--text:#303d4d;--muted:#707d8d}
+html[data-busaf-theme="contact"]{--green:#397b8d;--green2:#5a9aaa;--light:#f0f7f8;--line:#d6e7e9;--text:#294b54;--muted:#6c858a}
+html[data-busaf-theme="how"]{--green:#765d86;--green2:#967ba5;--light:#f6f2f8;--line:#e3d9e9;--text:#45364e;--muted:#7d7085}
+html[data-busaf-theme="founder"],html[data-busaf-theme="founderDashboard"]{--green:#55427f;--green2:#7965a4;--light:#f4f1f8;--line:#dfd9e9;--text:#342c48;--muted:#756b88}
+html[data-busaf-theme="stockMarket"]{--green:#34718e;--green2:#5795b1;--light:#f0f6f8;--line:#d7e6eb;--text:#294653;--muted:#6c838c}
+html[data-busaf-theme="benefits"]{--green:#9a5e43;--green2:#bb8062;--light:#faf3ef;--line:#ecdcd2;--text:#4c3429;--muted:#846e62}
+html[data-busaf-theme="founderAnnouncements"]{--green:#a34d55;--green2:#c16d74;--light:#fbf1f2;--line:#efd8da;--text:#512b2f;--muted:#896c70}
+/* Tableau membre : cartes fonctionnelles, grille compacte et identité propre */
+.member-hub{display:grid;gap:16px;padding:4px 0 14px}
+.member-hub-welcome{padding:19px 17px;border:1px solid #dce4ec;border-radius:22px;background:linear-gradient(135deg,#f8fafc,#edf3f8);color:#2b4055;box-shadow:0 8px 22px rgba(37,55,75,.055)}
+.member-hub-identity{display:flex;align-items:center;gap:13px;min-width:0}
+.member-hub-avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;border-radius:18px;background:#e4ebf2;border:1px solid #d2dce6}
+.member-hub-avatar img{width:100%;height:100%;object-fit:cover}
+.member-hub-person{min-width:0}
+.member-hub-person>small,.member-hub-heading>div>small{font-size:10px;font-weight:850;letter-spacing:1.1px;color:#637b93}
+.member-hub-person h2{font-size:19px;line-height:1.25;margin:5px 0;color:#263b50;overflow-wrap:anywhere}
+.member-hub-person p{font-size:11px;color:#64778a;margin:0;overflow-wrap:anywhere}
+.member-hub-person p span{padding:0 3px;color:#9aa8b5}
+.member-hub-intro{font-size:12px;line-height:1.5;color:#5f7183;margin:14px 0 0;padding-top:12px;border-top:1px solid #dce4ec}
+.member-hub-section{padding:2px 0}
+.member-hub-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}
+.member-hub-heading h2{font-size:19px;color:#26394d;margin:4px 0 0}
+.member-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.member-hub-tile{position:relative;display:flex;align-items:center;gap:10px;min-width:0;min-height:88px;padding:12px 11px;border:1px solid #e0e6ec;border-radius:17px;background:#fff;color:#293b4d;text-align:left;box-shadow:0 3px 12px rgba(30,48,68,.045);transition:transform .15s ease,box-shadow .15s ease}
+.member-hub-tile:active{transform:scale(.985)}
+.member-hub-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:13px;background:#edf2f7;color:#405c78;font-size:20px}
+.member-hub-copy{display:grid;gap:5px;min-width:0;padding-right:5px}
+.member-hub-copy strong{font-size:12px;line-height:1.3;color:#2c3c4d;overflow-wrap:anywhere}
+.member-hub-copy small{font-size:10px;line-height:1.35;color:#788696}
+.member-hub-arrow{position:absolute;right:9px;top:8px;color:#8b9aaa;font-size:12px}
+.member-hub-market .member-hub-icon{background:#eaf2fb;color:#2867a5}
+.member-hub-orders .member-hub-icon{background:#f8eee9;color:#a85b36}
+.member-hub-stock .member-hub-icon{background:#edf3f6;color:#52768a}
+.member-hub-network .member-hub-icon{background:#f2edf7;color:#76539b}
+.member-hub-seller .member-hub-icon{background:#edf1f7;color:#526b8c}
+.member-hub-income .member-hub-icon{background:#f8eef3;color:#a34d78}
+.member-hub-wallet .member-hub-icon{background:#edf2f8;color:#315f91}
+.member-hub-profile .member-hub-icon{background:#f0f2f5;color:#566579}
+.member-hub-help{display:flex;align-items:center;gap:11px;width:100%;padding:13px 14px;border:1px solid #dce4eb;border-radius:16px;background:#f8fafc;color:#31475b;text-align:left}
+.member-hub-help>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#e7eef5;color:#41617f;font-weight:900}
+.member-hub-help>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.member-hub-help b{font-size:12px}.member-hub-help small{font-size:10px;color:#718194}.member-hub-help>strong{font-size:17px;color:#6b8095}
+@media(max-width:360px){.member-hub-grid{gap:7px}.member-hub-tile{padding:10px 8px;gap:7px;min-height:82px}.member-hub-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}.member-hub-copy strong{font-size:11px}.member-hub-copy small{font-size:9px}}
+
 </style>
 
 <style>
@@ -4504,20 +4563,23 @@ function sellerLeaderboard(){
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
  const country=profile.pays||"Pays non renseigné";
  const phone=profile.telephone||"Téléphone non renseigné";
- const photo=profile.photo_url?profilePhotoHtml():'<span style="font-size:28px;font-weight:800;color:#765a3c">'+esc(name.charAt(0).toUpperCase()||"M")+'</span>';
- const tile=(screen,icon,label,desc,accent)=>'<button type="button" onclick="setScreen(\''+screen+'\')" style="display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:112px;padding:15px;border:1px solid #e5e7eb;border-left:4px solid '+accent+';border-radius:14px;background:#fff;color:#263445;text-align:left;box-shadow:0 4px 14px rgba(25,40,55,.05)"><span style="font-size:22px">'+icon+'</span><strong style="font-size:14px">'+label+'</strong><small style="color:#718096;line-height:1.35">'+desc+'</small><span style="margin-top:auto;color:'+accent+';font-size:12px;font-weight:700">Ouvrir →</span></button>';
- return '<section style="padding:20px 16px;margin:12px 0 18px;border:1px solid #dfd1bb;border-radius:18px;background:linear-gradient(135deg,#fffdf8,#f7f0e5);color:#514638"><div style="display:flex;align-items:center;gap:14px"><div style="width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#eee4d5;border:2px solid #d8c5a8">'+photo+'</div><div style="min-width:0"><small style="letter-spacing:1px;font-weight:800;color:#8a704e">ESPACE MEMBRE · BuSAF</small><h2 style="margin:5px 0;font-size:20px;color:#44382b">Bienvenue, '+esc(name)+'</h2><div style="font-size:13px;color:#665744">'+esc(countryFlag(country))+' '+esc(country)+' · '+esc(phone)+'</div></div></div><p style="margin:15px 0 0;color:#665744;font-size:13px">Achète, suis tes commandes et développe ton activité numérique.</p></section>'+
- '<section class="rule"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><small class="small">TON ESPACE PERSONNEL</small><h2 style="margin:4px 0 12px">Que souhaites-tu faire ?</h2></div>'+workspaceNotificationButton('member-home-notif')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px">'+
- tile("market","▦","Marché numérique","Découvrir les produits","#3979b9")+
- tile("orders","▤","Mes commandes","Paiements et suivi","#8b6aa8")+
- tile("stockMarket","▣","Mon stock numérique","Produits disponibles","#32877e")+
- tile("invites","♧","Mes invités","Suivre ton réseau","#c17b55")+
- tile("sellerDashboard","▥","Espace vendeur","Ventes et bénéfices","#597c9c")+
- tile("commissions","🤝","Mes commissions","Gains de parrainage","#98734d")+
- tile("money","◈","Mon portefeuille","Dépôts et retraits","#687b91")+
- tile("account","◉","Mon profil","Informations du compte","#927d69")+
+ const photo=profile.photo_url?profilePhotoHtml():'<span style="font-size:28px;font-weight:800;color:#43566d">'+esc(name.charAt(0).toUpperCase()||"M")+'</span>';
+ const tile=(screen,icon,label,desc,kind)=>'<button type="button" class="member-hub-tile member-hub-'+kind+'" onclick="setScreen(\''+screen+'\')"><span class="member-hub-icon">'+icon+'</span><span class="member-hub-copy"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="member-hub-arrow" aria-hidden="true">↗</span></button>';
+ return '<div class="member-hub">'+
+ '<section class="member-hub-welcome"><div class="member-hub-identity"><div class="member-hub-avatar">'+photo+'</div><div class="member-hub-person"><small>ESPACE MEMBRE · BuSAF</small><h2>Bonjour, '+esc(name)+'</h2><p>'+esc(countryFlag(country))+' '+esc(country)+' <span>·</span> '+esc(phone)+'</p></div></div><p class="member-hub-intro">Ton activité numérique, tes commandes et tes revenus réunis dans un espace simple.</p></section>'+
+ '<section class="member-hub-section"><div class="member-hub-heading"><div><small>TON ACTIVITÉ</small><h2>Accès rapides</h2></div>'+workspaceNotificationButton('member-home-notif')+'</div>'+
+ '<div class="member-hub-grid">'+
+ tile("market","▦","Marché numérique","Découvrir les produits","market")+
+ tile("orders","▤","Mes commandes","Paiements et suivi","orders")+
+ tile("stockMarket","▣","Mon stock numérique","Produits disponibles","stock")+
+ tile("invites","♧","Mes invités","Suivre ton réseau","network")+
+ tile("sellerDashboard","▥","Espace vendeur","Ventes et bénéfices","seller")+
+ tile("commissions","♧","Mes commissions","Gains de parrainage","income")+
+ tile("money","◈","Mon portefeuille","Dépôts et retraits","wallet")+
+ tile("account","◉","Mon profil","Informations du compte","profile")+
  '</div></section>'+
- '<section class="rule" style="margin-top:14px"><h3>Besoin d’aide ?</h3><p class="small">Retrouve les informations et l’assistance BuSAF.</p><button class="btn alt" onclick="setScreen(\'help\')">Ouvrir l’espace aide</button></section>';
+ '<button class="member-hub-help" onclick="setScreen(\'help\')"><span>?</span><span><b>Besoin d’assistance ?</b><small>Consulter l’aide et contacter BuSAF</small></span><strong>→</strong></button>'+
+ '</div>';
 }
 
 function memberInvites(){
