@@ -1701,6 +1701,29 @@ html[data-busaf-theme="founderAnnouncements"]{--green:#a34d55;--green2:#c16d74;-
 .member-hub-help b{font-size:12px}.member-hub-help small{font-size:10px;color:#718194}.member-hub-help>strong{font-size:17px;color:#6b8095}
 @media(max-width:360px){.member-hub-grid{gap:7px}.member-hub-tile{padding:10px 8px;gap:7px;min-height:82px}.member-hub-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}.member-hub-copy strong{font-size:11px}.member-hub-copy small{font-size:9px}}
 
+
+/* Connexion BuSAF : interface claire et sobre. */
+.busaf-auth-shell{max-width:520px;margin:12px auto 28px;padding:clamp(20px,5vw,34px);background:#fff;border:1px solid #e5e8ed;border-radius:24px;box-shadow:0 14px 42px rgba(25,35,50,.08);color:#202938}
+.busaf-auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:30px}
+.busaf-auth-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#26364b;color:#fff;font-size:25px;font-weight:900}
+.busaf-auth-brand b{display:block;font-size:22px;color:#202938}
+.busaf-auth-brand small{display:block;margin-top:3px;color:#778292;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.busaf-auth-intro>small{color:#64748b;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.busaf-auth-intro h2{margin:9px 0 7px;color:#202938;font-size:25px}
+.busaf-auth-intro p{margin:0 0 23px;color:#667085;line-height:1.55}
+.busaf-auth-form{padding:0;border:0;background:transparent;box-shadow:none}
+.busaf-auth-form label{display:block;margin:15px 0 7px;color:#344054;font-size:13px;font-weight:750}
+.busaf-auth-form input{width:100%;min-height:49px;padding:13px 14px;border:1px solid #d8dee7;border-radius:12px;background:#fbfcfe;color:#202938;font-size:15px}
+.busaf-auth-form input:focus{outline:3px solid rgba(59,91,130,.12);border-color:#526b8c}
+.busaf-auth-submit{display:flex;align-items:center;justify-content:center;gap:12px;min-height:50px;margin-top:17px;background:#26364b;color:#fff;border-radius:12px}
+.busaf-auth-submit:disabled{opacity:.65;cursor:wait}
+.busaf-auth-forgot{display:block;margin:17px 0;text-align:center;color:#405d80;font-size:13px;font-weight:700}
+.busaf-auth-create{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:17px;border-top:1px solid #edf0f3;color:#667085;font-size:13px}
+.busaf-auth-create button{border:0;background:transparent;color:#26364b;font-weight:800}
+.busaf-auth-form .notice:empty{display:none}
+.busaf-auth-form .notice{margin:12px 0 0}
+@media(max-width:520px){.busaf-auth-shell{margin:4px auto 20px;border-radius:19px;padding:22px 18px}.busaf-auth-intro h2{font-size:23px}}
+
 </style>
 
 <style>
@@ -3246,7 +3269,18 @@ function publicRules(){
  return page("📜 Conditions & règlements","<div class='rule'><h3>Produits</h3><p>BuSAF est un marché consacré aux produits numériques.</p></div><div class='rule'><h3>Inscription et formation</h3><p>Un compte et la validation des étapes obligatoires de formation sont nécessaires avant les achats et activités commerciales.</p></div><div class='rule'><h3>Paiements et commissions</h3><p>Seules les transactions confirmées peuvent déclencher les bénéfices et commissions prévus.</p></div>");
 }
 function loginPage(){
- return page("🔐 Connexion à BuSAF","<form class='rule' onsubmit='login(event)'><label for='loginEmail'>Adresse e-mail</label><input id='loginEmail' type='email' autocomplete='email' required><label for='loginPassword'>Mot de passe</label><input id='loginPassword' type='password' autocomplete='current-password' required><div id='loginMsg' class='notice' role='status'></div><button id='loginBtn' class='btn' type='submit'>SE CONNECTER</button></form><button class='btn alt' onclick=\"setScreen('signup')\">CRÉER UN COMPTE</button><button class='btn alt' onclick=\"window.location.href='mot-de-passe-oublie.html'\">MOT DE PASSE OUBLIÉ</button>");
+ return page("Connexion à BuSAF",`<section class="busaf-auth-shell">
+  <div class="busaf-auth-brand"><span class="busaf-auth-mark">B</span><div><b>BuSAF</b><small>BUSINESS AFRICAIN</small></div></div>
+  <div class="busaf-auth-intro"><small>ESPACE NUMÉRIQUE SÉCURISÉ</small><h2>Heureux de te revoir</h2><p>Connecte-toi pour retrouver ton espace et poursuivre ton activité.</p></div>
+  <form class="busaf-auth-form" onsubmit="login(event)">
+   <label for="loginEmail">Adresse e-mail</label><input id="loginEmail" type="email" autocomplete="username" inputmode="email" placeholder="exemple@email.com" required>
+   <label for="loginPassword">Mot de passe</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Ton mot de passe" required>
+   <div id="loginMsg" class="notice" role="status" aria-live="polite"></div>
+   <button id="loginBtn" class="btn busaf-auth-submit" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+  </form>
+  <a class="busaf-auth-forgot" href="mot-de-passe-oublie.html">Mot de passe oublié ?</a>
+  <div class="busaf-auth-create"><span>Pas encore de compte ?</span><button type="button" onclick="setScreen('signup')">Créer mon compte</button></div>
+ </section>`);
 }
 function signupPage(){
  return page("📝 Créer mon compte BuSAF","<form class='rule' onsubmit='signup(event)'><label for='regNom'>Nom complet</label><input id='regNom' autocomplete='name' required><label for='regEmail'>Adresse e-mail</label><input id='regEmail' type='email' autocomplete='email' required><label for='regTel'>Téléphone</label><input id='regTel' type='tel' autocomplete='tel' required><label for='regPays'>Pays</label><select id='regPays' required><option value=''>Choisir un pays</option><option>Burkina Faso</option><option>Bénin</option><option>Côte d’Ivoire</option><option>Mali</option><option>Niger</option><option>Sénégal</option><option>Togo</option><option>Guinée</option><option>Cameroun</option><option>Tchad</option><option>Ghana</option><option>Nigeria</option></select><label for='regVille'>Ville</label><input id='regVille' autocomplete='address-level2'><label for='regCode'>Code parrain</label><input id='regCode' autocapitalize='characters' required><label for='regPassword'>Mot de passe</label><input id='regPassword' type='password' minlength='6' autocomplete='new-password' required><div id='regMsg' class='notice' role='status'></div><button id='regBtn' class='btn' type='submit'>CRÉER MON COMPTE</button></form><button class='btn alt' onclick=\"setScreen('login')\">J’AI DÉJÀ UN COMPTE</button>");
