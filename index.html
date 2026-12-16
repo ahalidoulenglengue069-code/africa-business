@@ -2330,6 +2330,7 @@ const state={
   boutiqueProducts:safeJson("busaf_boutique_products",[]),
   marketCatalog:[],
   favoriteProductIds:[],
+  reviewStats:{},
   marketCatalogLoaded:false,
   marketCatalogPromise:null,
   benefitRate:40,
@@ -2363,6 +2364,7 @@ function publicProductView(p){
    (state.benefitPromoActive?'<small class="market-v2-promo-mini">🎉 Promotion temporaire active</small>':'')+'</div>'+
    '<div class="market-v2-earning"><span>💰 Gain possible à la revente</span><strong>+ '+money(gain)+'</strong></div>'+
    '<div class="market-v2-price"><span>Prix du produit</span><strong>'+money(price)+'</strong></div>'+
+   '<div class="market-v2-review-summary">'+(state.reviewStats?.[String(p?.id)]?('★ '+state.reviewStats[String(p.id)].moyenne+'/5 · '+state.reviewStats[String(p.id)].total+' avis'):'☆ Aucun avis pour le moment')+'</div>'+
    '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Voir le produit <span>→</span></button>'+
    (state.userId&&!isFounder()?'<button class="market-favorite-action" data-favorite-id="'+esc(String(p?.id||''))+'" onclick="toggleFavoriteProduct(this.dataset.favoriteId)">'+((state.favoriteProductIds||[]).includes(String(p?.id))?'♥ Enregistré':'♡ Ajouter aux favoris')+'</button>':'')+
   '</div></article>';
@@ -3838,7 +3840,31 @@ async function stopBenefitPromo(){
  if(!isFounder()||!confirm('Arrêter la promotion et revenir immédiatement à 40 % ?'))return;
  try{const d=await api('/rest/v1/rpc/busaf_configurer_promo_benefice',{method:'POST',body:JSON.stringify({p_taux:null,p_duree_heures:null,p_activer:false}),timeoutMs:15000});state.benefitRate=Number(d?.taux||40);state.benefitPromoActive=false;state.benefitPromoExpiresAt=null;closeModal();state.marketCatalogLoaded=false;render();alert('Promotion arrêtée. Retour à 40 %.');}catch(e){alert('Arrêt impossible : '+(e.message||'Erreur serveur'));}
 }
-async function loadMarketCatalog(force=false){
+async async function loadReviewStats(){
+ try{
+  const rows=await api("/rest/v1/rpc/busaf_avis_resume",{method:"POST",body:"{}",timeoutMs:10000});
+  const stats={};
+  (Array.isArray(rows)?rows:[]).forEach(r=>{stats[String(r.produit_id)]={moyenne:Number(r.moyenne||0).toFixed(1),total:Number(r.total||0)};});
+  state.reviewStats=stats;
+  if(["market","public","favorites"].includes(state.screen))render();
+  return stats;
+ }catch(e){console.warn("Avis BuSAF:",e);return state.reviewStats||{};}
+}
+async function loadProductReviews(productId){
+ return await api("/rest/v1/busaf_avis?select=note,commentaire,created_at&produit_id=eq."+encodeURIComponent(String(productId))+"&order=created_at.desc&limit=10",{timeoutMs:10000});
+}
+async function submitProductReview(productId,saleId){
+ if(!state.userId||!state.token||!state.profile?.id){openModal("Connexion requise","<p>Connecte-toi pour publier un avis.</p>");return;}
+ const note=Number(document.getElementById("busafReviewRating")?.value||0);
+ const commentaire=String(document.getElementById("busafReviewComment")?.value||"").trim();
+ if(note<1||note>5||commentaire.length<5||commentaire.length>600){alert("Choisis une note et écris un commentaire de 5 à 600 caractères.");return;}
+ try{
+  await api("/rest/v1/busaf_avis",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({vente_id:saleId,produit_id:String(productId),acheteur_id:state.profile.id,note,commentaire}),timeoutMs:12000});
+  await loadReviewStats();
+  await viewMarketProduct(productId);
+ }catch(e){openModal("Avis non publié",'<p>'+esc(e.message||"Cet avis n’a pas pu être enregistré. Vérifie que ton achat est confirmé et qu’aucun avis n’a déjà été publié pour cette commande.")+'</p><button class="btn alt" onclick="closeModal()">FERMER</button>');}
+}
+function loadMarketCatalog(force=false){
  if(state.marketCatalogLoaded&&!force)return state.marketCatalog;
  // Partager la même requête si l'accueil public et la session se chargent ensemble.
  if(state.marketCatalogPromise)return state.marketCatalogPromise;
@@ -3850,6 +3876,7 @@ async function loadMarketCatalog(force=false){
 
    state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
    state.marketCatalogLoaded=true;
+   loadReviewStats().catch(()=>{});
    return state.marketCatalog;
   }catch(e){
    console.warn('Marché BuSAF public:',e);
@@ -3896,14 +3923,36 @@ function memberMarket(){
 }
 
 async function refreshMarketCatalog(){await loadMarketCatalog(true);render();}
-function viewMarketProduct(id){
+async function viewMarketProduct(id){
  if(isFounder()){setScreen('founderMarket');return;}
  const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(id));
  if(!p)return;
  const price=Number(p.prix||0);
  const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
- openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p><strong>Prix : ${money(price)}</strong></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}<button class="btn" onclick="closeModal();startMarketPurchase('${encodeURIComponent(String(id))}')">💳 ACHETER AVEC YENGAPAY</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
+ openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p><strong>Prix : ${money(price)}</strong></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}<button class="btn" onclick="closeModal();startMarketPurchase('${encodeURIComponent(String(id))}')">💳 ACHETER AVEC YENGAPAY</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
+ try{
+  const reviews=await loadProductReviews(id);
+  let reviewHtml='<section class="rule"><h3>Avis des acheteurs</h3>';
+  if(Array.isArray(reviews)&&reviews.length){
+   reviewHtml+='<div class="busaf-review-list">'+reviews.map(r=>'<article class="busaf-review"><strong>'+('★'.repeat(Number(r.note||0)))+('☆'.repeat(5-Number(r.note||0)))+'</strong><p>'+esc(r.commentaire)+'</p><small>'+new Date(r.created_at).toLocaleDateString('fr-FR')+'</small></article>').join('')+'</div>';
+  }else reviewHtml+='<p>Aucun avis publié pour ce produit.</p>';
+  let formHtml='';
+  if(state.userId&&state.token&&state.profile?.id){
+   const sales=await api('/rest/v1/ventes?select=id&acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&produit_id=eq.'+encodeURIComponent(String(id))+'&statut=eq.confirmee&order=date_vente.desc&limit=20',{timeoutMs:10000});
+   const saleIds=(Array.isArray(sales)?sales:[]).map(x=>String(x.id));
+   if(saleIds.length){
+    const already=await api('/rest/v1/busaf_avis?select=vente_id&vente_id=in.('+saleIds.join(',')+')',{timeoutMs:10000});
+    const reviewed=new Set((Array.isArray(already)?already:[]).map(x=>String(x.vente_id)));
+    const eligible=saleIds.find(x=>!reviewed.has(x));
+    if(eligible)formHtml='<div class="busaf-review-form"><h4>Donner votre avis</h4><p>Votre achat est confirmé. Votre avis sera publié comme avis d’acheteur vérifié.</p><label for="busafReviewRating">Votre note</label><select id="busafReviewRating"><option value="5">★★★★★ — Excellent</option><option value="4">★★★★☆ — Très bien</option><option value="3">★★★☆☆ — Bien</option><option value="2">★★☆☆☆ — Moyen</option><option value="1">★☆☆☆☆ — Décevant</option></select><label for="busafReviewComment">Votre commentaire</label><textarea id="busafReviewComment" maxlength="600" placeholder="Décris ton expérience avec ce produit…"></textarea><button class="btn" onclick="submitProductReview(\''+String(id)+'\',\''+eligible+'\')">PUBLIER MON AVIS</button></div>';
+    else formHtml='<p class="notice">Tu as déjà publié un avis pour chacun de tes achats confirmés de ce produit.</p>';
+   }else formHtml='<p class="notice">Les avis sont réservés aux acheteurs dont le paiement est confirmé.</p>';
+  }
+  const target=document.getElementById('busafProductReviews');
+  if(target)target.innerHTML=reviewHtml+formHtml+'</section>';
+ }catch(e){const target=document.getElementById('busafProductReviews');if(target)target.innerHTML='<div class="notice">Les avis sont momentanément indisponibles.</div>';}
 }
+
 function openSponsorEligibleProducts(ids,errorMessage){
  const allowed=new Set((Array.isArray(ids)?ids:[]).map(String));
  const products=(state.marketCatalog||[]).filter(p=>allowed.has(String(p.id)));
