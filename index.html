@@ -3840,7 +3840,7 @@ async function stopBenefitPromo(){
  if(!isFounder()||!confirm('Arrêter la promotion et revenir immédiatement à 40 % ?'))return;
  try{const d=await api('/rest/v1/rpc/busaf_configurer_promo_benefice',{method:'POST',body:JSON.stringify({p_taux:null,p_duree_heures:null,p_activer:false}),timeoutMs:15000});state.benefitRate=Number(d?.taux||40);state.benefitPromoActive=false;state.benefitPromoExpiresAt=null;closeModal();state.marketCatalogLoaded=false;render();alert('Promotion arrêtée. Retour à 40 %.');}catch(e){alert('Arrêt impossible : '+(e.message||'Erreur serveur'));}
 }
-async async function loadReviewStats(){
+async function loadReviewStats(){
  try{
   const rows=await api("/rest/v1/rpc/busaf_avis_resume",{method:"POST",body:"{}",timeoutMs:10000});
   const stats={};
