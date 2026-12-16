@@ -4563,7 +4563,7 @@ function sellerLeaderboard(){
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
  const country=profile.pays||"Pays non renseigné";
  const photo=profile.photo_url?profilePhotoHtml():'<span class="member-hub-initial">'+esc(name.charAt(0).toUpperCase()||"M")+'</span>';
- const tile=(screen,icon,label,desc,kind)=>'<button type="button" class="member-service-row service-'+kind+'" onclick="setScreen(\\''+screen+'\\')"><span class="member-service-icon">'+icon+'</span><span class="member-service-copy"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="member-service-arrow" aria-hidden="true">›</span></button>';
+ const tile=(screen,icon,label,desc,kind)=>'<button type="button" class="member-service-row service-'+kind+'" onclick="setScreen('+JSON.stringify(screen)+')"><span class="member-service-icon">'+icon+'</span><span class="member-service-copy"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="member-service-arrow" aria-hidden="true">›</span></button>';
  const group=(eyebrow,title,items)=>'<section class="member-service-group"><div class="member-service-heading"><small>'+eyebrow+'</small><h2>'+title+'</h2></div><div class="member-service-list">'+items+'</div></section>';
  return '<div class="member-hub member-hub-redesign">'+
  '<section class="member-hub-welcome member-welcome-redesign"><div class="member-welcome-top"><div class="member-hub-avatar">'+photo+'</div><div class="member-hub-person"><small>VOTRE ESPACE PERSONNEL</small><h2>Bonjour, '+esc(name)+'</h2><p>'+esc(countryFlag(country))+' '+esc(country)+'</p></div>'+workspaceNotificationButton('member-home-notif')+'</div><p class="member-hub-intro">Retrouvez vos achats, votre activité commerciale et votre compte au même endroit.</p></section>'+
@@ -4571,7 +4571,7 @@ function sellerLeaderboard(){
  group('ACHATS & PRODUITS','Mes achats',tile("market","▦","Marché numérique","Explorer les produits numériques","market")+tile("orders","▤","Mes commandes","Paiements, téléchargements et historique","orders")+tile("stockMarket","▣","Mon stock numérique","Retrouver les produits disponibles","stock"))+
  group('DÉVELOPPEMENT','Mon activité',tile("sellerDashboard","↗","Espace vendeur","Suivre les ventes et les bénéfices","seller")+tile("invites","♧","Mes invités","Gérer et suivre mon réseau","network")+tile("commissions","◈","Mes commissions","Consulter les gains de parrainage","income"))+
  group('GESTION PERSONNELLE','Mon compte',tile("money","▱","Mon portefeuille","Solde, dépôts et retraits","wallet")+tile("account","◎","Mon profil","Coordonnées et paramètres du compte","profile"))+
- '<button class="member-hub-help member-help-redesign" onclick="setScreen(&quot;help&quot;)"><span>?</span><span><b>Centre d’assistance</b><small>Obtenir de l’aide auprès de BuSAF</small></span><strong>›</strong></button>'+
+ '<button class="member-hub-help member-help-redesign" onclick="setScreen('+JSON.stringify("help")+')"><span>?</span><span><b>Centre d’assistance</b><small>Obtenir de l’aide auprès de BuSAF</small></span><strong>›</strong></button>'+
  '</div>';
 }
 
