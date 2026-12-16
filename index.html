@@ -3865,7 +3865,7 @@ async function submitProductReview(productId,saleId){
  }catch(e){openModal("Avis non publié",'<p>'+esc(e.message||"Cet avis n’a pas pu être enregistré. Vérifie que ton achat est confirmé et qu’aucun avis n’a déjà été publié pour cette commande.")+'</p><button class="btn alt" onclick="closeModal()">FERMER</button>');}
 }
 function loadMarketCatalog(force=false){
- if(state.marketCatalogLoaded&&!force)return state.marketCatalog;
+ if(state.marketCatalogLoaded&&!force)return Promise.resolve(state.marketCatalog);
  // Partager la même requête si l'accueil public et la session se chargent ensemble.
  if(state.marketCatalogPromise)return state.marketCatalogPromise;
  const request=(async()=>{
