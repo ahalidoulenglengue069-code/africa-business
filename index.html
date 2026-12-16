@@ -2439,7 +2439,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests"];
+ const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3216,7 +3216,7 @@ function founderHome(){
     ${tile('founderPayments','💳','Paiements & ventes','Transactions réelles','fv-orange')}
     ${tile('founderWallet','👛','Portefeuille','Fonds et retraits','fv-purple')}
     ${tile('founderMembers','👥','Tous les membres','Liste des inscrits','fv-teal')}
-    ${tile('founderSupport','🛟','Centre d’assistance','Demandes et réponses aux membres','fv-green')}
+    ${tile('founderSupport','🛟','Centre d’assistance','Demandes et réponses aux membres','fv-green')}\n    ${tile('trainingCenter','📚','Suivi des formations','Accès au parcours pédagogique','fv-blue')}\n    ${tile('busafAcademy','🎓','Académie BuSAF','Contenus et accompagnement des vendeurs','fv-purple')}
     ${tile('founderDirectInvites','🤝','Mes invités directs','Ton réseau personnel','fv-pink')}
     ${tile('founderFinance','💰','Finances','Suivi financier','fv-gold')}
     ${tile('founderStocks','📦','Stocks','Suivi des produits','fv-slate')}
@@ -3583,7 +3583,7 @@ function memberHome(){
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
   ['invites','👥','Mes invités','Membres invités directement','tile-invites'],
   ['account','👤','Mon compte','Profil et sécurité','tile-account'],
-  ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites']
+  ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites'],\n  ['busafAcademy','🎓','Académie BuSAF','Apprentissage et accompagnement','tile-progress'],\n  ['trainingCenter','📚','Formation','Parcours et évaluation initiale','tile-stock'],\n  ['contact','📨','Réclamations & aide','Écrire au support et suivre les réponses','tile-orders']
  ];
  return `<div class="member-v2 member-hub">
   <header class="hub-topbar">
@@ -3797,6 +3797,37 @@ async function saveSupportReply(id){
  try{await api('/rest/v1/busaf_contact_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({reponse,statut,repondu_par:state.userId,repondu_le:new Date().toISOString(),updated_at:new Date().toISOString()})});const req=(state.supportRequests||[]).find(x=>String(x.id)===String(id));const target=(state.supportProfiles||{})[req?.profil_id]?.user_id;if(target){try{await api('/rest/v1/busaf_events',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({event_type:'assistance_reponse',title:'📨 Le fondateur a répondu à ta demande',details:{request_id:id,objet:req?.objet||''},user_id:target})});}catch(notifyError){console.warn('Notification assistance non envoyée:',notifyError);}}closeModal();await refreshFounderSupport();alert('Réponse enregistrée. Le membre peut la consulter dans son suivi.');}
  catch(e){alert('Échec de la réponse : '+(e.message||e));}
 }
+
+/* Académie et formation BuSAF — parcours pédagogique initial */
+const BUSAF_TRAINING_QUESTIONS=[
+ {q:"Quel est le premier réflexe avant de proposer un produit numérique ?",a:["Lire sa fiche et vérifier son contenu","Promettre un résultat garanti","Fixer un prix soi-même"],correct:0},
+ {q:"Quand une commande est-elle considérée comme confirmée ?",a:["Dès que le client clique","Après confirmation effective du paiement","Quand le vendeur partage le lien"],correct:1},
+ {q:"Où consulter l'état d'un achat ?",a:["Dans Mes commandes","Dans les annonces","Dans les favoris"],correct:0},
+ {q:"Que doit faire un vendeur avant de partager un produit ?",a:["Vérifier les informations et les conditions","Inventer des avis clients","Garantir un bénéfice"],correct:0},
+ {q:"Que faire en cas de problème sur une commande ou un paiement ?",a:["Envoyer une réclamation détaillée au support","Partager son mot de passe","Créer une deuxième commande"],correct:0}
+];
+function busafAcademy(){
+ return page('🎓 Académie BuSAF',`
+ <div class="rule"><h3>Apprendre à utiliser BuSAF et développer une activité numérique</h3><p>L’Académie rassemble les repères pratiques pour comprendre le marché, préparer une vente et suivre ses opérations. Avance étape par étape et consulte les informations officielles avant chaque transaction.</p></div>
+ <div class="rule"><h3>📘 Parcours d’apprentissage</h3><p><b>1. Découvrir le marché</b><br>Comprendre les fiches produits numériques, les prix et les conditions de partage.</p><p><b>2. Comprendre les ventes</b><br>Faire la différence entre une commande en attente et un paiement confirmé.</p><p><b>3. Suivre son activité</b><br>Consulter les commandes, stocks, bénéfices et commissions dans les rubriques dédiées.</p><p><b>4. Agir avec prudence</b><br>Ne jamais promettre de gains garantis et ne jamais communiquer ses codes secrets.</p></div>
+ <div class="rule"><h3>📝 Évaluation de formation</h3><p>Réponds aux cinq questions de validation pour vérifier que tu as compris les bases.</p><button class="btn" onclick="setScreen('trainingCenter')">COMMENCER LA FORMATION →</button></div>
+ <div class="rule"><h3>🛟 Besoin d’accompagnement ?</h3><button class="btn alt" onclick="setScreen('contact')">📨 Faire une réclamation ou demander de l’aide</button></div>`);
+}
+function trainingCenter(){
+ let html='<div class="rule"><h3>Formation initiale — les bases de BuSAF</h3><p>Cette évaluation comporte cinq questions. Lis chaque proposition attentivement.</p>';
+ BUSAF_TRAINING_QUESTIONS.forEach((q,i)=>{html+='<div class="rule"><b>Question '+(i+1)+' / 5</b><p>'+esc(q.q)+'</p>'+q.a.map((a,j)=>'<label style="display:flex;gap:8px;align-items:flex-start;margin:9px 0"><input type="radio" name="busafTraining'+i+'" value="'+j+'"> <span>'+esc(a)+'</span></label>').join('')+'</div>';});
+ html+='<button class="btn" onclick="submitBusafTraining()">VALIDER MES RÉPONSES</button><button class="btn alt" onclick="setScreen(\'busafAcademy\')">← RETOUR À L’ACADÉMIE</button>';
+ return page('📚 Formation BuSAF',html);
+}
+function submitBusafTraining(){
+ let score=0,missing=[];
+ BUSAF_TRAINING_QUESTIONS.forEach((q,i)=>{const v=document.querySelector('input[name="busafTraining'+i+'"]:checked');if(!v)missing.push(i+1);else if(Number(v.value)===q.correct)score++;});
+ if(missing.length){alert('Réponds aux questions : '+missing.join(', ')+'.');return;}
+ const passed=score===BUSAF_TRAINING_QUESTIONS.length;
+ try{localStorage.setItem('busaf_training_last_result',JSON.stringify({score,total:5,passed,at:new Date().toISOString()}));}catch(e){}
+ openModal(passed?'🎓 Formation réussie':'📚 Résultat de la formation',`<div class="rule"><h3>${score} / 5 bonnes réponses</h3><p>${passed?'Tu as répondu correctement aux cinq questions.':'Relis les modules de l’Académie puis recommence l’évaluation.'}</p></div><button class="btn" onclick="closeModal();setScreen('${passed?'busafAcademy':'trainingCenter'}')">${passed?'RETOURNER À L’ACADÉMIE':'RECOMMENCER'}</button>`);
+}
+
 function memberSupportRequests(){
  const rows=state.supportRequests||[];let html='<button class="btn alt" onclick="refreshMemberSupport()">↻ ACTUALISER</button>';
  if(!rows.length)html+='<div class="rule">Tu n’as pas encore envoyé de demande.</div>';
