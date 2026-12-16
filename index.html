@@ -2329,6 +2329,7 @@ const state={
   meetings:safeJson("busaf_meetings",[]),
   boutiqueProducts:safeJson("busaf_boutique_products",[]),
   marketCatalog:[],
+  favoriteProductIds:[],
   marketCatalogLoaded:false,
   marketCatalogPromise:null,
   benefitRate:40,
@@ -2363,10 +2364,41 @@ function publicProductView(p){
    '<div class="market-v2-earning"><span>💰 Gain possible à la revente</span><strong>+ '+money(gain)+'</strong></div>'+
    '<div class="market-v2-price"><span>Prix du produit</span><strong>'+money(price)+'</strong></div>'+
    '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Voir le produit <span>→</span></button>'+
+   (state.userId&&!isFounder()?'<button class="market-favorite-action" data-favorite-id="'+esc(String(p?.id||''))+'" onclick="toggleFavoriteProduct(this.dataset.favoriteId)">'+((state.favoriteProductIds||[]).includes(String(p?.id))?'♥ Enregistré':'♡ Ajouter aux favoris')+'</button>':'')+
   '</div></article>';
 }
 function productForId(id){
  return currentProducts().find(x=>String(x.id)===String(id))||null;
+}
+async function loadFavoriteProducts(){
+ if(!state.userId||!state.token){state.favoriteProductIds=[];return [];}
+ const rows=await api("/rest/v1/busaf_favoris?select=produit_id&user_id=eq."+encodeURIComponent(state.userId)+"&order=created_at.desc",{timeoutMs:12000});
+ state.favoriteProductIds=(Array.isArray(rows)?rows:[]).map(x=>String(x.produit_id));
+ return state.favoriteProductIds;
+}
+async function toggleFavoriteProduct(id){
+ if(!state.userId||!state.token){openModal("Connexion requise",'<p>Connecte-toi pour enregistrer tes favoris.</p><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
+ const productId=String(id||"");if(!productId)return;
+ const exists=(state.favoriteProductIds||[]).includes(productId);
+ try{
+  if(exists){
+   await api("/rest/v1/busaf_favoris?user_id=eq."+encodeURIComponent(state.userId)+"&produit_id=eq."+encodeURIComponent(productId),{method:"DELETE",headers:{Prefer:"return=minimal"},timeoutMs:12000});
+   state.favoriteProductIds=state.favoriteProductIds.filter(x=>x!==productId);
+  }else{
+   await api("/rest/v1/busaf_favoris",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({user_id:state.userId,produit_id:productId}),timeoutMs:12000});
+   state.favoriteProductIds=[...(state.favoriteProductIds||[]),productId];
+  }
+  if(state.screen==="favorites")render();
+  else{
+   const button=[...document.querySelectorAll("[data-favorite-id]")].find(b=>b.dataset.favoriteId===productId);
+   if(button){button.textContent=exists?"♡ Ajouter aux favoris":"♥ Enregistré";button.classList.toggle("is-favorite",!exists);}
+  }
+ }catch(e){openModal("Favoris indisponibles",'<p>'+esc(e.message||"Impossible d’enregistrer ce favori.")+'</p><button class="btn alt" onclick="closeModal()">FERMER</button>');}
+}
+function memberFavorites(){
+ const ids=new Set(state.favoriteProductIds||[]);
+ const products=currentProducts().filter(p=>ids.has(String(p.id)));
+ return '<section class="member-market-v2"><header class="member-market-v2-head"><small>ESPACE MEMBRE • SÉLECTION PERSONNELLE</small><h1>Mes favoris</h1><p>Retrouve ici les produits numériques que tu souhaites consulter plus tard.</p></header><div class="market-page-v2-toolbar"><div><small>MA SÉLECTION</small><b>'+products.length+' produit(s) enregistré(s)</b></div><button onclick="loadFavoriteProducts().then(()=>render())">↻ Actualiser</button></div><div class="public-v2-products">'+(products.map(publicProductView).join("")||'<div class="empty">Tu n’as pas encore enregistré de produit. Ouvre le Marché et touche « Ajouter aux favoris » sur un produit.</div>')+'</div><button class="btn alt" onclick="setScreen(\'market\')">← RETOUR AU MARCHÉ</button></section>';
 }
 
 const publicSpaces=[
@@ -2405,12 +2437,13 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests"];
+ const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
 function setScreen(screen){
  screen=normalScreen(screen);
+ if(screen==="favorites"&&state.userId&&!isFounder())loadMarketCatalog().then(()=>loadFavoriteProducts()).then(()=>{if(state.screen==="favorites")render();}).catch(e=>console.warn("Favoris:",e));
  if(screen==="notifications"){
   state.notifications.forEach(n=>{if(n)n.read=true;});
   saveState();
@@ -3547,7 +3580,8 @@ function memberHome(){
   ['commissions','🤝','Commissions','Récompenses de parrainage','tile-commissions'],
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
   ['invites','👥','Mes invités','Membres invités directement','tile-invites'],
-  ['account','👤','Mon compte','Profil et sécurité','tile-account']
+  ['account','👤','Mon compte','Profil et sécurité','tile-account'],
+  ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites']
  ];
  return `<div class="member-v2 member-hub">
   <header class="hub-topbar">
@@ -3576,7 +3610,7 @@ function memberHome(){
    <p id="mhMetricsMessage" class="hub-sync-note">Synchronisation avec votre compte BuSAF…</p>
   </section>
   <section class="hub-services">
-   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">08 SERVICES</span></div>
+   <div class="hub-section-heading"><div><span class="hub-eyebrow">TOUT POUR VOTRE ACTIVITÉ</span><h2>Mes services</h2></div><span class="hub-count">09 SERVICES</span></div>
    <div class="hub-service-grid">${tiles.map(([id,ico,label,desc,cls],index)=>`<button class="hub-service-card ${cls}" onclick="setScreen('${id}')"><span class="hub-service-icon">${ico}</span><span class="hub-service-copy"><b>${label}</b><small>${desc}</small></span><span class="hub-service-arrow">→</span></button>`).join('')}</div>
   </section>
   <section class="hub-earnings">
@@ -4846,7 +4880,7 @@ function render(){
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
    account:"account",profits:"profits",commissions:"commissions",partner:"partner",
    memberBenefits:"benefits",stockMarket:"stockMarket",
-   notifications:"notifications",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
+   notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
   };
@@ -4916,7 +4950,7 @@ function render(){
    }else{
     const map={
      member:memberHome,market:memberMarket,invites:memberInvites,orders:memberOrders,account:memberAccount,
-     profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,
+     profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
     };
