@@ -2462,6 +2462,7 @@ function setScreen(screen){
  render();
  if((screen==="trainingCenter"||screen==="sellerAcademy")&&state.userId)loadTrainingProgressFromServer();
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
+ if(screen==="founderDirectInvites" && isFounder())loadFounderDirectInvites();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
  if(screen==="memberSupportRequests" && state.userId&&!isFounder())refreshMemberSupport();
  if(screen==="founderStocks" && isFounder())loadFounderStocks();
@@ -3648,6 +3649,73 @@ async function loadFounderPartner(){
   if(box)box.innerHTML='<div class="notice warning">Suivi PARTNER indisponible : '+esc(e.message||'Erreur Supabase')+'. Aucun statut n’a été modifié.</div>';
  }
 }
+
+function founderDirectInvites(){
+ if(!isFounder())return memberHome();
+ const rows=Array.isArray(state.founderDirectInvites)?state.founderDirectInvites:[];
+ const list=state.founderDirectInvitesLoading?'<div class="empty">Chargement de tes invités directs…</div>':state.founderDirectInvitesError?'<div class="notice warning">'+esc(state.founderDirectInvitesError)+'</div>':rows.length?'<div class="list">'+rows.map(m=>'<article class="rule"><strong>'+esc(m.nom_complet||"Membre BuSAF")+'</strong><div class="small">📱 '+esc(m.telephone||"Téléphone non renseigné")+'</div><div class="small">🌍 '+esc(m.pays||m.Ville||"Pays non renseigné")+'</div><div class="small">Code : '+esc(m.code_parrain||"—")+'</div><div class="small">Inscription : '+esc(m.created_at?new Date(m.created_at).toLocaleDateString("fr-FR"):"—")+'</div></article>').join("")+'</div>':'<div class="empty">Aucun invité direct enregistré pour le moment.</div>';
+ return page("🤝 Mes invités directs",'<div class="notice">Cette rubrique présente uniquement les membres rattachés directement à ton profil de fondateur.</div><div id="founderDirectInvitesList">'+list+'</div><button class="btn" onclick="loadFounderDirectInvites()">🔄 ACTUALISER</button><button class="btn alt" onclick="setScreen(\'founder\')">← RETOUR AU CENTRE DE CONTRÔLE</button>');
+}
+async function loadFounderDirectInvites(){
+ if(!isFounder()||state.founderDirectInvitesLoading)return;
+ const profileId=state.profile?.id;
+ if(!profileId){state.founderDirectInvitesError="Profil fondateur introuvable.";return;}
+ state.founderDirectInvitesLoading=true;state.founderDirectInvitesError="";
+ try{
+  const rows=await api("/rest/v1/profils_busaf?select=id,nom_complet,telephone,pays,Ville,code_parrain,created_at&parrain_id=eq."+encodeURIComponent(profileId)+"&order=created_at.desc&limit=500",{method:"GET",timeoutMs:18000});
+  if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
+  state.founderDirectInvites=rows;
+ }catch(e){state.founderDirectInvitesError=e.message||"Chargement impossible";console.error("Invités directs fondateur:",e);}
+ finally{state.founderDirectInvitesLoading=false;if(state.screen==="founderDirectInvites")render();}
+}
+function founderSupport(){
+ if(!isFounder())return memberHome();
+ const rows=Array.isArray(state.founderSupportRequests)?state.founderSupportRequests:[];
+ const list=state.founderSupportLoading?'<div class="empty">Chargement des demandes…</div>':state.founderSupportError?'<div class="notice warning">'+esc(state.founderSupportError)+'</div>':rows.length?rows.map(d=>'<article class="rule"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>'+esc(d.objet||"Demande d’assistance")+'</strong><span class="badge">'+esc(String(d.statut||"nouvelle").replace(/_/g," "))+'</span></div><div class="small">De : '+esc(d.nom||"Membre")+' · '+esc(d.email||"")+'</div><p style="white-space:pre-wrap">'+esc(d.message||"")+'</p><div class="small">'+esc(d.created_at?new Date(d.created_at).toLocaleString("fr-FR"):"")+'</div>'+(d.reponse?'<div class="notice success"><strong>Réponse enregistrée</strong><p>'+esc(d.reponse)+'</p></div>':'')+'<label for="founderReply_'+esc(d.id)+'">Répondre au membre</label><textarea id="founderReply_'+esc(d.id)+'" rows="3" placeholder="Écris une réponse claire…"></textarea><button class="btn" onclick="replyFounderSupport(\''+esc(d.id)+'\')">ENVOYER LA RÉPONSE</button></article>').join(""):'<div class="empty">Aucune demande d’assistance enregistrée.</div>';
+ return page("🛡️ Réclamations & assistance",'<div class="notice">Demandes envoyées par les membres. Les réponses sont enregistrées dans Supabase et restent liées à la demande.</div><div id="founderSupportList">'+list+'</div><button class="btn alt" onclick="refreshFounderSupport()">🔄 ACTUALISER LES DEMANDES</button><button class="btn alt" onclick="setScreen(\'founder\')">← RETOUR AU CENTRE DE CONTRÔLE</button>');
+}
+async function refreshFounderSupport(){
+ if(!isFounder()||state.founderSupportLoading)return;
+ state.founderSupportLoading=true;state.founderSupportError="";
+ try{
+  const rows=await api("/rest/v1/busaf_contact_requests?select=id,profil_id,nom,email,objet,message,statut,created_at,reponse,repondu_le&order=created_at.desc&limit=300",{method:"GET",timeoutMs:18000});
+  if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
+  state.founderSupportRequests=rows;
+ }catch(e){state.founderSupportError=e.message||"Chargement impossible";console.error("Demandes assistance fondateur:",e);}
+ finally{state.founderSupportLoading=false;if(state.screen==="founderSupport")render();}
+}
+async function replyFounderSupport(id){
+ if(!isFounder())return;
+ const field=document.getElementById("founderReply_"+id),message=String(field?.value||"").trim();
+ if(message.length<1||message.length>5000){alert("La réponse doit contenir entre 1 et 5 000 caractères.");return;}
+ try{
+  const row=(state.founderSupportRequests||[]).find(x=>String(x.id)===String(id));
+  if(!row)throw new Error("Demande introuvable dans la liste.");
+  await api("/rest/v1/busaf_contact_replies",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({demande_id:id,profil_id:state.profile.id,expediteur_role:"fondateur",message})});
+  await api("/rest/v1/busaf_contact_requests?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({reponse:message,repondu_par:state.profile.id,repondu_le:new Date().toISOString(),statut:"traitee",updated_at:new Date().toISOString()})});
+  await refreshFounderSupport();
+  alert("Réponse enregistrée.");
+ }catch(e){alert("Réponse non enregistrée : "+(e.message||"erreur Supabase"));}
+}
+function memberSupportRequests(){
+ if(!state.userId||isFounder())return memberHome();
+ const rows=Array.isArray(state.memberSupportRequests)?state.memberSupportRequests:[];
+ const list=state.memberSupportLoading?'<div class="empty">Chargement de tes demandes…</div>':state.memberSupportError?'<div class="notice warning">'+esc(state.memberSupportError)+'</div>':rows.length?rows.map(d=>'<article class="rule"><strong>'+esc(d.objet||"Demande d’assistance")+'</strong><div class="small">Statut : '+esc(String(d.statut||"nouvelle").replace(/_/g," "))+' · '+esc(d.created_at?new Date(d.created_at).toLocaleString("fr-FR"):"")+'</div><p style="white-space:pre-wrap">'+esc(d.message||"")+'</p>'+(d.reponse?'<div class="notice success"><strong>Réponse de BuSAF</strong><p>'+esc(d.reponse)+'</p></div>':'<div class="small">En attente d’une réponse de BuSAF.</div>')+'</article>').join(""):'<div class="empty">Tu n’as pas encore envoyé de demande.</div>';
+ return page("📨 Suivre mes demandes",'<div class="notice">Retrouve ici les demandes d’assistance envoyées depuis ton compte et les réponses du fondateur.</div><div id="memberSupportList">'+list+'</div><button class="btn" onclick="refreshMemberSupport()">🔄 ACTUALISER</button><button class="btn alt" onclick="setScreen(\'member\')">← RETOUR À MON ESPACE</button>');
+}
+async function refreshMemberSupport(){
+ if(!state.userId||isFounder()||state.memberSupportLoading)return;
+ const profileId=state.profile?.id;
+ if(!profileId){state.memberSupportError="Profil membre introuvable.";return;}
+ state.memberSupportLoading=true;state.memberSupportError="";
+ try{
+  const rows=await api("/rest/v1/busaf_contact_requests?select=id,objet,message,statut,created_at,reponse,repondu_le&profil_id=eq."+encodeURIComponent(profileId)+"&order=created_at.desc&limit=100",{method:"GET",timeoutMs:16000});
+  if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
+  state.memberSupportRequests=rows;
+ }catch(e){state.memberSupportError=e.message||"Chargement impossible";console.error("Demandes membre:",e);}
+ finally{state.memberSupportLoading=false;if(state.screen==="memberSupportRequests")render();}
+}
+
 function founderCommissions(){
  if(!isFounder())return memberHome();
  return page('💰 Suivi des gains des membres',`
