@@ -3172,6 +3172,44 @@ function tile([id,ico,label]){
  return `<button class="tile" onclick="setScreen('${id}')"><span class="ico">${ico}</span>${label}</button>`;
 }
 
+
+function publicMarket(){
+ const products=currentProducts(),cards=products.map(publicProductView).join("");
+ return page("🛒 Marché BuSAF","<div class='notice'>Découvre les produits numériques disponibles sur BuSAF.</div><div class='public-v2-products'>"+(cards||"<div class='empty'>Aucun produit disponible pour le moment.</div>")+"</div><button class='btn alt' onclick=\"setScreen('public')\">← ACCUEIL</button>");
+}
+function publicBenefits(){
+ return page("🎁 Avantages BuSAF","<div class='rule'><h3>Un marché numérique</h3><p>Découvre et achète des produits numériques disponibles sur la plateforme.</p></div><div class='rule'><h3>Développer son activité</h3><p>Après inscription et validation de la formation obligatoire, les membres peuvent accéder aux fonctions commerciales selon les règles BuSAF.</p></div><div class='rule'><h3>Suivi transparent</h3><p>Les commandes, paiements et commissions sont suivis selon leur statut réel.</p></div><button class='btn' onclick=\"setScreen('signup')\">CRÉER MON COMPTE</button>");
+}
+function publicProfits(){
+ return page("💰 Bénéfices possibles","<div class='notice'>Le bénéfice vendeur standard prévu par BuSAF est de 40 % sur une vente numérique confirmée, sous réserve des règles applicables.</div><div class='rule'><h3>Exemple</h3><p>Pour un produit vendu à 10 000 FCFA, 40 % représentent 4 000 FCFA de bénéfice vendeur.</p><p>Les paiements en attente, expirés ou échoués ne génèrent pas de bénéfice confirmé.</p></div><button class='btn' onclick=\"setScreen('signup')\">REJOINDRE BuSAF</button>");
+}
+function publicRules(){
+ return page("📜 Conditions & règlements","<div class='rule'><h3>Produits</h3><p>BuSAF est un marché consacré aux produits numériques.</p></div><div class='rule'><h3>Inscription et formation</h3><p>Un compte et la validation des étapes obligatoires de formation sont nécessaires avant les achats et activités commerciales.</p></div><div class='rule'><h3>Paiements et commissions</h3><p>Seules les transactions confirmées peuvent déclencher les bénéfices et commissions prévus.</p></div>");
+}
+function loginPage(){
+ return page("🔐 Connexion à BuSAF","<form class='rule' onsubmit='login(event)'><label for='loginEmail'>Adresse e-mail</label><input id='loginEmail' type='email' autocomplete='email' required><label for='loginPassword'>Mot de passe</label><input id='loginPassword' type='password' autocomplete='current-password' required><div id='loginMsg' class='notice' role='status'></div><button id='loginBtn' class='btn' type='submit'>SE CONNECTER</button></form><button class='btn alt' onclick=\"setScreen('signup')\">CRÉER UN COMPTE</button><button class='btn alt' onclick=\"window.location.href='mot-de-passe-oublie.html'\">MOT DE PASSE OUBLIÉ</button>");
+}
+function signupPage(){
+ return page("📝 Créer mon compte BuSAF","<form class='rule' onsubmit='signup(event)'><label for='regNom'>Nom complet</label><input id='regNom' autocomplete='name' required><label for='regEmail'>Adresse e-mail</label><input id='regEmail' type='email' autocomplete='email' required><label for='regTel'>Téléphone</label><input id='regTel' type='tel' autocomplete='tel' required><label for='regPays'>Pays</label><select id='regPays' required><option value=''>Choisir un pays</option><option>Burkina Faso</option><option>Bénin</option><option>Côte d’Ivoire</option><option>Mali</option><option>Niger</option><option>Sénégal</option><option>Togo</option><option>Guinée</option><option>Cameroun</option><option>Tchad</option><option>Ghana</option><option>Nigeria</option></select><label for='regVille'>Ville</label><input id='regVille' autocomplete='address-level2'><label for='regCode'>Code parrain</label><input id='regCode' autocapitalize='characters' required><label for='regPassword'>Mot de passe</label><input id='regPassword' type='password' minlength='6' autocomplete='new-password' required><div id='regMsg' class='notice' role='status'></div><button id='regBtn' class='btn' type='submit'>CRÉER MON COMPTE</button></form><button class='btn alt' onclick=\"setScreen('login')\">J’AI DÉJÀ UN COMPTE</button>");
+}
+function publicPrivacy(){
+ return page("🔒 Confidentialité","<div class='rule'><p>BuSAF utilise les informations de compte nécessaires à l’inscription, à la sécurité, au suivi des commandes et à la gestion des commissions. Les informations de profil sont consultées selon les droits associés à chaque rôle.</p><p>Ne partage jamais ton mot de passe ni tes codes de connexion.</p></div>");
+}
+function publicHow(){
+ return page("📖 Fonctionnement de BuSAF","<div class='rule'><h3>1. Découvrir</h3><p>Consulte les produits numériques disponibles sur le marché.</p></div><div class='rule'><h3>2. S’inscrire</h3><p>Crée ton compte avec un code de parrainage valide.</p></div><div class='rule'><h3>3. Se former</h3><p>Valide les étapes obligatoires de formation avant l’activité d’achat.</p></div><div class='rule'><h3>4. Acheter et vendre</h3><p>Consulte les commandes et transactions depuis ton espace.</p></div>");
+}
+function publicContact(){
+ return page("📞 Contacter BuSAF","<div class='notice'>Connecte-toi pour envoyer une demande d’assistance et suivre la réponse du fondateur.</div><button class='btn' onclick=\"setScreen('login')\">SE CONNECTER</button><button class='btn alt' onclick=\"setScreen('signup')\">CRÉER UN COMPTE</button>");
+}
+async function submitPublicContact(){
+ if(!state.userId||!state.profile?.id){alert("Connecte-toi pour envoyer une demande.");return;}
+ const subject=String(document.getElementById("contactSubject")?.value||"").trim(),message=String(document.getElementById("contactMessage")?.value||"").trim();
+ if(subject.length<2||subject.length>160||message.length<5||message.length>5000){alert("Vérifie l’objet et le message (5 à 5 000 caractères).");return;}
+ try{
+  await api("/rest/v1/busaf_contact_requests",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({profil_id:state.profile.id,nom:state.profile.nom_complet||"Membre BuSAF",email:state.email||"",objet:subject,message})});
+  alert("Ta demande a été envoyée à BuSAF.");setScreen("memberSupportRequests");
+ }catch(e){alert("Demande non envoyée : "+(e.message||"erreur Supabase"));}
+}
 function publicHome(){
  const list=currentProducts().slice(0,6).map(publicProductView).join('');
  return `<div class="public-v2">
@@ -5046,7 +5084,7 @@ function deleteAllNotifications(){
 function memberRules(){return publicRules();}
 function memberHelp(){return page("❓ Aide",`<div class="rule"><h3>👤 Compte</h3><p>Créer, connecter, modifier et déconnecter le compte.</p><button class="btn alt" onclick="setScreen('account')">MON COMPTE</button></div><div class="rule"><h3>🛒 Marché</h3><p>Acheter, revendre directement ou ajouter au Stock BuSAF.</p><button class="btn alt" onclick="setScreen('market')">MARCHÉ</button></div><div class="rule"><h3>📦 Stock BuSAF</h3><p>Les produits achetés et confirmés sont ajoutés automatiquement au stock.</p><button class="btn alt" onclick="setScreen('stockMarket')">MON STOCK</button></div><div class="rule"><h3>👥 Invitations</h3><p>Tout membre connecté peut partager son code ou son lien, sans achat préalable.</p><button class="btn alt" onclick="setScreen('invites')">MES INVITÉS</button></div><div class="rule"><h3>💰 Bénéfices / commissions</h3><p>Consulte les bénéfices vendeur, les commissions et les montants confirmés.</p><button class="btn alt" onclick="setScreen('profits')">BÉNÉFICES</button><button class="btn alt" onclick="setScreen('commissions')">COMMISSIONS</button></div><div class="rule"><h3>⭐ Progression</h3><p>10 ventes dans le mois pour Partner ; ${Number(state.benefitRate||40)} % de bénéfice vendeur sur une revente validée ; 7 % pour le parrain direct ; 100 ventes validées = 25 000 FCFA par mois pendant 3 mois.</p><button class="btn alt" onclick="setScreen('partner')">PARTNER</button><button class="btn alt" onclick="setScreen('memberBenefits')">AVANTAGES</button></div><div class="rule"><h3>💳 Portefeuille</h3><p>Les dépôts et retraits du Compte Marché sont suivis dans ton portefeuille.</p><button class="btn alt" onclick="setScreen('money')">DÉPÔT / RETRAIT</button></div><button class="btn" onclick="setScreen('contact')">CONTACTER BuSAF</button><button class="btn alt" onclick="setScreen('memberSupportRequests')">📨 SUIVRE MES DEMANDES</button>`);}
 function memberPrivacy(){return publicPrivacy();}
-function memberContact(){return publicContact();}
+function memberContact(){return page("📞 Contacter BuSAF","<form class='rule' onsubmit='event.preventDefault();submitPublicContact()'><label for='contactSubject'>Objet de la demande</label><input id='contactSubject' maxlength='160' required><label for='contactMessage'>Message</label><textarea id='contactMessage' rows='5' maxlength='5000' required></textarea><button class='btn' type='submit'>ENVOYER MA DEMANDE</button></form><button class='btn alt' onclick="setScreen('memberSupportRequests')">SUIVRE MES DEMANDES</button>");}
 function memberHow(){return publicHow();}
 
 function publicQuick(){
