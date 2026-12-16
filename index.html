@@ -3702,9 +3702,9 @@ async function loadFounderDirectInvites(){
  try{
   const rows=await api("/rest/v1/profils_busaf?select=id,nom_complet,telephone,pays,Ville,code_parrain,created_at&parrain_id=eq."+encodeURIComponent(profileId)+"&order=created_at.desc&limit=500",{method:"GET",timeoutMs:18000});
   if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
-  state.founderDirectInvites=rows;
+  state.founderDirectInvites=rows;state.founderDirectInvitesLoaded=true;
  }catch(e){state.founderDirectInvitesError=e.message||"Chargement impossible";console.error("Invités directs fondateur:",e);}
- finally{state.founderDirectInvitesLoading=false;if(state.screen==="founderDirectInvites")render();}
+ finally{state.founderDirectInvitesLoading=false;state.founderDirectInvitesLoaded=true;if(state.screen==="founderDirectInvites")render();}
 }
 function founderSupport(){
  if(!isFounder())return memberHome();
@@ -3720,7 +3720,7 @@ async function refreshFounderSupport(){
   if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
   state.founderSupportRequests=rows;
  }catch(e){state.founderSupportError=e.message||"Chargement impossible";console.error("Demandes assistance fondateur:",e);}
- finally{state.founderSupportLoading=false;if(state.screen==="founderSupport")render();}
+ finally{state.founderSupportLoading=false;state.founderSupportLoaded=true;if(state.screen==="founderSupport")render();}
 }
 async function replyFounderSupport(id){
  if(!isFounder())return;
@@ -3751,7 +3751,7 @@ async function refreshMemberSupport(){
   if(!Array.isArray(rows))throw new Error("Réponse inattendue de Supabase.");
   state.memberSupportRequests=rows;
  }catch(e){state.memberSupportError=e.message||"Chargement impossible";console.error("Demandes membre:",e);}
- finally{state.memberSupportLoading=false;if(state.screen==="memberSupportRequests")render();}
+ finally{state.memberSupportLoading=false;state.memberSupportLoaded=true;if(state.screen==="memberSupportRequests")render();}
 }
 
 function founderCommissions(){
@@ -5235,7 +5235,7 @@ function render(){
     // Les indicateurs du fondateur sont chargés une seule fois par loadActiveWorkspaceData().
       if(state.screen==='founderMembers' && !state.founderMembersLoaded && !state.founderMembersLoading){ setTimeout(()=>refreshFounderMembers(),0); }
       if(state.screen==='founderPayments' && !state.founderPaymentsLoaded && !state.founderPaymentsLoading){ setTimeout(()=>refreshFounderPayments(),0); }
-      if(state.screen==='founderDirectInvites' && !state.directInvitesLoaded && !state.directInvitesLoading){ setTimeout(()=>loadDirectInvites().then(()=>{if(state.screen==='founderDirectInvites')render();}),0); }
+      if(state.screen==='founderDirectInvites' && !state.founderDirectInvitesLoaded && !state.founderDirectInvitesLoading){ setTimeout(()=>loadFounderDirectInvites(),0); }
       if(state.screen==='founderSupport' && !state.founderSupportLoaded){ setTimeout(()=>refreshFounderSupport(),0); }
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
@@ -5246,6 +5246,7 @@ function render(){
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
     };
     content=(map[state.screen]||memberHome)();
+    if(state.screen==="memberSupportRequests" && !state.memberSupportLoaded && !state.memberSupportLoading)setTimeout(()=>refreshMemberSupport(),0);
     if(state.screen==="sellerLeaderboard")setTimeout(()=>loadSellerLeaderboard(),0);
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
     // L'espace vendeur doit charger ses données réelles après insertion de ses cartes.
