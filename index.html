@@ -4375,7 +4375,16 @@ window.memberMarket=memberMarket;
 window.trainingCenter=trainingCenter;
 window.sellerAcademy=sellerAcademy;
 
-function memberHome(){
+function sellerLeaderboard(){
+  return page("🏆 Classement des vendeurs",`<section class="rule"><h3>Ventes numériques confirmées</h3><p>Le classement doit être calculé uniquement à partir des ventes confirmées côté serveur. Les paiements en attente, expirés ou échoués ne doivent jamais compter.</p><div id="sellerLeaderboardContent" class="notice" role="status">Chargement du classement…</div></section>`);
+ }
+ async function loadSellerLeaderboard(){
+  const el=document.getElementById("sellerLeaderboardContent");
+  if(el)el.innerHTML='<b>Classement non disponible</b><p>La source serveur du classement des vendeurs n’est pas encore raccordée. Aucun chiffre n’est inventé et aucune donnée financière n’est modifiée.</p>';
+ }
+ window.sellerLeaderboard=sellerLeaderboard;
+ 
+ function memberHome(){
  const profile=state.profile||{};
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
  const country=profile.pays||"Pays non renseigné";
@@ -5031,7 +5040,7 @@ function render(){
    // Ne pas sauvegarder tout l'état synchroniquement à chaque affichage : cela peut figer les touches sur Android.
    if(isFounder()){
     const founderMap={
-     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,trainingCenter:window.trainingCenter,sellerAcademy:window.sellerAcademy,sellerLeaderboard:sellerLeaderboard,
+     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,trainingCenter:window.trainingCenter,sellerAcademy:window.sellerAcademy,sellerLeaderboard:window.sellerLeaderboard,
      founderDashboard:founderDashboard,
      founderStats:founderDashboard,
      founderFinance:founderFinance,
