@@ -4380,7 +4380,28 @@ function sellerLeaderboard(){
  }
  async function loadSellerLeaderboard(){
   const el=document.getElementById("sellerLeaderboardContent");
-  if(el)el.innerHTML='<b>Classement non disponible</b><p>La source serveur du classement des vendeurs n’est pas encore raccordée. Aucun chiffre n’est inventé et aucune donnée financière n’est modifiée.</p>';
+  if(!el)return;
+  el.innerHTML='<p>Chargement des ventes numériques confirmées…</p>';
+  try{
+   const rows=await api("/rest/v1/rpc/busaf_classement_vendeurs",{method:"POST",body:"{}",timeoutMs:12000});
+   if(!el.isConnected||state.screen!=="sellerLeaderboard")return;
+   if(!Array.isArray(rows))throw new Error("Réponse du classement invalide.");
+   if(rows.length===0){
+    el.innerHTML='<b>Aucune vente confirmée pour le moment.</b><p>Le classement apparaîtra dès que des ventes numériques seront confirmées.</p>';
+    return;
+   }
+   el.innerHTML='<ol class="seller-leaderboard-list" style="list-style:none;padding:0;margin:10px 0;display:grid;gap:9px">'+rows.map((row,index)=>{
+    const rank=Number(row.rang)||index+1;
+    const name=esc(row.nom_complet||"Vendeur BuSAF");
+    const sales=Math.max(0,Number(row.ventes_confirmees)||0);
+    const photo=row.photo_url?'<img src="'+esc(row.photo_url)+'" alt="" loading="lazy" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span aria-hidden="true" style="width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#edf2f7;color:#526579;font-weight:800">🏅</span>';
+    return '<li style="display:flex;align-items:center;gap:11px;padding:11px;border:1px solid #e3e8ee;border-radius:13px;background:#fff">'+photo+'<div style="flex:1;min-width:0"><b>'+rank+'. '+name+'</b><div class="small">'+sales+' vente(s) numérique(s) confirmée(s)</div></div><strong style="color:#526579">#'+rank+'</strong></li>';
+   }).join("")+'</ol><p class="small">Seules les ventes numériques confirmées sont comptées. Les paiements en attente, expirés ou échoués sont exclus.</p>';
+  }catch(e){
+   if(!el.isConnected)return;
+   console.warn("Classement des vendeurs BuSAF :",e);
+   el.innerHTML='<b>Classement momentanément indisponible.</b><p>'+esc(e.message||"Impossible de charger les données depuis BuSAF.")+'</p><button class="btn alt" onclick="loadSellerLeaderboard()">RÉESSAYER</button>';
+  }
  }
  window.sellerLeaderboard=sellerLeaderboard;
  
