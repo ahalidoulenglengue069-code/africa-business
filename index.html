@@ -4369,6 +4369,12 @@ function sellerAcademy(){
  return page("🏅 Académie des vendeurs",`<div class="rule"><h3>Votre parcours de vendeur</h3><p>Les niveaux pédagogiques se débloquent avec les modules réussis du Centre de formation.</p><p><b>Progression actuelle : ${done}/5 modules validés</b></p><small>${next<0?"Tous les niveaux pédagogiques sont atteints.": "Prochaine étape : "+steps[next][0]}</small></div>`+steps.map((x,i)=>`<article class="rule" style="margin-top:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:24px">${["🌱","🚀","⭐"][i]}</span><div><h3 style="margin:0 0 6px">${x[0]} ${x[2]?"✓":"🔒"}</h3><p>${x[1]}</p><b style="color:${x[2]?"#756b61":"inherit"}">${x[2]?"Niveau atteint": "À compléter"}</b></div></div></article>`).join("")+`<div class="rule" style="margin-top:12px"><h3>Attestation de formation</h3><p>Lorsque les cinq modules sont validés, votre attestation affiche les informations ci-dessous.</p><p><b>Nom du membre :</b> ${esc(state.profile?.nom_complet||state.email?.split("@")[0]||"Nom non disponible")}</p><p><b>Date de délivrance :</b> ${done>=5?new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"Après validation des 5 modules"}</p><button class="btn" onclick="printTrainingCertificate()" ${done<5?"disabled":""}>${done<5?"Validez les 5 modules pour débloquer":"Imprimer mon attestation"}</button></div><div class="rule" style="margin-top:12px"><h3>Les réflexes d’un bon vendeur</h3><ul><li>Connaître le produit avant de le recommander.</li><li>Respecter le prix et les informations affichés sur BuSAF.</li><li>Partager le lien officiel du produit pour préserver l’attribution.</li><li>Suivre les commandes et ne compter que les ventes confirmées.</li><li>Protéger les données et la confiance des acheteurs.</li></ul></div><div class="notice" style="margin-top:14px"><b>Important</b><p>Ces niveaux sont pédagogiques et ne constituent pas encore une certification officielle ni une récompense financière. Les bénéfices vendeurs restent soumis aux règles BuSAF et aux transactions réellement confirmées.</p></div>`);
 }
 
+// Exposer explicitement les écrans utilisés par les routeurs de navigation.
+// Cela évite les références non définies lorsque le navigateur isole une déclaration de fonction.
+window.memberMarket=memberMarket;
+window.trainingCenter=trainingCenter;
+window.sellerAcademy=sellerAcademy;
+
 function memberHome(){
  const profile=state.profile||{};
  const name=String(profile.nom_complet||state.email||"Membre BuSAF").trim();
@@ -5025,7 +5031,7 @@ function render(){
    // Ne pas sauvegarder tout l'état synchroniquement à chaque affichage : cela peut figer les touches sur Android.
    if(isFounder()){
     const founderMap={
-     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,trainingCenter:trainingCenter,sellerAcademy:sellerAcademy,sellerLeaderboard:sellerLeaderboard,
+     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,trainingCenter:window.trainingCenter,sellerAcademy:window.sellerAcademy,sellerLeaderboard:sellerLeaderboard,
      founderDashboard:founderDashboard,
      founderStats:founderDashboard,
      founderFinance:founderFinance,
@@ -5065,7 +5071,7 @@ function render(){
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
     const map={
-     member:memberHome,market:memberMarket,trainingCenter:trainingCenter,sellerAcademy:sellerAcademy,sellerLeaderboard:sellerLeaderboard,invites:memberInvites,orders:memberOrders,account:memberAccount,
+     member:memberHome,market:window.memberMarket,trainingCenter:window.trainingCenter,sellerAcademy:window.sellerAcademy,sellerLeaderboard:sellerLeaderboard,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,sellerDashboard:memberSellerDashboard,memberBenefits:memberAdvantages,money:memberMoney,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
