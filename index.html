@@ -4989,7 +4989,8 @@ window.addEventListener("unhandledrejection",e=>console.error("BuSAF:",e.reason)
     await Promise.allSettled([
      loadMemberHomeMetrics(),
      loadMemberWalletBalance(),
-     loadMemberSalesProgress()
+     loadMemberSalesProgress(),
+     loadFavoriteProducts()
     ]);
    }
   })();
