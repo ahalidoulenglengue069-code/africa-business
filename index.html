@@ -1724,6 +1724,31 @@ html[data-busaf-theme="founderAnnouncements"]{--green:#a34d55;--green2:#c16d74;-
 .busaf-auth-form .notice{margin:12px 0 0}
 @media(max-width:520px){.busaf-auth-shell{margin:4px auto 20px;border-radius:19px;padding:22px 18px}.busaf-auth-intro h2{font-size:23px}}
 
+
+/* Ajustement visuel membre — fond neutre, rythme resserré, grille équilibrée */
+#app .member-hub-card-redesign{
+  gap:12px!important;
+  padding:8px 0 22px!important;
+  color:#35333a!important;
+}
+#app .member-hub-card-redesign .member-hub-group{gap:8px!important;margin-top:10px!important}
+#app .member-hub-card-redesign .member-hub-group-title{margin:0 2px 3px!important;gap:3px!important}
+#app .member-hub-card-redesign .member-hub-group-title small{color:#8a8490!important;letter-spacing:1.1px!important}
+#app .member-hub-card-redesign .member-hub-group-title h2{font-size:16px!important;color:#393640!important;margin:0!important}
+#app .member-hub-card-redesign .member-hub-grid{gap:9px!important}
+#app .member-hub-card-redesign .member-hub-tile{
+ min-height:108px!important;padding:11px!important;gap:6px!important;
+ border-radius:14px!important;background:#fff!important;
+ border:1px solid #e8e5e9!important;box-shadow:0 2px 8px rgba(48,42,54,.045)!important
+}
+#app .member-hub-card-redesign .member-hub-grid>.member-hub-tile:last-child:nth-child(odd){
+ grid-column:1/-1!important;width:calc(50% - 5px)!important;justify-self:center!important
+}
+#app .member-hub-card-redesign .member-tile-icon{width:34px!important;height:34px!important;border-radius:10px!important}
+#app .member-hub-card-redesign .member-hub-tile>strong{font-size:12px!important;color:#34323a!important}
+#app .member-hub-card-redesign .member-hub-tile>small{font-size:10px!important;color:#77737e!important}
+#app .member-hub-card-redesign .member-hub-group+.member-hub-group{margin-top:8px!important}
+
 </style>
 
 <style>
