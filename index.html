@@ -4414,20 +4414,21 @@ function memberOrders(){
  const rows=Array.isArray(state.memberOrders)?state.memberOrders:[];
  const confirmed=rows.filter(x=>memberOrderStatus(x.statut).kind==="success").length;
  const pending=rows.filter(x=>memberOrderStatus(x.statut).kind==="pending").length;
+ const notCompleted=rows.filter(x=>["muted","error"].includes(memberOrderStatus(x.statut).kind)).length;
  const content=state.memberOrdersLoading&&!state.memberOrdersLoaded
   ?'<div class="empty">Chargement de ton historique depuis BuSAF…</div>'
   :state.memberOrdersError&&!state.memberOrdersLoaded
    ?'<div class="notice error">'+esc(state.memberOrdersError)+'</div>'
    :rows.length?rows.map(o=>{
     const st=memberOrderStatus(o.statut),p=o.produit||{},date=o._date?new Date(o._date).toLocaleString("fr-FR"):"Date non renseignée";
-    return '<article class="rule" style="margin:10px 0;border-left:4px solid '+(st.kind==="success"?"#27764b":st.kind==="error"?"#b3261e":"#a17b52")+'">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 12px">':"")+'<strong>'+esc(p.nom||"Produit numérique BuSAF")+'</strong><div style="font-size:18px;font-weight:900;margin:6px 0">'+money(o.montant)+'</div><div><strong>'+esc(st.label)+'</strong></div><div class="small">Commande : '+esc(String(o._reference||o.id||"—"))+'</div><div class="small">Paiement : '+esc(o.moyen_paiement||"Non précisé")+'</div><div class="small">Date : '+esc(date)+'</div>'+(p.description?'<p>'+esc(p.description)+'</p>':"")+(o.produit_id?'<button class="btn alt" onclick="viewMarketProduct(\''+String(o.produit_id).replace(/'/g,"\\'")+'\')">VOIR LE PRODUIT</button>':"")+'</article>';
+    const updated=o.updated_at?new Date(o.updated_at).toLocaleString("fr-FR"):"";
+    const source=o._source==="achat"?"Achat du marché":"Enregistrement de vente";
+    return '<article class="rule" style="margin:10px 0;border-left:4px solid '+(st.kind==="success"?"#27764b":st.kind==="error"?"#b3261e":"#a17b52")+'">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 12px">':"")+'<strong>'+esc(p.nom||"Produit numérique BuSAF")+'</strong><div style="font-size:18px;font-weight:900;margin:6px 0">'+money(o.montant)+'</div><div><strong>'+esc(st.label)+'</strong></div><div class="small">Type : '+source+'</div><div class="small">Commande : '+esc(String(o._reference||o.id||"—"))+'</div><div class="small">Paiement : '+esc(o.moyen_paiement||"Non précisé")+'</div><div class="small">Date : '+esc(date)+'</div>'+(updated&&updated!==date?'<div class="small">Dernière mise à jour : '+esc(updated)+'</div>':"")+(p.description?'<p>'+esc(p.description)+'</p>':"")+(o.produit_id?'<button class="btn alt" onclick="viewMarketProduct(\''+String(o.produit_id).replace(/'/g,"\\'")+'\')">VOIR LE PRODUIT</button>':"")+'</article>';
    }).join("")
    :'<div class="empty">Aucune commande n’est encore enregistrée pour ton compte. Dès qu’un achat est créé, son montant, son statut, sa référence et sa date apparaîtront ici.</div>';
  setTimeout(()=>loadMemberOrders(),0);
- return page("📦 Mes Commandes",'<div class="statgrid"><div class="stat">Commandes<strong>'+rows.length+'</strong></div><div class="stat">Confirmées<strong>'+confirmed+'</strong></div><div class="stat">En attente<strong>'+pending+'</strong></div></div>'+(state.memberOrdersError?'<div class="notice warning">'+esc(state.memberOrdersError)+'</div>':"")+'<div id="memberOrdersList">'+content+'</div><button class="btn alt" onclick="loadMemberOrders(true)">🔄 ACTUALISER MES COMMANDES</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
+ return page("📦 Mes Commandes",'<div class="statgrid"><div class="stat">Commandes<strong>'+rows.length+'</strong></div><div class="stat">Confirmées<strong>'+confirmed+'</strong></div><div class="stat">En attente<strong>'+pending+'</strong></div><div class="stat">Non abouties<strong>'+notCompleted+'</strong></div></div>'+(state.memberOrdersError?'<div class="notice warning">'+esc(state.memberOrdersError)+'</div>':"")+'<div class="notice">Seules les commandes avec un paiement confirmé sont considérées comme validées. Les paiements en attente, expirés ou refusés ne sont pas comptés comme des achats confirmés.</div><div id="memberOrdersList">'+content+'</div><button class="btn alt" onclick="loadMemberOrders(true)">🔄 ACTUALISER MES COMMANDES</button><button class="btn" onclick="setScreen(\'market\')">CONTINUER MES ACHATS</button><button class="btn alt" onclick="setScreen(\'stockMarket\')">VOIR MON STOCK</button>');
 }
-
-
 function profilePhotoHtml(){
  const url=state.profile?.photo_url||"";
  const initial=(state.profile?.nom_complet||"M").trim().charAt(0).toUpperCase()||"M";
