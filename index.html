@@ -2179,6 +2179,25 @@ html[data-busaf-theme] #app .profile-code-box{background:var(--card);border-colo
  #app:has(.public-v2) .busaf-motivation-watermark{font-size:104px!important}
 }
 </style>
+<style id="busaf-training-contrast-fix">
+/* Formation BuSAF : contraste clair et lecture confortable, indépendant du thème des autres espaces */
+#app .busaf-training-page{display:grid;gap:14px;color:#24342c!important}
+#app .busaf-training-page .busaf-training-intro,#app .busaf-training-page .busaf-training-question{background:#fff!important;color:#24342c!important;border:1px solid #dfe7e1!important;border-radius:18px!important;padding:16px!important;box-shadow:0 5px 18px rgba(25,48,34,.06)!important}
+#app .busaf-training-page .busaf-training-intro h2{margin:7px 0 9px;color:#183c2a!important;font-size:20px!important;line-height:1.3}
+#app .busaf-training-page .busaf-training-intro p,#app .busaf-training-page .busaf-training-question h3{color:#26382e!important;line-height:1.55!important}
+#app .busaf-training-page .busaf-training-kicker{color:#80612f!important;font-size:11px!important;font-weight:800;letter-spacing:.08em}
+#app .busaf-training-page .busaf-training-number{color:#6f5731!important;font-size:11px!important;font-weight:900;letter-spacing:.06em;margin-bottom:8px}
+#app .busaf-training-page .busaf-training-question h3{font-size:16px!important;margin:0 0 13px!important}
+#app .busaf-training-page .busaf-training-answers{display:grid;gap:9px}
+#app .busaf-training-page .busaf-training-answer{display:flex!important;align-items:center!important;gap:11px!important;margin:0!important;padding:12px!important;border:1px solid #dce5de!important;border-radius:12px!important;background:#f8faf8!important;color:#26382e!important;font-size:14px!important;font-weight:600!important;line-height:1.45!important}
+#app .busaf-training-page .busaf-training-answer span{color:#26382e!important}
+#app .busaf-training-page .busaf-training-answer input[type="radio"]{appearance:auto!important;-webkit-appearance:radio!important;accent-color:#365f49!important;width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;margin:0!important}
+#app .busaf-training-page .busaf-training-answer:has(input:checked){background:#edf3ee!important;border-color:#8ca895!important}
+#app .busaf-training-page .busaf-training-actions{display:grid;gap:9px}
+#app .busaf-training-page .busaf-training-actions .btn{margin:0!important}
+html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .busaf-training-page *{color-scheme:light}
+@media(max-width:420px){#app .busaf-training-page .busaf-training-intro,#app .busaf-training-page .busaf-training-question{padding:13px!important}#app .busaf-training-page .busaf-training-question h3{font-size:15px!important}#app .busaf-training-page .busaf-training-answer{font-size:13px!important;padding:11px!important}}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -3817,18 +3836,10 @@ function busafAcademy(){
  <div class="rule"><h3>🛟 Besoin d’accompagnement ?</h3><button class="btn alt" onclick="setScreen('contact')">📨 Faire une réclamation ou demander de l’aide</button></div>`);
 }
 function trainingCenter(){
- let html='<div class="rule"><h3>Formation initiale — les bases de BuSAF</h3><p>Cette évaluation comporte cinq questions. Lis chaque proposition attentivement.</p>';
- BUSAF_TRAINING_QUESTIONS.forEach((q,i)=>{html+='<div class="rule"><b>Question '+(i+1)+' / 5</b><p>'+esc(q.q)+'</p>'+q.a.map((a,j)=>'<label style="display:flex;gap:8px;align-items:flex-start;margin:9px 0"><input type="radio" name="busafTraining'+i+'" value="'+j+'"> <span>'+esc(a)+'</span></label>').join('')+'</div>';});
- html+='<button class="btn" onclick="submitBusafTraining()">VALIDER MES RÉPONSES</button><button class="btn alt" onclick="setScreen(\'busafAcademy\')">← RETOUR À L’ACADÉMIE</button>';
+ let html='<div class="busaf-training-page"><section class="busaf-training-intro"><span class="busaf-training-kicker">PARCOURS D’APPRENTISSAGE</span><h2>Formation initiale — les bases de BuSAF</h2><p>Lis chaque question et sélectionne une seule réponse. Les cinq réponses sont nécessaires pour valider l’évaluation.</p></section>';
+ BUSAF_TRAINING_QUESTIONS.forEach((q,i)=>{html+='<section class="busaf-training-question"><div class="busaf-training-number">QUESTION '+(i+1)+' / 5</div><h3>'+esc(q.q)+'</h3><div class="busaf-training-answers">'+q.a.map((a,j)=>'<label class="busaf-training-answer"><input type="radio" name="busafTraining'+i+'" value="'+j+'"><span>'+esc(a)+'</span></label>').join('')+'</div></section>';});
+ html+='<div class="busaf-training-actions"><button class="btn" onclick="submitBusafTraining()">VALIDER MES RÉPONSES</button><button class="btn alt" onclick="setScreen(\'busafAcademy\')">← RETOUR À L’ACADÉMIE</button></div></div>';
  return page('📚 Formation BuSAF',html);
-}
-function submitBusafTraining(){
- let score=0,missing=[];
- BUSAF_TRAINING_QUESTIONS.forEach((q,i)=>{const v=document.querySelector('input[name="busafTraining'+i+'"]:checked');if(!v)missing.push(i+1);else if(Number(v.value)===q.correct)score++;});
- if(missing.length){alert('Réponds aux questions : '+missing.join(', ')+'.');return;}
- const passed=score===BUSAF_TRAINING_QUESTIONS.length;
- try{localStorage.setItem('busaf_training_last_result',JSON.stringify({score,total:5,passed,at:new Date().toISOString()}));}catch(e){}
- openModal(passed?'🎓 Formation réussie':'📚 Résultat de la formation',`<div class="rule"><h3>${score} / 5 bonnes réponses</h3><p>${passed?'Tu as répondu correctement aux cinq questions.':'Relis les modules de l’Académie puis recommence l’évaluation.'}</p></div><button class="btn" onclick="closeModal();setScreen('${passed?'busafAcademy':'trainingCenter'}')">${passed?'RETOURNER À L’ACADÉMIE':'RECOMMENCER'}</button>`);
 }
 
 function memberSupportRequests(){
