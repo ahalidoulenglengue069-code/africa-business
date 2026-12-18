@@ -4058,6 +4058,7 @@ function memberCertificates(){
 }
 async function loadMemberCertificates(force=false){
  if(!state.userId||!state.token||!state.profile?.id||state.busafCertificatesLoading)return;
+ if(state.busafCertificatesUserId!==state.userId){state.busafCertificates=[];state.busafCertificatesLoaded=false;state.busafCertificatesUserId=state.userId;}
  state.busafCertificatesLoading=true;
  try{
   await loadBusafFormationProgress(force);
@@ -5400,7 +5401,8 @@ window.addEventListener("unhandledrejection",e=>console.error("BuSAF:",e.reason)
      loadMemberHomeMetrics(),
      loadMemberWalletBalance(),
      loadMemberSalesProgress(),
-     loadFavoriteProducts()
+     loadFavoriteProducts(),
+     loadMemberCertificates()
     ]);
    }
   })();
@@ -5535,7 +5537,7 @@ async function start(){
       state.email=savedEmail;
       // Conserver la rubrique privée demandée dans le hash lors d'un rechargement
       // (ex. Formation ou Académie) au lieu de renvoyer systématiquement au tableau de bord.
-      const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter"];
+      const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
       state.screen=authenticatedRoutes.includes(route)?route:"member";
     }else if(route && ["public","market","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
