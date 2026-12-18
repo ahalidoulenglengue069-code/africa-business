@@ -4015,7 +4015,7 @@ async function loadBusafFormationProgress(force=false){
 function busafFormationIsValid(r=state.busafFormationProgress){return !!(r&&Array.isArray(r.modules_valides)&&[0,1,2,3,4].every(n=>r.modules_valides.map(Number).includes(n))&&String(r.certificate_path||'').trim());}
 async function busafRequireTraining(){
  try{if(busafFormationIsValid(await loadBusafFormationProgress(true)))return true;}catch(e){console.warn('Formation BuSAF:',e);}
- openModal('Formation obligatoire','<div class="notice warning">Termine l’Académie BuSAF et réussis les cinq questions avant de commencer les achats, le partage commercial ou les reventes.</div><button class="btn" onclick="closeModal();setScreen(\\'busafAcademy\\')">OUVRIR L’ACADÉMIE</button><button class="btn alt" onclick="closeModal();setScreen(\\'trainingCenter\\')">PASSER L’ÉVALUATION</button>');return false;
+ openModal('Formation obligatoire','<div class="notice warning">Termine l’Académie BuSAF et réussis les cinq questions avant de commencer les achats, le partage commercial ou les reventes.</div><button class="btn" onclick="closeModal();setScreen(\'busafAcademy\')">OUVRIR L’ACADÉMIE</button><button class="btn alt" onclick="closeModal();setScreen(\'trainingCenter\')">PASSER L’ÉVALUATION</button>');return false;
 }
 function busafCertificateHtml(kind,d){
  d=d||{};const n=esc(state.profile?.nom_complet||state.email||'Membre BuSAF'),is100=kind==='VENTES_100_TOTAL';
@@ -4041,23 +4041,24 @@ async function submitBusafTraining(){
  const expected=[0,1,0,0,0];if(answers.some((v,i)=>v!==expected[i])){openModal('Évaluation non validée','<div class="notice warning">Certaines réponses sont incorrectes. Relis l’Académie BuSAF et recommence. Aucune attestation n’a été délivrée.</div><button class="btn" onclick="closeModal()">REPRENDRE</button>');return;}
  const btn=document.querySelector('.busaf-training-actions .btn');if(btn){btn.disabled=true;btn.textContent='ENREGISTREMENT…';}
  try{
-  const old=await loadBusafFormationProgress(true);if(busafFormationIsValid(old)){openModal('Formation déjà validée','<div class="notice success">Ta formation est déjà enregistrée.</div><button class="btn" onclick="closeModal();setScreen(\\'certificates\\')">MES ATTESTATIONS</button>');return;}
+  const old=await loadBusafFormationProgress(true);if(busafFormationIsValid(old)){openModal('Formation déjà validée','<div class="notice success">Ta formation est déjà enregistrée.</div><button class="btn" onclick="closeModal();setScreen(\'certificates\')">MES ATTESTATIONS</button>');return;}
   const ref='BUSAF-FORM-'+(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)).toUpperCase(),path=state.userId+'/'+ref+'.html';
   await busafUploadCertificate('attestations-busaf',path,busafCertificateHtml('FORMATION',{reference:ref}));
   const saved=await api('/rest/v1/rpc/busaf_valider_formation',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_reponses:answers,p_certificate_path:path,p_certificate_ref:ref})});
   state.busafFormationProgress={user_id:state.userId,modules_valides:[0,1,2,3,4],certificate_path:saved?.certificate_path||path,certificate_ref:saved?.certificate_ref||ref,userId:state.userId,loadedAt:Date.now()};
-  openModal('Formation validée','<div class="notice success">Tes cinq réponses sont validées. Ton attestation est conservée dans Supabase.</div><button class="btn" onclick="closeModal();setScreen(\\'certificates\\')">CONSULTER MES ATTESTATIONS</button>');
+  openModal('Formation validée','<div class="notice success">Tes cinq réponses sont validées. Ton attestation est conservée dans Supabase.</div><button class="btn" onclick="closeModal();setScreen(\'certificates\')">CONSULTER MES ATTESTATIONS</button>');
  }catch(e){openModal('Validation impossible','<div class="notice error">'+esc(e.message||'Erreur serveur')+'</div><button class="btn" onclick="closeModal()">FERMER</button>');}
  finally{if(btn){btn.disabled=false;btn.textContent='VALIDER MES RÉPONSES';}}
 }
 function memberCertificates(){
  const r=state.busafFormationProgress,cs=Array.isArray(state.busafCertificates)?state.busafCertificates:[];
- const f=busafFormationIsValid(r)?'<article class="busaf-cert-card"><b>🎓 Attestation de formation BuSAF</b><p>Les cinq questions sont validées.</p><small>'+esc(r.certificate_ref||'')+'</small><button class="btn" onclick="busafOpenCertificate(\\'attestations-busaf\\',\\''+esc(r.certificate_path)+'\\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>':'<article class="busaf-cert-card pending"><b>📚 Formation non validée</b><p>Réussis les cinq questions pour obtenir ton attestation.</p><button class="btn" onclick="setScreen(\\'trainingCenter\\')">COMMENCER</button></article>';
- const list=cs.map(c=>'<article class="busaf-cert-card"><b>'+(c.type_attestation==='VENTES_100_TOTAL'?'🏆 Attestation commerciale — 100 ventes':'✦ Attestation commerciale — 10 ventes')+'</b><p>'+(c.type_attestation==='VENTES_100_TOTAL'?'Objectif cumulatif atteint':'Période : '+esc(c.periode))+'</p><small>'+esc(c.reference||'')+'</small><button class="btn" onclick="busafOpenCertificate(\\'attestations-commerciales-busaf\\',\\''+esc(c.storage_path)+'\\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>').join('');
+ const f=busafFormationIsValid(r)?'<article class="busaf-cert-card"><b>🎓 Attestation de formation BuSAF</b><p>Les cinq questions sont validées.</p><small>'+esc(r.certificate_ref||'')+'</small><button class="btn" onclick="busafOpenCertificate(\'attestations-busaf\',\''+esc(r.certificate_path)+'\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>':'<article class="busaf-cert-card pending"><b>📚 Formation non validée</b><p>Réussis les cinq questions pour obtenir ton attestation.</p><button class="btn" onclick="setScreen(\'trainingCenter\')">COMMENCER</button></article>';
+ const list=cs.map(c=>'<article class="busaf-cert-card"><b>'+(c.type_attestation==='VENTES_100_TOTAL'?'🏆 Attestation commerciale — 100 ventes':'✦ Attestation commerciale — 10 ventes')+'</b><p>'+(c.type_attestation==='VENTES_100_TOTAL'?'Objectif cumulatif atteint':'Période : '+esc(c.periode))+'</p><small>'+esc(c.reference||'')+'</small><button class="btn" onclick="busafOpenCertificate(\'attestations-commerciales-busaf\',\''+esc(c.storage_path)+'\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>').join('');
  return page('Mes attestations','<div class="busaf-cert-page"><section class="busaf-cert-intro"><small>RECONNAISSANCE BUSAF</small><h2>Mes attestations officielles</h2><p>Formation et distinctions commerciales conservées dans ton espace.</p></section><h3>Formation initiale</h3>'+f+'<h3>Réalisations commerciales</h3>'+(list||'<div class="empty">Aucune attestation commerciale pour le moment. Les ventes numériques confirmées sont vérifiées automatiquement.</div>')+'<div class="notice">Ouvre une attestation puis utilise Imprimer / Enregistrer en PDF dans ton navigateur pour garder une copie sur ton téléphone.</div><button class="btn alt" onclick="loadMemberCertificates(true)">ACTUALISER</button></div>');
 }
 async function loadMemberCertificates(force=false){
- if(!state.userId||!state.token||!state.profile?.id)return;
+ if(!state.userId||!state.token||!state.profile?.id||state.busafCertificatesLoading)return;
+ state.busafCertificatesLoading=true;
  try{
   await loadBusafFormationProgress(force);
   const rows=await api('/rest/v1/busaf_attestations_commerciales?select=id,type_attestation,periode,ventes_confirmees,reference,storage_path,created_at&order=created_at.desc');state.busafCertificates=Array.isArray(rows)?rows:[];
@@ -4074,8 +4075,10 @@ async function loadMemberCertificates(force=false){
    await busafUploadCertificate('attestations-commerciales-busaf',path,busafCertificateHtml('VENTES_100_TOTAL',{reference:ref}));
    const saved=await api('/rest/v1/rpc/busaf_enregistrer_attestation_commerciale',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_type_attestation:'VENTES_100_TOTAL',p_periode:'CUMUL',p_storage_path:path})});if(saved)state.busafCertificates.unshift(saved);
   }
+  state.busafCertificatesLoaded=true;
   if(state.screen==='certificates')render();
  }catch(e){console.warn('Attestations BuSAF:',e);state.busafCertificatesError=e.message||'Chargement impossible';}
+ finally{state.busafCertificatesLoading=false;}
 }
 
 function memberSupportRequests(){
@@ -5363,7 +5366,7 @@ function render(){
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
      if(state.screen==="member"||state.screen==="partner")setTimeout(()=>loadMemberSalesProgress(),0);
     if(state.screen==="memberSupportRequests"&&!state.memberSupportLoaded)setTimeout(()=>refreshMemberSupport(),0);
-    if(state.screen==="certificates")setTimeout(()=>loadMemberCertificates(),0);
+    if(state.screen==="certificates"&&!state.busafCertificatesLoaded&&!state.busafCertificatesLoading)setTimeout(()=>loadMemberCertificates(),0);
    }
  }
 }
