@@ -29,12 +29,10 @@ button,.card,.hero,.rule,.profile-section-card,.founder-app{min-width:0}
 .profile-actions-grid>*{min-width:0;overflow-wrap:anywhere}
 .profile-summary-grid>*{min-width:0}
 html,body{margin:0;padding:0;background:var(--light);color:var(--text);font-family:Arial,Helvetica,sans-serif}
-.busaf-boot{min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:24px;text-align:center;color:#4c4036;background:#fbf8f2}
-.busaf-boot-mark{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#eee3d2;color:#765b3b;font-size:30px;font-weight:900}
-.busaf-boot>strong{font-size:25px;letter-spacing:.4px}.busaf-boot>span,.busaf-boot>small{color:#887d70;font-size:13px}
-.busaf-boot-track{width:min(190px,65vw);height:4px;border-radius:9px;background:#e9e1d6;overflow:hidden;margin:9px 0 2px}
-.busaf-boot-track i{display:block;width:42%;height:100%;border-radius:9px;background:#a88a64;animation:busafBootProgress 1.15s ease-in-out infinite alternate}
-@keyframes busafBootProgress{from{transform:translateX(-10%)}to{transform:translateX(145%)}}
+.busaf-boot{min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#fbf8f2;color:#765b3b}
+.busaf-boot-mark{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#eee3d2;color:#765b3b;font-size:30px;font-weight:900;box-shadow:0 5px 18px #765b3b12}
+.busaf-boot-spinner{width:25px;height:25px;border:3px solid #e9e1d6;border-top-color:#a88a64;border-right-color:#a88a64;border-radius:50%;animation:busafBootSpin .8s linear infinite}
+@keyframes busafBootSpin{to{transform:rotate(360deg)}}
 
 body{min-height:100vh}
 button,input,textarea,select{font:inherit}
@@ -2320,7 +2318,7 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 <style id="busaf-certificates-theme">#app .busaf-cert-page{display:grid;gap:13px;color:#44372c}#app .busaf-cert-intro{background:linear-gradient(135deg,#faf7f0,#eee5d7)!important;border:1px solid #d8c8b1!important;border-radius:18px;padding:18px!important;color:#44372c!important}#app .busaf-cert-intro small{font:800 10px Arial;letter-spacing:2px;color:#8b704e}#app .busaf-cert-intro h2{font-size:21px;color:#493a2c;margin:7px 0}#app .busaf-cert-intro p{color:#665747;line-height:1.6}#app .busaf-cert-page>h3{font-size:15px;color:#5c4936;margin:8px 0 0}#app .busaf-cert-card{display:grid;gap:8px;background:#fffdf9;border:1px solid #e1d7c9;border-radius:15px;padding:14px;color:#44372c}#app .busaf-cert-card b{color:#493a2c;font-size:14px}#app .busaf-cert-card p{margin:4px 0;color:#6c5c4b;font-size:12px;line-height:1.45}#app .busaf-cert-card small{color:#8b765e;font-size:10px;overflow-wrap:anywhere}#app .busaf-cert-card.pending{border-style:dashed;background:#fbfaf7}#app .busaf-goal-card{display:grid;gap:9px;background:#fffdf9;border:1px solid #dfd3c2;border-radius:16px;padding:15px;color:#44372c}#app .busaf-goal-head{display:flex;align-items:center;gap:9px}#app .busaf-goal-icon{width:38px;height:38px;border-radius:12px;background:#f1e9dc;display:grid;place-items:center;font-size:20px}#app .busaf-goal-title{font-weight:800;color:#493a2c;font-size:14px}#app .busaf-goal-sub{font-size:12px;color:#756553;line-height:1.5}#app .busaf-goal-count{font-size:25px;font-weight:850;letter-spacing:-.5px;color:#493a2c}#app .busaf-goal-track{height:8px;background:#eee8df;border-radius:99px;overflow:hidden}#app .busaf-goal-fill{height:100%;background:#94754f;border-radius:99px;max-width:100%}#app .busaf-goal-state{font-size:11px;color:#80694e;font-weight:700}#app .busaf-goal-card .btn{width:100%;margin-top:2px}</style>
 </head>
 <body>
-<div id="app" class="app"><main class="busaf-boot" role="status" aria-live="polite"><div class="busaf-boot-mark">B</div><strong>BuSAF</strong><span>Business Africain</span><div class="busaf-boot-track"><i></i></div><small>Ouverture de votre espace…</small></main></div>
+<div id="app" class="app"><main class="busaf-boot" role="status" aria-label="Chargement de BuSAF"><div class="busaf-boot-mark" aria-hidden="true">B</div><div class="busaf-boot-spinner" aria-hidden="true"></div></main></div>
 <div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div id="modalbox" class="modalbox"></div></div>
 
 <!-- Secours de démarrage : évite un écran blanc si le script principal rencontre une erreur. -->
