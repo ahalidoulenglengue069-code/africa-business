@@ -2217,6 +2217,18 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 #app .busaf-academy-page .btn{margin-top:13px!important}
 @media(max-width:420px){#app .busaf-academy-page .rule{padding:14px!important}#app .busaf-academy-page .rule p{font-size:13px!important}}
 </style>
+<style id="busaf-support-member-theme">
+#app .support-member-page{display:grid;gap:14px;color:#263448}
+#app .support-member-hero{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid #d9e5f0;border-radius:19px;background:linear-gradient(135deg,#f0f6fc,#fff);box-shadow:0 6px 20px rgba(26,48,76,.06)}
+#app .support-member-hero>span{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:15px;background:#e1ebf6;font-size:25px}
+#app .support-member-hero h3{margin:0 0 7px;color:#244b78;font-size:18px}
+#app .support-member-hero p,#app .support-member-actions p{margin:0;color:#4b5d72;font-size:14px;line-height:1.65}
+#app .support-member-actions{display:grid;gap:12px}
+#app .support-member-actions>div{padding:17px;border:1px solid #e0e7ef;border-radius:17px;background:#fff;box-shadow:0 5px 16px rgba(26,48,76,.05)}
+#app .support-member-actions b{display:block;margin-bottom:7px;color:#294d72;font-size:16px}
+#app .support-member-actions .btn{margin-top:13px}
+#app .support-member-page .btn{min-height:44px}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -3810,7 +3822,10 @@ function openContactModal(){openModal('📞 Demande de contact',`<label>Sujet de
 async function sendContactRequest(){const sujet=(document.getElementById('contactSujet')?.value||'Autre demande').trim();const objet=(document.getElementById('contactObjet')?.value||'').trim();const message=(document.getElementById('contactMsg')?.value||'').trim();if(!objet||!message){alert('Choisis un objet et écris ton message avant l’envoi.');return;}if(!state.userId||!state.profile?.id){alert('Connecte-toi à ton compte BuSAF pour envoyer une demande suivie par le centre de contact.');closeModal();setScreen('login');return;}const btn=document.getElementById('sendContactBtn');if(btn){btn.disabled=true;btn.textContent='ENVOI EN COURS…';}try{await api('/rest/v1/busaf_contact_requests',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({profil_id:state.profile.id,nom:state.profile.nom_complet||'',email:state.email||'',objet:'['+sujet+'] '+objet,message:message,statut:'nouvelle'})});closeModal();alert('Demande enregistrée dans le centre de contact BuSAF.');}catch(e){if(btn){btn.disabled=false;btn.textContent='ENVOYER LA DEMANDE';}alert('Échec : la demande n’a pas été enregistrée. Vérifie ta connexion et réessaie.');console.error('Erreur demande contact BuSAF:',e);}}
 
 async function loadSupportRequests(founder){
- const rows=await api('/rest/v1/busaf_contact_requests?select=id,profil_id,nom,email,objet,message,statut,created_at,reponse,repondu_le&order=created_at.desc&limit=200');
+ const ownProfileId=state.profile?.id;
+ if(!founder&&!ownProfileId)throw new Error('Profil membre indisponible. Reconnecte-toi puis réessaie.');
+ const filter=founder?'':'&profil_id=eq.'+encodeURIComponent(ownProfileId);
+ const rows=await api('/rest/v1/busaf_contact_requests?select=id,profil_id,nom,email,objet,message,statut,created_at,reponse,repondu_le&order=created_at.desc&limit=200'+filter);
  state.supportRequests=Array.isArray(rows)?rows:[];if(founder)state.founderSupportLoaded=true;else state.memberSupportLoaded=true;
  if(founder){
   const ids=[...new Set(state.supportRequests.map(x=>x.profil_id).filter(Boolean))];
@@ -5004,7 +5019,11 @@ function deleteAllNotifications(){
 function memberRules(){return publicRules();}
 function memberHelp(){return page("❓ Aide",`<div class="rule"><h3>👤 Compte</h3><p>Créer, connecter, modifier et déconnecter le compte.</p><button class="btn alt" onclick="setScreen('account')">MON COMPTE</button></div><div class="rule"><h3>🛒 Marché</h3><p>Acheter, revendre directement ou ajouter au Stock BuSAF.</p><button class="btn alt" onclick="setScreen('market')">MARCHÉ</button></div><div class="rule"><h3>📦 Stock BuSAF</h3><p>Les produits achetés et confirmés sont ajoutés automatiquement au stock.</p><button class="btn alt" onclick="setScreen('stockMarket')">MON STOCK</button></div><div class="rule"><h3>👥 Invitations</h3><p>Tout membre connecté peut partager son code ou son lien, sans achat préalable.</p><button class="btn alt" onclick="setScreen('invites')">MES INVITÉS</button></div><div class="rule"><h3>💰 Bénéfices / commissions</h3><p>Consulte les bénéfices vendeur, les commissions et les montants confirmés.</p><button class="btn alt" onclick="setScreen('profits')">BÉNÉFICES</button><button class="btn alt" onclick="setScreen('commissions')">COMMISSIONS</button></div><div class="rule"><h3>⭐ Progression</h3><p>10 ventes dans le mois pour Partner ; ${Number(state.benefitRate||40)} % de bénéfice vendeur sur une revente validée ; 7 % pour le parrain direct ; 100 ventes validées = 25 000 FCFA par mois pendant 3 mois.</p><button class="btn alt" onclick="setScreen('partner')">PARTNER</button><button class="btn alt" onclick="setScreen('memberBenefits')">AVANTAGES</button></div><div class="rule"><h3>💳 Portefeuille</h3><p>Les dépôts et retraits du Compte Marché sont suivis dans ton portefeuille.</p><button class="btn alt" onclick="setScreen('money')">DÉPÔT / RETRAIT</button></div><button class="btn" onclick="setScreen('contact')">CONTACTER BuSAF</button><button class="btn alt" onclick="setScreen('memberSupportRequests')">📨 SUIVRE MES DEMANDES</button>`);}
 function memberPrivacy(){return publicPrivacy();}
-function memberContact(){return publicContact();}
+function memberContact(){return page('📨 Réclamations & aide',`
+ <div class="support-member-page">
+  <section class="support-member-hero"><span>🛟</span><div><h3>Centre d’assistance BuSAF</h3><p>Une difficulté avec ton compte, une commande, un paiement ou tes commissions ? Envoie une demande détaillée. Tu pourras ensuite suivre son traitement et lire la réponse du fondateur.</p></div></section>
+  <section class="support-member-actions"><div><b>✉️ Nouvelle demande</b><p>Explique clairement le problème rencontré. N’indique jamais ton mot de passe ni tes codes secrets.</p><button class="btn" onclick="openContactModal()">ÉCRIRE AU SUPPORT →</button></div><div><b>📋 Mes demandes</b><p>Retrouve tes demandes envoyées, leur statut et les réponses reçues.</p><button class="btn alt" onclick="setScreen('memberSupportRequests')">SUIVRE MES DEMANDES →</button></div></section>
+ </div>`);}
 function memberHow(){return publicHow();}
 
 function publicQuick(){
@@ -5132,6 +5151,7 @@ function render(){
     content=(map[state.screen]||memberHome)();
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
      if(state.screen==="member"||state.screen==="partner")setTimeout(()=>loadMemberSalesProgress(),0);
+    if(state.screen==="memberSupportRequests"&&!state.memberSupportLoaded)setTimeout(()=>refreshMemberSupport(),0);
    }
  }
 }
