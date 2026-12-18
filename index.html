@@ -4195,15 +4195,24 @@ function loadMarketCatalog(force=false){
  state.marketCatalogPromise=request;
  return request;
 }
+let busafConfirmedPurchasesSyncPromise=null;
+let busafConfirmedPurchasesSyncAt=0;
 async function syncConfirmedMarketPurchases(){
  if(!state.userId||!state.token||!state.profile?.id)return;
- try{
+ if(busafConfirmedPurchasesSyncPromise)return busafConfirmedPurchasesSyncPromise;
+ const now=Date.now();
+ if(now-busafConfirmedPurchasesSyncAt<20000)return;
+ busafConfirmedPurchasesSyncAt=now;
+ const profileId=String(state.profile.id);
+ const task=(async()=>{
+  try{
    // Le catalogue et la restauration Auth démarrent en parallèle.
    // Attendre le catalogue évite de manquer les achats confirmés si la requête
    // des ventes termine avant celle des produits.
    await loadMarketCatalog();
-   const rows=await api(`/rest/v1/ventes?acheteur_id=eq.${encodeURIComponent(state.profile.id)}&statut=eq.confirmee&select=id,produit_id,montant,reference,date_vente&order=date_vente.asc`);
-   if(!Array.isArray(rows))return;
+   if(String(state.profile?.id||"")!==profileId)return;
+   const rows=await api(`/rest/v1/ventes?acheteur_id=eq.${encodeURIComponent(profileId)}&statut=eq.confirmee&select=id,produit_id,montant,reference,date_vente&order=date_vente.asc`);
+   if(!Array.isArray(rows)||String(state.profile?.id||"")!==profileId)return;
    let changed=false;
    for(const sale of rows){
      const key=String(sale.id);
@@ -4219,7 +4228,10 @@ async function syncConfirmedMarketPurchases(){
      changed=true;
    }
    if(changed)saveState();
- }catch(e){console.warn("Synchronisation des achats BuSAF:",e);}
+  }catch(e){console.warn("Synchronisation des achats BuSAF:",e);}
+ })();
+ busafConfirmedPurchasesSyncPromise=task;
+ try{return await task;}finally{if(busafConfirmedPurchasesSyncPromise===task)busafConfirmedPurchasesSyncPromise=null;}
 }
 function memberMarket(){
  const all=marketCatalogProducts();
@@ -5592,6 +5604,7 @@ async function start(){
         if(!window.busafSyncTimer)window.busafSyncTimer=setInterval(()=>{
           syncSharedBusafEvents();
           refreshActiveWorkspaceData();
+          syncConfirmedMarketPurchases();
         },25000);
       }
       return authenticated;
