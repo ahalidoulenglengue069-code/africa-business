@@ -5190,7 +5190,7 @@ function memberStockMarket(){
  return page("📦 Mon Stock BuSAF",'<div class="busaf-stock-page"><header class="busaf-stock-intro"><span>ESPACE VENDEUR</span><h2>Mon Stock BuSAF</h2><p>Retrouve tes produits numériques confirmés et prépare tes demandes de revente.</p><div class="busaf-stock-total"><small>Unités disponibles</small><strong>'+Number(state.marketStock||0)+'</strong></div></header><div class="busaf-stock-note">🔒 Seuls les achats confirmés sont ajoutés au dépôt. Une revente reste en attente jusqu’à sa validation par le fondateur.</div><section class="busaf-stock-items"><div class="busaf-stock-section-title"><h3>Mes produits disponibles</h3><span>'+items.length+' produit(s)</span></div>'+content+'</section><section class="rule busaf-stock-history"><div class="busaf-stock-section-title"><h3>📋 Historique de mes reventes</h3></div><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">↻ ACTUALISER L’HISTORIQUE</button></section></div>');
 }
 
-async function shareMarketProduct(productId){
+async async function shareMarketProduct(productId){
  if(!(await busafRequireTraining()))return;
  const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(productId));
  if(!p){openModal('Produit indisponible','<div class="notice warning">Recharge le Marché pour partager ce produit.</div>');return;}
