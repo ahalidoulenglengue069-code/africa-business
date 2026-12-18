@@ -2310,6 +2310,7 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 #app .busaf-stock-history strong{color:#294b70!important}
 @media(max-width:560px){#app .busaf-stock-intro{padding:16px}#app .busaf-stock-card{padding:14px}}
 </style>
+<style id="busaf-certificates-theme">#app .busaf-cert-page{display:grid;gap:13px;color:#44372c}#app .busaf-cert-intro{background:linear-gradient(135deg,#faf7f0,#eee5d7)!important;border:1px solid #d8c8b1!important;border-radius:18px;padding:18px!important;color:#44372c!important}#app .busaf-cert-intro small{font:800 10px Arial;letter-spacing:2px;color:#8b704e}#app .busaf-cert-intro h2{font-size:21px;color:#493a2c;margin:7px 0}#app .busaf-cert-intro p{color:#665747;line-height:1.6}#app .busaf-cert-page>h3{font-size:15px;color:#5c4936;margin:8px 0 0}#app .busaf-cert-card{display:grid;gap:8px;background:#fffdf9;border:1px solid #e1d7c9;border-radius:15px;padding:14px;color:#44372c}#app .busaf-cert-card b{color:#493a2c;font-size:14px}#app .busaf-cert-card p{margin:4px 0;color:#6c5c4b;font-size:12px;line-height:1.45}#app .busaf-cert-card small{color:#8b765e;font-size:10px;overflow-wrap:anywhere}#app .busaf-cert-card.pending{border-style:dashed;background:#fbfaf7}</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -2570,7 +2571,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter"];
+ const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -2598,6 +2599,7 @@ function setScreen(screen){
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
  if(screen==="memberSupportRequests" && state.userId&&!isFounder())refreshMemberSupport();
+ if(screen==="certificates" && state.userId&&!isFounder())loadMemberCertificates(true);
  if(screen==="founderStocks" && isFounder())loadFounderStocks();
  if(screen==="commissions" && state.userId)loadMemberCommissions();
  if(screen==="profits" && state.userId)loadMemberProfits();
@@ -3759,6 +3761,7 @@ function memberHome(){
   ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites'],
   ['busafAcademy','🎓','Académie BuSAF','Apprentissage et accompagnement','tile-progress'],
   ['trainingCenter','📚','Formation','Parcours et évaluation initiale','tile-stock'],
+  ['certificates','🏅','Mes attestations','Formation et distinctions commerciales','tile-progress'],
   ['contact','📨','Réclamations & aide','Écrire au support et suivre les réponses','tile-orders']
  ];
  return `<div class="member-v2 member-hub">
@@ -4001,6 +4004,80 @@ function trainingCenter(){
  return page('📚 Formation BuSAF',html);
 }
 
+
+/* ===== Formation initiale et attestations BuSAF ===== */
+async function loadBusafFormationProgress(force=false){
+ if(!state.userId||!state.token)return null;
+ const c=state.busafFormationProgress;if(!force&&c&&c.userId===state.userId&&Date.now()-c.loadedAt<30000)return c;
+ const rows=await api('/rest/v1/busaf_formation_progress?select=user_id,modules_valides,certificate_path,certificate_ref,certificate_created_at&user_id=eq.'+encodeURIComponent(state.userId)+'&limit=1');
+ const row=Array.isArray(rows)?rows[0]||null:null;state.busafFormationProgress=row?Object.assign({},row,{userId:state.userId,loadedAt:Date.now()}):null;return state.busafFormationProgress;
+}
+function busafFormationIsValid(r=state.busafFormationProgress){return !!(r&&Array.isArray(r.modules_valides)&&[0,1,2,3,4].every(n=>r.modules_valides.map(Number).includes(n))&&String(r.certificate_path||'').trim());}
+async function busafRequireTraining(){
+ try{if(busafFormationIsValid(await loadBusafFormationProgress(true)))return true;}catch(e){console.warn('Formation BuSAF:',e);}
+ openModal('Formation obligatoire','<div class="notice warning">Termine l’Académie BuSAF et réussis les cinq questions avant de commencer les achats, le partage commercial ou les reventes.</div><button class="btn" onclick="closeModal();setScreen(\\'busafAcademy\\')">OUVRIR L’ACADÉMIE</button><button class="btn alt" onclick="closeModal();setScreen(\\'trainingCenter\\')">PASSER L’ÉVALUATION</button>');return false;
+}
+function busafCertificateHtml(kind,d){
+ d=d||{};const n=esc(state.profile?.nom_complet||state.email||'Membre BuSAF'),is100=kind==='VENTES_100_TOTAL';
+ const title=kind==='FORMATION'?'ATTESTATION DE FORMATION':(is100?'ATTESTATION D’EXCELLENCE COMMERCIALE':'ATTESTATION DE PERFORMANCE COMMERCIALE');
+ const body=kind==='FORMATION'?'a suivi le parcours de l’Académie BuSAF et réussi les cinq questions de validation.':(is100?'a atteint 100 ventes de produits numériques confirmées et validées sur BuSAF.':'a réalisé au moins 10 ventes de produits numériques confirmées et validées pendant le mois '+esc(d.periode||'')+'.');
+ return '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>*{box-sizing:border-box}body{margin:0;padding:28px;background:#f1eee8;color:#40352c;font-family:Georgia,serif}.sheet{max-width:900px;min-height:620px;margin:auto;padding:42px;border:9px double #8d7150;background:linear-gradient(145deg,#fffdf8,#f7f1e6);text-align:center}.brand{font:800 13px Arial;letter-spacing:5px;color:#70573e}.mark{width:62px;height:62px;border:2px solid #9b7a4f;border-radius:50%;margin:12px auto;display:grid;place-items:center;font:900 28px Arial;color:#70573e}.eyebrow{font:700 11px Arial;letter-spacing:3px;color:#98784f;margin-top:24px}.title{font-size:clamp(25px,5vw,42px);color:#493728;margin:12px 0}.line{width:110px;height:2px;background:#a8895f;margin:20px auto}.person{font-size:30px;font-weight:bold;color:#59432f;margin:22px}.statement{max-width:650px;margin:auto;font-size:18px;line-height:1.8}.badge{display:inline-block;margin:24px;padding:10px 22px;border:1px solid #a98a61;color:#6e5439;font:800 11px Arial;letter-spacing:2px}.bottom{display:flex;justify-content:space-between;gap:25px;margin-top:38px;text-align:left;font:12px Arial;color:#6c5b49}.sign{text-align:center;min-width:220px;border-top:1px solid #a98a61;padding-top:9px}@media(max-width:600px){body{padding:8px}.sheet{padding:30px 18px}.bottom{flex-direction:column;align-items:center}.person{font-size:24px}}@media print{body{padding:0;background:white}}</style><body><main class="sheet"><div class="brand">BUSINESS AFRICAIN</div><div class="mark">B</div><div class="eyebrow">RECONNAISSANCE OFFICIELLE • BUSAF</div><h1 class="title">'+title+'</h1><div class="line"></div><p>La plateforme BuSAF certifie que</p><div class="person">'+n+'</div><p class="statement">'+body+'</p><div class="badge">'+(is100?'DISTINCTION SUPÉRIEURE':'RECONNAISSANCE OFFICIELLE')+'</div><div class="bottom"><div>Émise le<br>'+esc(d.date||new Date().toLocaleDateString('fr-FR'))+'<br><br>Référence<br>'+esc(d.reference||'')+'</div><div class="sign">'+(is100?'Signature numérique du fondateur<br>Halidou Lenglengué':'Académie BuSAF<br>Business Africain')+'</div></div></main></body></html>';
+}
+async function busafUploadCertificate(bucket,path,html){
+ const r=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':'text/html; charset=utf-8','x-upsert':'false'},body:html});
+ const t=await r.text();if(!r.ok)throw new Error(t||'Enregistrement de l’attestation impossible.');
+}
+async function busafOpenCertificate(bucket,path){
+ if(!state.token||!path)throw Error('Attestation indisponible.');
+ const r=await fetch(SUPABASE_URL+'/storage/v1/object/sign/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+ const t=await r.text();let d={};try{d=t?JSON.parse(t):{};}catch(e){}
+ if(!r.ok)throw Error(d.message||d.error||t||'Lien sécurisé indisponible.');
+ const u=d.signedURL||d.signedUrl;if(!u)throw Error('Lien sécurisé absent.');
+ window.open(u.startsWith('http')?u:SUPABASE_URL+(u.startsWith('/')?u:'/'+u),'_blank','noopener');
+}
+async function submitBusafTraining(){
+ if(!state.userId||!state.token){openModal('Connexion requise','<div class="notice warning">Connecte-toi pour valider ta formation.</div>');return;}
+ const answers=[];for(let i=0;i<5;i++){const el=document.querySelector('input[name="busafTraining'+i+'"]:checked');if(!el){alert('Réponds aux cinq questions.');return;}answers.push(Number(el.value));}
+ const expected=[0,1,0,0,0];if(answers.some((v,i)=>v!==expected[i])){openModal('Évaluation non validée','<div class="notice warning">Certaines réponses sont incorrectes. Relis l’Académie BuSAF et recommence. Aucune attestation n’a été délivrée.</div><button class="btn" onclick="closeModal()">REPRENDRE</button>');return;}
+ const btn=document.querySelector('.busaf-training-actions .btn');if(btn){btn.disabled=true;btn.textContent='ENREGISTREMENT…';}
+ try{
+  const old=await loadBusafFormationProgress(true);if(busafFormationIsValid(old)){openModal('Formation déjà validée','<div class="notice success">Ta formation est déjà enregistrée.</div><button class="btn" onclick="closeModal();setScreen(\\'certificates\\')">MES ATTESTATIONS</button>');return;}
+  const ref='BUSAF-FORM-'+(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)).toUpperCase(),path=state.userId+'/'+ref+'.html';
+  await busafUploadCertificate('attestations-busaf',path,busafCertificateHtml('FORMATION',{reference:ref}));
+  const saved=await api('/rest/v1/rpc/busaf_valider_formation',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_reponses:answers,p_certificate_path:path,p_certificate_ref:ref})});
+  state.busafFormationProgress={user_id:state.userId,modules_valides:[0,1,2,3,4],certificate_path:saved?.certificate_path||path,certificate_ref:saved?.certificate_ref||ref,userId:state.userId,loadedAt:Date.now()};
+  openModal('Formation validée','<div class="notice success">Tes cinq réponses sont validées. Ton attestation est conservée dans Supabase.</div><button class="btn" onclick="closeModal();setScreen(\\'certificates\\')">CONSULTER MES ATTESTATIONS</button>');
+ }catch(e){openModal('Validation impossible','<div class="notice error">'+esc(e.message||'Erreur serveur')+'</div><button class="btn" onclick="closeModal()">FERMER</button>');}
+ finally{if(btn){btn.disabled=false;btn.textContent='VALIDER MES RÉPONSES';}}
+}
+function memberCertificates(){
+ const r=state.busafFormationProgress,cs=Array.isArray(state.busafCertificates)?state.busafCertificates:[];
+ const f=busafFormationIsValid(r)?'<article class="busaf-cert-card"><b>🎓 Attestation de formation BuSAF</b><p>Les cinq questions sont validées.</p><small>'+esc(r.certificate_ref||'')+'</small><button class="btn" onclick="busafOpenCertificate(\\'attestations-busaf\\',\\''+esc(r.certificate_path)+'\\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>':'<article class="busaf-cert-card pending"><b>📚 Formation non validée</b><p>Réussis les cinq questions pour obtenir ton attestation.</p><button class="btn" onclick="setScreen(\\'trainingCenter\\')">COMMENCER</button></article>';
+ const list=cs.map(c=>'<article class="busaf-cert-card"><b>'+(c.type_attestation==='VENTES_100_TOTAL'?'🏆 Attestation commerciale — 100 ventes':'✦ Attestation commerciale — 10 ventes')+'</b><p>'+(c.type_attestation==='VENTES_100_TOTAL'?'Objectif cumulatif atteint':'Période : '+esc(c.periode))+'</p><small>'+esc(c.reference||'')+'</small><button class="btn" onclick="busafOpenCertificate(\\'attestations-commerciales-busaf\\',\\''+esc(c.storage_path)+'\\').catch(e=>alert(e.message))">OUVRIR / IMPRIMER</button></article>').join('');
+ return page('Mes attestations','<div class="busaf-cert-page"><section class="busaf-cert-intro"><small>RECONNAISSANCE BUSAF</small><h2>Mes attestations officielles</h2><p>Formation et distinctions commerciales conservées dans ton espace.</p></section><h3>Formation initiale</h3>'+f+'<h3>Réalisations commerciales</h3>'+(list||'<div class="empty">Aucune attestation commerciale pour le moment. Les ventes numériques confirmées sont vérifiées automatiquement.</div>')+'<div class="notice">Ouvre une attestation puis utilise Imprimer / Enregistrer en PDF dans ton navigateur pour garder une copie sur ton téléphone.</div><button class="btn alt" onclick="loadMemberCertificates(true)">ACTUALISER</button></div>');
+}
+async function loadMemberCertificates(force=false){
+ if(!state.userId||!state.token||!state.profile?.id)return;
+ try{
+  await loadBusafFormationProgress(force);
+  const rows=await api('/rest/v1/busaf_attestations_commerciales?select=id,type_attestation,periode,ventes_confirmees,reference,storage_path,created_at&order=created_at.desc');state.busafCertificates=Array.isArray(rows)?rows:[];
+  const data=await api('/rest/v1/rpc/busaf_mes_stats_attestations',{method:'POST',body:'{}',timeoutMs:15000}),stats=Array.isArray(data)?data[0]:data;
+  const months=Array.isArray(stats?.mois_qualifies)?stats.mois_qualifies:[];
+  for(const m of months){
+   const period=String(m?.periode||'');if(!period||state.busafCertificates.some(c=>c.type_attestation==='VENTES_10_MOIS'&&c.periode===period))continue;
+   const ref='BUSAF-COM-'+(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)).toUpperCase(),path=state.userId+'/'+ref+'.html';
+   await busafUploadCertificate('attestations-commerciales-busaf',path,busafCertificateHtml('VENTES_10_MOIS',{reference:ref,periode:period}));
+   const saved=await api('/rest/v1/rpc/busaf_enregistrer_attestation_commerciale',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_type_attestation:'VENTES_10_MOIS',p_periode:period,p_storage_path:path})});if(saved)state.busafCertificates.unshift(saved);
+  }
+  if(Number(stats?.ventes_total||0)>=100&&!state.busafCertificates.some(c=>c.type_attestation==='VENTES_100_TOTAL')){
+   const ref='BUSAF-COM-'+(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)).toUpperCase(),path=state.userId+'/'+ref+'.html';
+   await busafUploadCertificate('attestations-commerciales-busaf',path,busafCertificateHtml('VENTES_100_TOTAL',{reference:ref}));
+   const saved=await api('/rest/v1/rpc/busaf_enregistrer_attestation_commerciale',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_type_attestation:'VENTES_100_TOTAL',p_periode:'CUMUL',p_storage_path:path})});if(saved)state.busafCertificates.unshift(saved);
+  }
+  if(state.screen==='certificates')render();
+ }catch(e){console.warn('Attestations BuSAF:',e);state.busafCertificatesError=e.message||'Chargement impossible';}
+}
+
 function memberSupportRequests(){
  const rows=state.supportRequests||[];let html='<button class="btn alt" onclick="refreshMemberSupport()">↻ ACTUALISER</button>';
  if(!rows.length)html+='<div class="rule">Tu n’as pas encore envoyé de demande.</div>';
@@ -4168,6 +4245,7 @@ async function startMarketPurchase(productId){
    openModal('🔐 Connexion requise',`<div class="notice warning busaf-login-required-message" style="display:block!important;visibility:visible!important;opacity:1!important;height:auto!important;min-height:64px!important;padding:14px!important;margin:12px 0 16px!important;background:#fff8e5!important;border:1px solid #e8d69c!important;border-radius:13px!important;color:#493714!important;font-size:15px!important;font-weight:700!important;line-height:1.55!important;white-space:normal!important;overflow:visible!important">👉 Connecte-toi à ton compte BuSAF pour acheter un produit du Marché. 👈</div><button class="btn" style="display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:44px!important;margin:8px 0!important" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" style="display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:44px!important;margin:8px 0!important" onclick="closeModal()">ANNULER</button>`);
    return;
  }
+ if(!(await busafRequireTraining()))return;
  const product=(state.marketCatalog||[]).find(x=>String(x.id)===String(productId));
  if(!product)return;
  try{
@@ -5039,6 +5117,7 @@ function confirmStockSale(productId,inputId){
  openModal("Confirmer la vente",`<div class="rule"><strong>${esc(item.name)}</strong><br>Quantité : ${qty}<br>Total : ${money(item.price*qty)}</div><label>Nom du client</label><input id="stockCustomer"><label>Mode de paiement</label><select id="stockPayment"><option>Orange Money</option><option>Wave</option><option>Moov Money</option><option>Telecel Money</option><option>Autre</option></select><button class="btn" onclick="finalizeStockSale('${String(productId).replace(/'/g,"\\\\'")}',${qty})">VALIDER LA VENTE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function finalizeStockSale(productId,qty){
+ if(!(await busafRequireTraining()))return;
  const item=state.marketStockItems.find(x=>String(x.productId)===String(productId));
  const customer=document.getElementById("stockCustomer")?.value.trim();
  const pm=document.getElementById("stockPayment")?.value;
@@ -5103,7 +5182,8 @@ function memberStockMarket(){
  return page("📦 Mon Stock BuSAF",'<div class="busaf-stock-page"><header class="busaf-stock-intro"><span>ESPACE VENDEUR</span><h2>Mon Stock BuSAF</h2><p>Retrouve tes produits numériques confirmés et prépare tes demandes de revente.</p><div class="busaf-stock-total"><small>Unités disponibles</small><strong>'+Number(state.marketStock||0)+'</strong></div></header><div class="busaf-stock-note">🔒 Seuls les achats confirmés sont ajoutés au dépôt. Une revente reste en attente jusqu’à sa validation par le fondateur.</div><section class="busaf-stock-items"><div class="busaf-stock-section-title"><h3>Mes produits disponibles</h3><span>'+items.length+' produit(s)</span></div>'+content+'</section><section class="rule busaf-stock-history"><div class="busaf-stock-section-title"><h3>📋 Historique de mes reventes</h3></div><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">↻ ACTUALISER L’HISTORIQUE</button></section></div>');
 }
 
-function shareMarketProduct(productId){
+async function shareMarketProduct(productId){
+ if(!(await busafRequireTraining()))return;
  const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(productId));
  if(!p){openModal('Produit indisponible','<div class="notice warning">Recharge le Marché pour partager ce produit.</div>');return;}
  if(!canInvite()){openModal('Connexion requise','<div class="notice warning">Connecte-toi pour partager un produit avec ton code de parrainage.</div><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
@@ -5203,7 +5283,7 @@ function render(){
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
    account:"account",profits:"profits",commissions:"commissions",partner:"partner",
    memberBenefits:"benefits",stockMarket:"stockMarket",
-   busafAcademy:"academy",trainingCenter:"training",
+   busafAcademy:"academy",trainingCenter:"training",certificates:"certificates",
    notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
@@ -5276,13 +5356,14 @@ function render(){
      member:memberHome,market:memberMarket,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
-     busafAcademy:busafAcademy,trainingCenter:trainingCenter,
+     busafAcademy:busafAcademy,trainingCenter:trainingCenter,certificates:memberCertificates,
      rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
     };
     content=(map[state.screen]||memberHome)();
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
      if(state.screen==="member"||state.screen==="partner")setTimeout(()=>loadMemberSalesProgress(),0);
     if(state.screen==="memberSupportRequests"&&!state.memberSupportLoaded)setTimeout(()=>refreshMemberSupport(),0);
+    if(state.screen==="certificates")setTimeout(()=>loadMemberCertificates(),0);
    }
  }
 }
