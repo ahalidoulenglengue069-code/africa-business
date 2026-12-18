@@ -5161,6 +5161,7 @@ function render(){
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
    account:"account",profits:"profits",commissions:"commissions",partner:"partner",
    memberBenefits:"benefits",stockMarket:"stockMarket",
+   busafAcademy:"academy",trainingCenter:"training",
    notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
@@ -5406,7 +5407,10 @@ async function start(){
       state.userId=savedUserId;
       state.token=savedAccess;
       state.email=savedEmail;
-      state.screen="member";
+      // Conserver la rubrique privée demandée dans le hash lors d'un rechargement
+      // (ex. Formation ou Académie) au lieu de renvoyer systématiquement au tableau de bord.
+      const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter"];
+      state.screen=authenticatedRoutes.includes(route)?route:"member";
     }else if(route && ["public","market","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
     }else{
