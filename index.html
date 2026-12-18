@@ -2776,7 +2776,7 @@ async function restoreAuthenticatedSessionCore(){
     let user=null;
     if(storedToken){
       state.token=storedToken;
-      try{ user=await api("/auth/v1/user",{method:"GET",timeoutMs:12000}); }
+      try{ user=await api("/auth/v1/user",{method:"GET",timeoutMs:20000}); }
       catch(e){ console.warn("Jeton BuSAF à renouveler :",e.message||e); }
     }
     if(!user?.id && storedRefresh){
@@ -2786,7 +2786,7 @@ async function restoreAuthenticatedSessionCore(){
       // renouvelé le refresh token entre-temps. Toujours relire le jeton partagé.
       let refreshToUse=localStorage.getItem("busaf_refresh_token")||storedRefresh;
       const renewSession=(token)=>api("/auth/v1/token?grant_type=refresh_token",{
-        method:"POST",timeoutMs:15000,
+        method:"POST",timeoutMs:20000,
         headers:{Authorization:"Bearer "+SUPABASE_KEY},
         body:JSON.stringify({refresh_token:token})
       });
@@ -2909,7 +2909,16 @@ async function restoreAuthenticatedSessionCore(){
 let busafSessionRestorePromise=null;
 async function restoreAuthenticatedSession(){
  if(busafSessionRestorePromise)return busafSessionRestorePromise;
- const task=restoreAuthenticatedSessionCore();
+ // Sérialise le renouvellement entre les onglets du même navigateur.
+ // Supabase fait tourner les refresh tokens : deux onglets qui renouvellent
+ // simultanément le même jeton peuvent invalider la session de l'autre.
+ const run=()=>restoreAuthenticatedSessionCore();
+ const task=(async()=>{
+  if(navigator.locks&&typeof navigator.locks.request==="function"){
+   return await navigator.locks.request("busaf-auth-session-refresh",{mode:"exclusive"},run);
+  }
+  return await run();
+ })();
  busafSessionRestorePromise=task;
  try{return await task;}
  finally{if(busafSessionRestorePromise===task)busafSessionRestorePromise=null;}
