@@ -2718,8 +2718,21 @@ async function api(path,options={}){
  if(!r?.ok)throw new Error(data.msg||data.message||data.error_description||data.raw||"Erreur Supabase");
  return data;
 }
-async function loadProfile(){
- if(!state.userId||!state.token){state.profile=null;return null;}
+let busafProfileLoadPromise=null;
+function loadProfile(){
+ if(!state.userId||!state.token){state.profile=null;return Promise.resolve(null);}
+ // Mutualiser la lecture du profil pendant le démarrage : plusieurs rubriques
+ // peuvent demander le même profil au même moment sur mobile.
+ if(busafProfileLoadPromise)return busafProfileLoadPromise;
+ const requestedUserId=String(state.userId);
+ const task=loadProfileCore(requestedUserId);
+ busafProfileLoadPromise=task;
+ return task.finally(()=>{
+  if(busafProfileLoadPromise===task)busafProfileLoadPromise=null;
+ });
+}
+async function loadProfileCore(requestedUserId){
+ if(!state.userId||!state.token||String(state.userId)!==requestedUserId)return null;
  // Lecture principale via RPC : le serveur lie le profil à auth.uid().
  let rpcError=null;
  try{
