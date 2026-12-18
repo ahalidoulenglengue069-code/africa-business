@@ -5612,6 +5612,9 @@ async function start(){
         // Realtime vidéo chargé uniquement à l’ouverture d’une réunion, pas à chaque connexion.
         syncSharedBusafEvents().catch(e=>console.warn("Événements non synchronisés :",e));
         if(!window.busafSyncTimer)window.busafSyncTimer=setInterval(()=>{
+          // En arrière-plan, suspendre les appels périodiques : le retour au premier plan
+          // déclenche déjà resumeBusafAfterReturn() et la remise à jour nécessaire.
+          if(document.visibilityState!=="visible"||!navigator.onLine)return;
           syncSharedBusafEvents();
           refreshActiveWorkspaceData();
           syncConfirmedMarketPurchases();
