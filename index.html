@@ -5599,7 +5599,7 @@ async function start(){
         render();
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
-        initBusafRealtime().catch(e=>console.warn("Realtime BuSAF indisponible :",e));
+        // Realtime vidéo chargé uniquement à l’ouverture d’une réunion, pas à chaque connexion.
         syncSharedBusafEvents().catch(e=>console.warn("Événements non synchronisés :",e));
         if(!window.busafSyncTimer)window.busafSyncTimer=setInterval(()=>{
           syncSharedBusafEvents();
