@@ -1,6 +1,6 @@
 # Programme officiel des attestations BuSAF
 
-**État : règles confirmées — développement fonctionnel restant à réaliser.**
+**État : règles confirmées et première implémentation enregistrée dans Supabase et GitHub.**
 
 ## 1. Attestation de formation
 - Le membre suit l’Académie BuSAF.
