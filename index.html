@@ -4992,7 +4992,7 @@ function sellFromStock(productId){
 }
 function confirmStockSale(productId,inputId){
  const item=state.marketStockItems.find(x=>String(x.productId)===String(productId));
- const qty=Math.floor(Number(document.getElementById(inputId)?.value||0));
+ const qty=Math.floor(Number(document.getElementById(inputId||"sellQty")?.value||0));
  if(!item||qty<1||qty>item.qty){alert("Quantité invalide.");return;}
  openModal("Confirmer la vente",`<div class="rule"><strong>${esc(item.name)}</strong><br>Quantité : ${qty}<br>Total : ${money(item.price*qty)}</div><label>Nom du client</label><input id="stockCustomer"><label>Mode de paiement</label><select id="stockPayment"><option>Orange Money</option><option>Wave</option><option>Moov Money</option><option>Telecel Money</option><option>Autre</option></select><button class="btn" onclick="finalizeStockSale('${String(productId).replace(/'/g,"\\\\'")}',${qty})">VALIDER LA VENTE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
