@@ -2198,6 +2198,25 @@ html[data-busaf-theme] #app .profile-code-box{background:var(--card);border-colo
 html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .busaf-training-page *{color-scheme:light}
 @media(max-width:420px){#app .busaf-training-page .busaf-training-intro,#app .busaf-training-page .busaf-training-question{padding:13px!important}#app .busaf-training-page .busaf-training-question h3{font-size:15px!important}#app .busaf-training-page .busaf-training-answer{font-size:13px!important;padding:11px!important}}
 </style>
+
+<style id="busaf-academy-readable-theme">
+/* Académie BuSAF : cartes claires et contraste renforcé, quel que soit le thème actif */
+#app .busaf-academy-page{display:grid;gap:14px;min-width:0;color:#263448!important}
+#app .busaf-academy-page .rule{margin:0!important;padding:17px!important;border:1px solid #dce5ef!important;border-radius:19px!important;background:#fff!important;color:#263448!important;box-shadow:0 6px 20px rgba(26,48,76,.07)!important}
+#app .busaf-academy-page .rule h3{margin:0 0 10px!important;color:#244b78!important;font-size:17px!important;line-height:1.35!important}
+#app .busaf-academy-page .rule p{margin:7px 0 0!important;color:#45566b!important;font-size:14px!important;line-height:1.7!important}
+#app .busaf-academy-page .academy-intro{background:linear-gradient(135deg,#f2f7fc,#fff)!important;border-left:5px solid #4776a8!important}
+#app .busaf-academy-page .academy-kicker{display:block;margin-bottom:9px;color:#637d9b!important;font-size:10px!important;font-weight:900;letter-spacing:1.2px}
+#app .busaf-academy-page .academy-learning article{padding:12px 13px;margin-top:10px;border:1px solid #e5ebf2;border-radius:13px;background:#f8fafc}
+#app .busaf-academy-page .academy-learning article b{color:#294d72!important;font-size:14px!important}
+#app .busaf-academy-page .academy-learning article p{margin-top:5px!important}
+#app .busaf-academy-page .academy-evaluation{background:#f7f5ff!important;border-color:#e3dcf4!important}
+#app .busaf-academy-page .academy-evaluation h3{color:#59458a!important}
+#app .busaf-academy-page .academy-help{background:#fff8f1!important;border-color:#f0e0cf!important}
+#app .busaf-academy-page .academy-help h3{color:#875a32!important}
+#app .busaf-academy-page .btn{margin-top:13px!important}
+@media(max-width:420px){#app .busaf-academy-page .rule{padding:14px!important}#app .busaf-academy-page .rule p{font-size:13px!important}}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -3830,10 +3849,12 @@ const BUSAF_TRAINING_QUESTIONS=[
 ];
 function busafAcademy(){
  return page('🎓 Académie BuSAF',`
- <div class="rule"><h3>Apprendre à utiliser BuSAF et développer une activité numérique</h3><p>L’Académie rassemble les repères pratiques pour comprendre le marché, préparer une vente et suivre ses opérations. Avance étape par étape et consulte les informations officielles avant chaque transaction.</p></div>
- <div class="rule"><h3>📘 Parcours d’apprentissage</h3><p><b>1. Découvrir le marché</b><br>Comprendre les fiches produits numériques, les prix et les conditions de partage.</p><p><b>2. Comprendre les ventes</b><br>Faire la différence entre une commande en attente et un paiement confirmé.</p><p><b>3. Suivre son activité</b><br>Consulter les commandes, stocks, bénéfices et commissions dans les rubriques dédiées.</p><p><b>4. Agir avec prudence</b><br>Ne jamais promettre de gains garantis et ne jamais communiquer ses codes secrets.</p></div>
- <div class="rule"><h3>📝 Évaluation de formation</h3><p>Réponds aux cinq questions de validation pour vérifier que tu as compris les bases.</p><button class="btn" onclick="setScreen('trainingCenter')">COMMENCER LA FORMATION →</button></div>
- <div class="rule"><h3>🛟 Besoin d’accompagnement ?</h3><button class="btn alt" onclick="setScreen('contact')">📨 Faire une réclamation ou demander de l’aide</button></div>`);
+ <div class="busaf-academy-page">
+ <section class="rule academy-intro"><span class="academy-kicker">ACADÉMIE NUMÉRIQUE</span><h3>Apprendre à utiliser BuSAF et développer une activité numérique</h3><p>L’Académie rassemble les repères pratiques pour comprendre le marché, préparer une vente et suivre ses opérations. Avance étape par étape et consulte les informations officielles avant chaque transaction.</p></section>
+ <section class="rule academy-learning"><h3>📘 Parcours d’apprentissage</h3><article><b>1. Découvrir le marché</b><p>Comprendre les fiches produits numériques, les prix et les conditions de partage.</p></article><article><b>2. Comprendre les ventes</b><p>Faire la différence entre une commande en attente et un paiement confirmé.</p></article><article><b>3. Suivre son activité</b><p>Consulter les commandes, stocks, bénéfices et commissions dans les rubriques dédiées.</p></article><article><b>4. Agir avec prudence</b><p>Ne jamais promettre de gains garantis et ne jamais communiquer ses codes secrets.</p></article></section>
+ <section class="rule academy-evaluation"><h3>📝 Évaluation de formation</h3><p>Réponds aux cinq questions de validation pour vérifier que tu as compris les bases.</p><button class="btn" onclick="setScreen('trainingCenter')">COMMENCER LA FORMATION →</button></section>
+ <section class="rule academy-help"><h3>🛟 Besoin d’accompagnement ?</h3><button class="btn alt" onclick="setScreen('contact')">📨 Faire une réclamation ou demander de l’aide</button></section>
+ </div>`);
 }
 function trainingCenter(){
  let html='<div class="busaf-training-page"><section class="busaf-training-intro"><span class="busaf-training-kicker">PARCOURS D’APPRENTISSAGE</span><h2>Formation initiale — les bases de BuSAF</h2><p>Lis chaque question et sélectionne une seule réponse. Les cinq réponses sont nécessaires pour valider l’évaluation.</p></section>';
