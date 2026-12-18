@@ -2273,6 +2273,43 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 #app .busaf-academy-page .academy-help h3{color:#875a32!important}
 #app .busaf-academy-page .academy-kicker{color:#637d9b!important}
 </style>
+
+<style id="busaf-stock-market-theme">
+/* Thème autonome du Stock BuSAF : bleu ardoise clair, sans dépendance aux couleurs globales. */
+#app .busaf-stock-page{display:grid;gap:16px;color:#26364a!important}
+#app .busaf-stock-intro{position:relative;display:grid;gap:9px;padding:20px;border:1px solid #d9e3ef;border-radius:22px;background:linear-gradient(135deg,#edf3fa,#fff)!important;color:#26364a!important}
+#app .busaf-stock-intro>span{font-size:11px;font-weight:800;letter-spacing:1.1px;color:#607995!important}
+#app .busaf-stock-intro h2{margin:0;color:#294b70!important;font-size:23px}
+#app .busaf-stock-intro p{margin:0;max-width:620px;color:#53657a!important;line-height:1.6}
+#app .busaf-stock-total{display:flex;align-items:center;justify-content:space-between;max-width:260px;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid #dce5ef}
+#app .busaf-stock-total small{color:#64758a!important}
+#app .busaf-stock-total strong{font-size:25px;color:#294b70!important}
+#app .busaf-stock-note{padding:13px 15px;border:1px solid #dce5ef;border-radius:14px;background:#f7f9fc;color:#4a5e74!important;line-height:1.55}
+#app .busaf-stock-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#app .busaf-stock-section-title h3{margin:0;color:#294b70!important;font-size:17px}
+#app .busaf-stock-section-title span{font-size:12px;color:#6b7c90!important}
+#app .busaf-stock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:13px}
+#app .busaf-stock-card{display:grid;gap:10px;padding:16px;border:1px solid #dce5ef;border-radius:18px;background:#fff!important;box-shadow:0 5px 18px rgba(38,57,82,.06)}
+#app .busaf-stock-card-head{display:flex;align-items:center;justify-content:space-between}
+#app .busaf-stock-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#edf3fa;font-size:21px}
+#app .busaf-stock-available{padding:5px 9px;border-radius:20px;background:#edf5f1;color:#356b55!important;font-size:11px;font-weight:700}
+#app .busaf-stock-card h3{margin:0;color:#2c4562!important;font-size:16px}
+#app .busaf-stock-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#app .busaf-stock-metrics>div{display:grid;gap:4px;padding:10px;border-radius:12px;background:#f6f8fb}
+#app .busaf-stock-metrics small{color:#6a7b90!important;font-size:11px}
+#app .busaf-stock-metrics strong{color:#304a68!important;font-size:15px}
+#app .busaf-stock-card label{margin:0;color:#43566d!important;font-size:13px;font-weight:700}
+#app .busaf-stock-card input{width:100%;min-height:44px;border:1px solid #d5dfeb;border-radius:11px;padding:9px 12px;background:#fff;color:#26364a}
+#app .busaf-stock-card .btn,#app .busaf-stock-empty .btn{width:100%;min-height:42px}
+#app .busaf-stock-empty{display:grid;justify-items:center;gap:10px;padding:24px 18px;text-align:center;border:1px dashed #cbd8e7;border-radius:18px;background:#f8fafc}
+#app .busaf-stock-empty>span{font-size:32px}
+#app .busaf-stock-empty h3{margin:0;color:#294b70!important}
+#app .busaf-stock-empty p{margin:0 0 8px;color:#596b80!important;line-height:1.6}
+#app .busaf-stock-history{padding:16px;border-radius:18px;background:#fff!important;border:1px solid #dce5ef!important}
+#app .busaf-stock-history .rule{background:#f8fafc!important;border:1px solid #e1e8f0!important;color:#33465d!important}
+#app .busaf-stock-history strong{color:#294b70!important}
+@media(max-width:560px){#app .busaf-stock-intro{padding:16px}#app .busaf-stock-card{padding:14px}}
+</style>
 </head>
 <body>
 <div id="app" class="app"></div>
@@ -4953,10 +4990,11 @@ function sellFromStock(productId){
  if(!item||item.qty<1){alert("Ce produit n'est plus disponible dans ton Stock BuSAF.");return;}
  openModal("💰 Revendre",`<div class="rule"><h3>${esc(item.emoji||"🛒")} ${esc(item.name)}</h3><p>Quantité disponible : <strong>${item.qty}</strong></p><p>Prix de référence : <strong>${money(item.price)}</strong></p></div><label>Quantité à revendre</label><input id="sellQty" type="number" min="1" max="${item.qty}" value="1"><div class="notice warning">La quantité ne sera retirée du stock qu'après confirmation.</div><button class="btn" onclick="confirmStockSale('${String(productId).replace(/'/g,"\\'")}')">CONFIRMER LA REVENTE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
-function confirmStockSale(productId){
- const item=state.marketStockItems.find(x=>String(x.productId)===String(productId)),qty=Math.floor(Number(document.getElementById("sellQty")?.value||0));
+function confirmStockSale(productId,inputId){
+ const item=state.marketStockItems.find(x=>String(x.productId)===String(productId));
+ const qty=Math.floor(Number(document.getElementById(inputId)?.value||0));
  if(!item||qty<1||qty>item.qty){alert("Quantité invalide.");return;}
- openModal("Confirmer la vente",`<div class="rule"><strong>${esc(item.name)}</strong><br>Quantité : ${qty}<br>Total : ${money(item.price*qty)}</div><label>Nom du client</label><input id="stockCustomer"><label>Mode de paiement</label><select id="stockPayment"><option>Orange Money</option><option>Wave</option><option>Moov Money</option><option>Telecel Money</option><option>Autre</option></select><button class="btn" onclick="finalizeStockSale('${String(productId).replace(/'/g,"\\'")}',${qty})">VALIDER LA VENTE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal("Confirmer la vente",`<div class="rule"><strong>${esc(item.name)}</strong><br>Quantité : ${qty}<br>Total : ${money(item.price*qty)}</div><label>Nom du client</label><input id="stockCustomer"><label>Mode de paiement</label><select id="stockPayment"><option>Orange Money</option><option>Wave</option><option>Moov Money</option><option>Telecel Money</option><option>Autre</option></select><button class="btn" onclick="finalizeStockSale('${String(productId).replace(/'/g,"\\\\'")}',${qty})">VALIDER LA VENTE</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function finalizeStockSale(productId,qty){
  const item=state.marketStockItems.find(x=>String(x.productId)===String(productId));
@@ -5010,12 +5048,17 @@ async function loadMemberResales(){
  }catch(e){el.innerHTML='<div class="notice error">'+esc(e.message||'Historique indisponible')+'</div>';}
 }
 function memberStockMarket(){
+ const items=Array.isArray(state.marketStockItems)?state.marketStockItems.filter(x=>Number(x.qty)>0):[];
  const content=state.marketDepotError
   ?'<div class="notice error">Stock non vérifié auprès du serveur : '+esc(state.marketDepotError)+'. Réessaie lorsque la connexion sera rétablie.</div>'
-  :state.marketStockItems.length
-   ?'<ul class="list">'+state.marketStockItems.filter(x=>x.qty>0).map(x=>'<li><strong>'+esc(x.emoji||"🛒")+' '+esc(x.name)+'</strong><br>Quantité disponible : '+x.qty+'<br>Prix de référence : '+money(x.price)+'<button class="btn" onclick="shareMarketProduct(\''+String(x.productId).replace(/'/g,"\\'")+'\')">📲 PARTAGER LE PRODUIT</button><label>Quantité à revendre</label><input id="sellQty" type="number" min="1" max="'+x.qty+'" value="1"><button class="btn" onclick="confirmStockSale(\''+String(x.productId).replace(/'/g,"\\'")+'\')">💰 ENREGISTRER UNE REVENTE</button></li>').join('')+'</ul>'
-   :'<div class="empty">Ton dépôt de vente est vide. Achète un produit du Marché ; après confirmation du paiement, il apparaîtra ici.</div>';
- return page("📦 Dépôt de vente",'<div class="stat">Produits disponibles<strong>'+state.marketStock+'</strong></div><div class="notice success">Le stock affiché est lu depuis le dépôt numérique BuSAF. Seuls les achats confirmés sont disponibles à la revente.</div>'+content+'<section class="rule"><h3>📋 Mes reventes</h3><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">🔄 ACTUALISER</button></section>');
+  :items.length
+   ?'<div class="busaf-stock-grid">'+items.map((x,index)=>{
+      const inputId='sellQty'+index;
+      const productId=String(x.productId).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return '<article class="busaf-stock-card"><div class="busaf-stock-card-head"><span class="busaf-stock-icon">'+esc(x.emoji||'📦')+'</span><span class="busaf-stock-available">Disponible</span></div><h3>'+esc(x.name)+'</h3><div class="busaf-stock-metrics"><div><small>Quantité en stock</small><strong>'+Number(x.qty)+'</strong></div><div><small>Prix de référence</small><strong>'+money(x.price)+' FCFA</strong></div></div><button class="btn alt" onclick="shareMarketProduct(\''+productId+'\')">📲 PARTAGER LE PRODUIT</button><label for="'+inputId+'">Quantité à revendre</label><input id="'+inputId+'" type="number" min="1" max="'+Number(x.qty)+'" value="1"><button class="btn" onclick="confirmStockSale(\''+productId+'\',\''+inputId+'\')">ENREGISTRER UNE REVENTE</button></article>';
+    }).join('')+'</div>'
+   :'<div class="busaf-stock-empty"><span>📦</span><h3>Ton dépôt est encore vide</h3><p>Achète un produit numérique sur le Marché BuSAF. Après confirmation du paiement, il apparaîtra ici et tu pourras le proposer à tes clients.</p><button class="btn" onclick="setScreen(\'market\')">DÉCOUVRIR LE MARCHÉ</button></div>';
+ return page("📦 Mon Stock BuSAF",'<div class="busaf-stock-page"><header class="busaf-stock-intro"><span>ESPACE VENDEUR</span><h2>Mon Stock BuSAF</h2><p>Retrouve tes produits numériques confirmés et prépare tes demandes de revente.</p><div class="busaf-stock-total"><small>Unités disponibles</small><strong>'+Number(state.marketStock||0)+'</strong></div></header><div class="busaf-stock-note">🔒 Seuls les achats confirmés sont ajoutés au dépôt. Une revente reste en attente jusqu’à sa validation par le fondateur.</div><section class="busaf-stock-items"><div class="busaf-stock-section-title"><h3>Mes produits disponibles</h3><span>'+items.length+' produit(s)</span></div>'+content+'</section><section class="rule busaf-stock-history"><div class="busaf-stock-section-title"><h3>📋 Historique de mes reventes</h3></div><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">↻ ACTUALISER L’HISTORIQUE</button></section></div>');
 }
 
 function shareMarketProduct(productId){
