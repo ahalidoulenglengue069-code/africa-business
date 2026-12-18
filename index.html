@@ -5417,13 +5417,16 @@ window.addEventListener("unhandledrejection",e=>console.error("BuSAF:",e.reason)
    }else{
     // Au démarrage, le tableau de bord membre était affiché sans charger ses métriques.
     // Ces lectures sont idempotentes/cachées et ne modifient aucune donnée métier.
+    // Charger d'abord les données indispensables au tableau de bord.
+    // Les favoris et attestations sont chargés à l'ouverture de leurs rubriques :
+    // cela évite deux lectures Supabase inutiles à chaque connexion.
     await Promise.allSettled([
      loadMemberHomeMetrics(),
      loadMemberWalletBalance(),
-     loadMemberSalesProgress(),
-     loadFavoriteProducts(),
-     loadMemberCertificates()
+     loadMemberSalesProgress()
     ]);
+    if(state.screen==="favorites")await loadFavoriteProducts();
+    if(state.screen==="certificates")await loadMemberCertificates();
    }
   })();
   busafWorkspaceLoadPromise=task;
