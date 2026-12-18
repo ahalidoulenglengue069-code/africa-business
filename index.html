@@ -2649,7 +2649,7 @@ async function api(path,options={}){
  if(state.token&&!Object.keys(headers).some(k=>k.toLowerCase()==="authorization"))headers.Authorization="Bearer "+state.token;
  // Un seul délai couvre la réponse complète, y compris la lecture du corps.
  const controller=new AbortController();
- const timeoutMs=Number.isFinite(options.timeoutMs)?Math.max(1000,options.timeoutMs):10000;
+ const timeoutMs=Number.isFinite(options.timeoutMs)?Math.max(1000,options.timeoutMs):20000;
  const timeout=setTimeout(()=>controller.abort(),timeoutMs);
  const externalSignal=options.signal;
  const abortFromCaller=()=>controller.abort();
@@ -5439,10 +5439,10 @@ async function start(){
     const screenAtRestoreStart=state.screen;
     const restoreTask=restoreAuthenticatedSession().then(authenticated=>{
       if(authenticated){
-        if(state.screen===screenAtRestoreStart){
-          state.screen="member";
-          history.replaceState({busafScreen:state.screen},"",location.pathname+"#"+state.screen);
-        }
+        // La rubrique choisie avant la restauration reste prioritaire.
+        // Ne jamais forcer l'accueil membre ici : cela écrasait Formation,
+        // Académie et les autres rubriques après quelques secondes.
+        if(state.screen===screenAtRestoreStart)state.screen=screenAtRestoreStart;
         render();
         loadActiveWorkspaceData().catch(e=>console.warn("Chargement initial de l'espace BuSAF :",e));
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
