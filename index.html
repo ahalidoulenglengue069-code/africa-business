@@ -2605,10 +2605,12 @@ function setScreen(screen){
  if(screen==="profits" && state.userId)loadMemberProfits();
  if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
  if(screen==="market" || screen==="public" || screen==="products" || screen==="founderMarket" || screen==="founderStocks"){
-  // Toujours actualiser les données du Marché en arrière-plan à l'ouverture,
-  // sans demander au visiteur de recharger toute la page.
+  // Le résumé des avis est chargé uniquement quand une rubrique qui les affiche est ouverte.
+  if(screen==="market"||screen==="public")loadReviewStats().catch(()=>{});
+  // Toujours actualiser les données du Marché en arrière-plan à l'ouverture.
   loadMarketCatalog().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Actualisation automatique du Marché:",e));
  }
+ if(screen==="favorites")loadReviewStats().catch(()=>{});
  window.scrollTo({top:0,left:0,behavior:"instant"});
 }
 
@@ -4145,15 +4147,24 @@ async function stopBenefitPromo(){
  if(!isFounder()||!confirm('Arrêter la promotion et revenir immédiatement à 40 % ?'))return;
  try{const d=await api('/rest/v1/rpc/busaf_configurer_promo_benefice',{method:'POST',body:JSON.stringify({p_taux:null,p_duree_heures:null,p_activer:false}),timeoutMs:15000});state.benefitRate=Number(d?.taux||40);state.benefitPromoActive=false;state.benefitPromoExpiresAt=null;closeModal();state.marketCatalogLoaded=false;render();alert('Promotion arrêtée. Retour à 40 %.');}catch(e){alert('Arrêt impossible : '+(e.message||'Erreur serveur'));}
 }
-async function loadReviewStats(){
- try{
-  const rows=await api("/rest/v1/rpc/busaf_avis_resume",{method:"POST",body:"{}",timeoutMs:10000});
-  const stats={};
-  (Array.isArray(rows)?rows:[]).forEach(r=>{stats[String(r.produit_id)]={moyenne:Number(r.moyenne||0).toFixed(1),total:Number(r.total||0)};});
-  state.reviewStats=stats;
-  if(["market","public","favorites"].includes(state.screen))render();
-  return stats;
- }catch(e){console.warn("Avis BuSAF:",e);return state.reviewStats||{};}
+let busafReviewStatsPromise=null;
+let busafReviewStatsLoaded=false;
+async function loadReviewStats(force=false){
+ if(busafReviewStatsLoaded&&!force)return state.reviewStats||{};
+ if(busafReviewStatsPromise)return busafReviewStatsPromise;
+ const task=(async()=>{
+  try{
+   const rows=await api("/rest/v1/rpc/busaf_avis_resume",{method:"POST",body:"{}",timeoutMs:10000});
+   const stats={};
+   (Array.isArray(rows)?rows:[]).forEach(r=>{stats[String(r.produit_id)]={moyenne:Number(r.moyenne||0).toFixed(1),total:Number(r.total||0)};});
+   state.reviewStats=stats;
+   busafReviewStatsLoaded=true;
+   if(["market","public","favorites"].includes(state.screen))render();
+   return stats;
+  }catch(e){console.warn("Avis BuSAF:",e);return state.reviewStats||{};}
+ })();
+ busafReviewStatsPromise=task;
+ try{return await task;}finally{if(busafReviewStatsPromise===task)busafReviewStatsPromise=null;}
 }
 async function loadProductReviews(productId){
  return await api("/rest/v1/busaf_avis?select=note,commentaire,created_at&produit_id=eq."+encodeURIComponent(String(productId))+"&order=created_at.desc&limit=10",{timeoutMs:10000});
@@ -4165,7 +4176,7 @@ async function submitProductReview(productId,saleId){
  if(note<1||note>5||commentaire.length<5||commentaire.length>600){alert("Choisis une note et écris un commentaire de 5 à 600 caractères.");return;}
  try{
   await api("/rest/v1/busaf_avis",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({vente_id:saleId,produit_id:String(productId),acheteur_id:state.profile.id,note,commentaire}),timeoutMs:12000});
-  await loadReviewStats();
+  await loadReviewStats(true);
   await viewMarketProduct(productId);
  }catch(e){openModal("Avis non publié",'<p>'+esc(e.message||"Cet avis n’a pas pu être enregistré. Vérifie que ton achat est confirmé et qu’aucun avis n’a déjà été publié pour cette commande.")+'</p><button class="btn alt" onclick="closeModal()">FERMER</button>');}
 }
@@ -4181,7 +4192,6 @@ function loadMarketCatalog(force=false){
 
    state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
    state.marketCatalogLoaded=true;
-   loadReviewStats().catch(()=>{});
    return state.marketCatalog;
   }catch(e){
    console.warn('Marché BuSAF public:',e);
