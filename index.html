@@ -3660,7 +3660,8 @@ async function loadMemberHomeMetrics(){
  const profileId=state.profile?.id;if(!profileId||!state.token)return;
  const set=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=String(value)};
  const apply=v=>{
-  set('mhPurchases',v.purchases);set('mhSales',v.sales);set('mhStock',v.stock);set('mhEarnings',money(v.gains));set('mhEarningsCard',money(v.gains));
+  set('mhPurchases',v.purchases);set('mhSales',v.sales);set('mhStock',v.stock);
+  set('mhEarnings',v.gains);set('mhEarningsCard',v.gains);
   const msg=document.getElementById('mhMetricsMessage');if(msg)msg.textContent=v.message;
  };
  const cached=window.__busafHomeMetricsCache;
@@ -3670,32 +3671,45 @@ async function loadMemberHomeMetrics(){
  const task=(async()=>{
   const id=encodeURIComponent(profileId);
   const msg=document.getElementById('mhMetricsMessage');if(msg)msg.textContent='Actualisation des données…';
-  const [sales,resales,stocks,commissions]=await Promise.all([
+  // Une panne sur une seule table ne doit pas masquer les trois autres indicateurs.
+  const results=await Promise.allSettled([
    api('/rest/v1/ventes?select=id,montant,statut,vendeur_id,acheteur_id&or=(vendeur_id.eq.'+id+',acheteur_id.eq.'+id+')&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_reventes?select=id,montant,statut,vendeur_id&vendeur_id=eq.'+id+'&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_depot_vente?select=quantite&proprietaire_id=eq.'+id+'&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_commissions?select=montant,statut,type_commission&beneficiaire_id=eq.'+id+'&limit=1000',{timeoutMs:15000})
   ]);
-  const ok=s=>['confirmee','confirme','validee','valide','payee','paye','success','succeeded'].includes(String(s||'').toLowerCase());
-  const ownSales=(Array.isArray(sales)?sales:[]).filter(x=>String(x.vendeur_id)===String(profileId)&&ok(x.statut));
-  const purchases=(Array.isArray(sales)?sales:[]).filter(x=>String(x.acheteur_id)===String(profileId)&&ok(x.statut));
-  const ownResales=(Array.isArray(resales)?resales:[]).filter(x=>ok(x.statut));
   if(String(state.profile?.id||'')!==String(profileId))return null;
-  const stock=(Array.isArray(stocks)?stocks:[]).reduce((n,x)=>n+Math.max(0,Number(x.quantite||0)),0);
-  const gains=(Array.isArray(commissions)?commissions:[]).filter(x=>ok(x.statut)).reduce((n,x)=>n+Number(x.montant||0),0);
-  const value={profileId,purchases:purchases.length,sales:ownSales.length+ownResales.length,stock,gains,message:'Données confirmées synchronisées depuis Supabase. Les opérations en attente ne sont pas comptées.',at:Date.now()};
-  window.__busafHomeMetricsCache=value;apply(value);return value;
+  const valid=results.map(r=>r.status==='fulfilled'&&Array.isArray(r.value));
+  const rows=results.map((r,i)=>valid[i]?r.value:[]);
+  const ok=s=>['confirmee','confirme','validee','valide','payee','paye','success','succeeded'].includes(String(s||'').toLowerCase());
+  const purchases=valid[0]?rows[0].filter(x=>String(x.acheteur_id)===String(profileId)&&ok(x.statut)).length:'—';
+  const sales=valid[0]&&valid[1]
+   ?rows[0].filter(x=>String(x.vendeur_id)===String(profileId)&&ok(x.statut)).length+rows[1].filter(x=>ok(x.statut)).length
+   :'—';
+  const stock=valid[2]?rows[2].reduce((n,x)=>n+Math.max(0,Number(x.quantite||0)),0):'—';
+  const gains=valid[3]?money(rows[3].filter(x=>ok(x.statut)).reduce((n,x)=>n+Number(x.montant||0),0)):'Indisponible';
+  const failures=results.filter((r,i)=>!valid[i]).length;
+  const value={
+   profileId,purchases,sales,stock,gains,
+   message:failures===0
+    ?'Données confirmées synchronisées depuis Supabase. Les opérations en attente ne sont pas comptées.'
+    :'Certaines données sont temporairement indisponibles. Les indicateurs concernés restent non calculés; réessaie après vérification de la connexion.',
+   at:Date.now()
+  };
+  // Ne mettre en cache que les quatre lectures complètes, afin de ne pas conserver un résultat partiel.
+  if(failures===0)window.__busafHomeMetricsCache=value;
+  else if(window.__busafHomeMetricsCache?.profileId===profileId)window.__busafHomeMetricsCache=null;
+  apply(value);return value;
  })();
  window.__busafHomeMetricsPromise={profileId,promise:task};
  try{await task;}
  catch(e){
   console.warn('Activité membre BuSAF:',e);
   const msg=document.getElementById('mhMetricsMessage');if(msg)msg.textContent='Certaines données ne sont pas disponibles : '+(e.message||'erreur de connexion');
-  set('mhPurchases','—');set('mhSales','—');set('mhStock','—');set('mhEarnings','—');set('mhEarningsCard','Indisponible');
+  set('mhPurchases','—');set('mhSales','—');set('mhStock','—');set('mhEarnings','Indisponible');set('mhEarningsCard','Indisponible');
  }
  finally{if(window.__busafHomeMetricsPromise?.promise===task)window.__busafHomeMetricsPromise=null;}
 }
-
 function busafWorkspaceTheme(scope){const key=scope==='founder'?'busaf_founder_theme':'busaf_member_theme';try{return localStorage.getItem(key)==='dark'?'dark':'light';}catch(e){return 'light';}}
 function toggleWorkspaceTheme(scope){const key=scope==='founder'?'busaf_founder_theme':'busaf_member_theme';const next=busafWorkspaceTheme(scope)==='dark'?'light':'dark';try{localStorage.setItem(key,next);}catch(e){}render();}
 function memberHome(){
