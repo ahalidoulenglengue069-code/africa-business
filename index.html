@@ -3950,27 +3950,22 @@ function openContactModal(){openModal('📞 Demande de contact',`<label>Sujet de
 async function sendContactRequest(){const sujet=(document.getElementById('contactSujet')?.value||'Autre demande').trim();const objet=(document.getElementById('contactObjet')?.value||'').trim();const message=(document.getElementById('contactMsg')?.value||'').trim();if(!objet||!message){alert('Choisis un objet et écris ton message avant l’envoi.');return;}if(!state.userId||!state.profile?.id){alert('Connecte-toi à ton compte BuSAF pour envoyer une demande suivie par le centre de contact.');closeModal();setScreen('login');return;}const btn=document.getElementById('sendContactBtn');if(btn){btn.disabled=true;btn.textContent='ENVOI EN COURS…';}try{await api('/rest/v1/busaf_contact_requests',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({profil_id:state.profile.id,nom:state.profile.nom_complet||'',email:state.email||'',objet:'['+sujet+'] '+objet,message:message,statut:'nouvelle'})});closeModal();alert('Demande enregistrée dans le centre de contact BuSAF.');}catch(e){if(btn){btn.disabled=false;btn.textContent='ENVOYER LA DEMANDE';}alert('Échec : la demande n’a pas été enregistrée. Vérifie ta connexion et réessaie.');console.error('Erreur demande contact BuSAF:',e);}}
 
 async function loadSupportRequests(founder){
- let ownProfileId=state.profile?.id;
- if(!founder&&!ownProfileId){
-  if(!state.userId||!state.token)throw new Error('Session membre expirée. Reconnecte-toi puis réessaie.');
-  // Récupération douce du profil courant : ne crée et ne modifie aucune fiche.
-  try{await loadProfile();}catch(profileError){console.warn('Relecture du profil avant le support:',profileError);}
-  ownProfileId=state.profile?.id||'';
-  if(!ownProfileId){
-   try{
-    const found=await api('/rest/v1/profils_busaf?select=id,user_id,nom_complet,telephone,role,parrain_id,code_parrain,photo_url,pays&user_id=eq.'+encodeURIComponent(state.userId)+'&limit=1');
-    if(Array.isArray(found)&&found[0]){state.profile=found[0];ownProfileId=found[0].id;saveState();}
-   }catch(profileFallbackError){console.warn('Lecture de secours du profil BuSAF:',profileFallbackError);}
-  }
-  if(!ownProfileId)throw new Error('Profil membre introuvable pour cette session. Aucun nouveau profil n’a été créé. Actualise la page puis reconnecte-toi si le problème persiste.');
+ if(!founder){
+  // Le suivi membre est résolu côté serveur avec auth.uid() :
+  // aucune dépendance à state.profile ni à un identifiant fourni par le navigateur.
+  const rows=await api('/rest/v1/rpc/busaf_mes_demandes_support',{method:'POST',body:'{}',timeoutMs:20000});
+  state.supportRequests=Array.isArray(rows)?rows:[];
+  state.memberSupportLoaded=true;
+  return;
  }
- const filter=founder?'':'&profil_id=eq.'+encodeURIComponent(ownProfileId);
- const rows=await api('/rest/v1/busaf_contact_requests?select=id,profil_id,nom,email,objet,message,statut,created_at,reponse,repondu_le&order=created_at.desc&limit=200'+filter);
- state.supportRequests=Array.isArray(rows)?rows:[];if(founder)state.founderSupportLoaded=true;else state.memberSupportLoaded=true;
- if(founder){
-  const ids=[...new Set(state.supportRequests.map(x=>x.profil_id).filter(Boolean))];
-  state.supportProfiles={};
-  if(ids.length){const ps=await api('/rest/v1/profils_busaf?id=in.('+ids.map(encodeURIComponent).join(',')+')&select=id,user_id,nom_complet');(ps||[]).forEach(p=>state.supportProfiles[p.id]=p);}
+ const rows=await api('/rest/v1/busaf_contact_requests?select=id,profil_id,nom,email,objet,message,statut,created_at,reponse,repondu_le&order=created_at.desc&limit=200');
+ state.supportRequests=Array.isArray(rows)?rows:[];
+ state.founderSupportLoaded=true;
+ const ids=[...new Set(state.supportRequests.map(x=>x.profil_id).filter(Boolean))];
+ state.supportProfiles={};
+ if(ids.length){
+  const ps=await api('/rest/v1/profils_busaf?id=in.('+ids.map(encodeURIComponent).join(',')+')&select=id,user_id,nom_complet');
+  (ps||[]).forEach(p=>state.supportProfiles[p.id]=p);
  }
 }
 function supportStatus(v){return v==='resolue'?'Résolue':v==='en_cours'?'En cours':'Nouvelle';}
