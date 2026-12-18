@@ -2643,37 +2643,56 @@ function openModal(title,html){
 function closeModal(){document.getElementById("modal").classList.remove("open")}
 
 async function api(path,options={}){
- // Évite les en-têtes inutiles sur GET : moins de précontrôles CORS sur mobile.
+ // Les lectures GET peuvent être retentées une fois après une erreur réseau/serveur
+ // transitoire. Les POST/PUT/PATCH/DELETE ne sont jamais rejoués automatiquement
+ // pour éviter tout doublon de vente, paiement, commission ou opération métier.
+ const method=String(options.method||"GET").toUpperCase();
+ const safeRead=method==="GET"||method==="HEAD";
+ const maxAttempts=safeRead?2:1;
  const headers=Object.assign({"apikey":SUPABASE_KEY},options.headers||{});
  if(options.body!==undefined && options.body!==null && !Object.keys(headers).some(k=>k.toLowerCase()==="content-type"))headers["Content-Type"]="application/json";
  if(state.token&&!Object.keys(headers).some(k=>k.toLowerCase()==="authorization"))headers.Authorization="Bearer "+state.token;
- // Un seul délai couvre la réponse complète, y compris la lecture du corps.
- const controller=new AbortController();
  const timeoutMs=Number.isFinite(options.timeoutMs)?Math.max(1000,options.timeoutMs):20000;
- const timeout=setTimeout(()=>controller.abort(),timeoutMs);
  const externalSignal=options.signal;
- const abortFromCaller=()=>controller.abort();
- if(externalSignal){
-  if(externalSignal.aborted)controller.abort();
-  else externalSignal.addEventListener("abort",abortFromCaller,{once:true});
+ let r=null,text="",lastError=null;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),timeoutMs);
+  const abortFromCaller=()=>controller.abort();
+  if(externalSignal){
+   if(externalSignal.aborted)controller.abort();
+   else externalSignal.addEventListener("abort",abortFromCaller,{once:true});
+  }
+  try{
+   const requestOptions=Object.assign({},options,{method,headers,signal:controller.signal});
+   delete requestOptions.timeoutMs;
+   delete requestOptions.signal;
+   requestOptions.signal=controller.signal;
+   r=await fetch(SUPABASE_URL+path,requestOptions);
+   text=await r.text();
+   if(r.status>=500 && attempt+1<maxAttempts){
+    await new Promise(resolve=>setTimeout(resolve,400));
+    continue;
+   }
+   lastError=null;
+   break;
+  }catch(e){
+   lastError=e;
+   if(attempt+1<maxAttempts && !(e&&e.name==="AbortError") && !(externalSignal&&externalSignal.aborted)){
+    await new Promise(resolve=>setTimeout(resolve,400));
+    continue;
+   }
+   if(e&&e.name==="AbortError")throw new Error("Supabase n’a pas répondu dans le délai de "+Math.round(timeoutMs/1000)+" s. Réessaie une fois; si cela continue, le service Auth ou la connexion au serveur doit être diagnostiqué.");
+   throw new Error("Connexion au serveur impossible. Vérifie Internet puis réessaie.");
+  }finally{
+   clearTimeout(timeout);
+   if(externalSignal)externalSignal.removeEventListener("abort",abortFromCaller);
+  }
  }
- let r,text;
- try{
-  const requestOptions=Object.assign({},options,{headers,signal:controller.signal});
-  delete requestOptions.signal;
-  requestOptions.signal=controller.signal;
-  r=await fetch(SUPABASE_URL+path,requestOptions);
-  text=await r.text();
- }catch(e){
-  if(e&&e.name==="AbortError")throw new Error("Supabase n’a pas répondu dans le délai de "+Math.round(timeoutMs/1000)+" s. Réessaie une fois; si cela continue, le service Auth ou la connexion au serveur doit être diagnostiqué.");
-  throw new Error("Connexion au serveur impossible. Vérifie Internet puis réessaie.");
- }finally{
-  clearTimeout(timeout);
-  if(externalSignal)externalSignal.removeEventListener("abort",abortFromCaller);
- }
+ if(lastError)throw lastError;
  let data={};
  try{data=text?JSON.parse(text):{}}catch{data={raw:text}}
- if(!r.ok)throw new Error(data.msg||data.message||data.error_description||data.raw||"Erreur Supabase");
+ if(!r?.ok)throw new Error(data.msg||data.message||data.error_description||data.raw||"Erreur Supabase");
  return data;
 }
 async function loadProfile(){
