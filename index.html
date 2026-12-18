@@ -4198,6 +4198,10 @@ function loadMarketCatalog(force=false){
 async function syncConfirmedMarketPurchases(){
  if(!state.userId||!state.token||!state.profile?.id)return;
  try{
+   // Le catalogue et la restauration Auth démarrent en parallèle.
+   // Attendre le catalogue évite de manquer les achats confirmés si la requête
+   // des ventes termine avant celle des produits.
+   await loadMarketCatalog();
    const rows=await api(`/rest/v1/ventes?acheteur_id=eq.${encodeURIComponent(state.profile.id)}&statut=eq.confirmee&select=id,produit_id,montant,reference,date_vente&order=date_vente.asc`);
    if(!Array.isArray(rows))return;
    let changed=false;
