@@ -1381,8 +1381,28 @@ async function publishFounderAnnouncement(){
 
 
 async function loadMemberHomeMetrics(){
- const profileId=state.profile?.id;if(!profileId||!state.token)return;
  const set=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=String(value)};
+ const note=document.getElementById('mhMetricsMessage');
+ if(!state.userId||!state.token){
+  set('mhPurchases','—');set('mhSales','—');set('mhStock','—');set('mhEarnings','—');set('mhEarningsCard','—');
+  if(note)note.textContent='Connexion à votre compte BuSAF en cours…';
+  return;
+ }
+ if(!state.profile?.id){
+  if(note)note.textContent='Récupération de votre profil et de vos données…';
+  try{await loadProfile();}catch(e){
+   console.warn('Profil nécessaire aux indicateurs membre:',e);
+   set('mhPurchases','—');set('mhSales','—');set('mhStock','—');set('mhEarnings','Indisponible');set('mhEarningsCard','Indisponible');
+   if(note)note.textContent='Impossible de récupérer le profil. Vérifie la connexion puis actualise.';
+   return;
+  }
+ }
+ const profileId=state.profile?.id;
+ if(!profileId){
+  set('mhPurchases','—');set('mhSales','—');set('mhStock','—');set('mhEarnings','Indisponible');set('mhEarningsCard','Indisponible');
+  if(note)note.textContent='Profil BuSAF introuvable pour cette session. Tes données sont conservées.';
+  return;
+ }
  const apply=v=>{
   set('mhPurchases',v.purchases);set('mhSales',v.sales);set('mhStock',v.stock);
   set('mhEarnings',v.gains);set('mhEarningsCard',v.gains);
@@ -3117,6 +3137,9 @@ function render(){
     };
     content=(map[state.screen]||memberHome)();
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
+     // Charger les indicateurs immédiatement après insertion du tableau de bord dans le DOM.
+     // Cette relance directe couvre aussi les sessions déjà mémorisées et les ouvertures par lien.
+     if(state.screen==="member"&&!isFounder())setTimeout(()=>{if(state.screen==="member"){loadMemberHomeMetrics();loadMemberWalletBalance();}},0);
      if(state.screen==="member"||state.screen==="partner")setTimeout(()=>loadMemberSalesProgress(),0);
     if(state.screen==="memberSupportRequests"&&!state.memberSupportLoaded)setTimeout(()=>refreshMemberSupport(),0);
     if(state.screen==="certificates"&&!state.busafCertificatesLoaded&&!state.busafCertificatesLoading)setTimeout(()=>loadMemberCertificates(),0);
