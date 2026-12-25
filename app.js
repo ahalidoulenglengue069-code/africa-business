@@ -54,13 +54,15 @@ async function startBusafDataRealtime(){
   realtime.realtime.setAuth(state.token);
   if(busafDataRealtimeChannel)return busafDataRealtimeChannel;
   const channel=realtime.channel("busaf-account-live-"+String(state.userId));
-  const tables=["ventes","busaf_reventes","busaf_depot_vente","busaf_commissions"];
+  const tables=["ventes","busaf_reventes","busaf_depot_vente","busaf_commissions","busaf_events","busaf_meetings"];
   for(const table of tables){
    channel.on("postgres_changes",{event:"*",schema:"public",table},()=>{
     if(!state.userId||!state.token)return;
     if(busafRealtimeRefreshTimer)clearTimeout(busafRealtimeRefreshTimer);
     busafRealtimeRefreshTimer=setTimeout(async()=>{
      busafRealtimeRefreshTimer=null;
+     if(table==="busaf_events"){await syncSharedBusafEvents();return;}
+     if(table==="busaf_meetings"){await syncMeetingsFromServer();if(state.screen==="meetings")render();return;}
      window.__busafHomeMetricsCache=null;
      window.__busafWalletBalanceCache=null;
      const screen=state.screen;
