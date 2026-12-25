@@ -6,6 +6,8 @@ const SUPABASE_URL="https://hbfbocrodyfydvikxbql.supabase.co";
 const SUPABASE_KEY="sb_publishable_a8FQDW_M5Lxamtfn5mNogA_Fcyro_0L";
 let busafRealtime=null;
 let busafRealtimeInitPromise=null;
+let busafDataRealtimeChannel=null;
+let busafRealtimeRefreshTimer=null;
 let busafEventsSyncPromise=null;
 let busafVideoChannel=null;
 let busafVideoStream=null;
@@ -43,6 +45,49 @@ async function initBusafRealtime(){
  })();
  try{return await busafRealtimeInitPromise;}
  finally{busafRealtimeInitPromise=null;}
+}
+async function startBusafDataRealtime(){
+ if(!state.userId||!state.token)return;
+ try{
+  const realtime=await initBusafRealtime();
+  if(!realtime?.channel||!realtime.realtime?.setAuth)throw new Error("Realtime authentifié indisponible.");
+  realtime.realtime.setAuth(state.token);
+  if(busafDataRealtimeChannel)return busafDataRealtimeChannel;
+  const channel=realtime.channel("busaf-account-live-"+String(state.userId));
+  const tables=["ventes","busaf_reventes","busaf_depot_vente","busaf_commissions"];
+  for(const table of tables){
+   channel.on("postgres_changes",{event:"*",schema:"public",table},()=>{
+    if(!state.userId||!state.token)return;
+    if(busafRealtimeRefreshTimer)clearTimeout(busafRealtimeRefreshTimer);
+    busafRealtimeRefreshTimer=setTimeout(async()=>{
+     busafRealtimeRefreshTimer=null;
+     window.__busafHomeMetricsCache=null;
+     window.__busafWalletBalanceCache=null;
+     const screen=state.screen;
+     if(["member","partner","money"].includes(screen)){
+      await Promise.allSettled([loadMemberHomeMetrics(),loadMemberWalletBalance(),loadMemberSalesProgress()]);
+     }else if(screen==="commissions"){
+      await loadMemberCommissions();if(state.screen===screen)render();
+     }else if(screen==="profits"){
+      await loadMemberProfits();if(state.screen===screen)render();
+     }else if(screen==="stockMarket"){
+      await loadMarketDepot();if(state.screen===screen){render();loadMemberResales();}
+     }else if(screen==="orders"&&typeof loadMemberOrders==="function"){
+      await loadMemberOrders();if(state.screen===screen)render();
+     }else if(screen==="founder"||screen.startsWith("founder")){
+      if(typeof founderLoadStats==="function")await founderLoadStats();
+      if(state.screen===screen)render();
+     }
+    },350);
+   });
+  }
+  busafDataRealtimeChannel=channel;
+  channel.subscribe(status=>{
+   if(status==="SUBSCRIBED")console.info("BuSAF : synchronisation instantanée du compte active.");
+   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("BuSAF Realtime indisponible temporairement :",status);
+  });
+  return channel;
+ }catch(e){console.warn("Synchronisation temps réel BuSAF non disponible :",e);return null;}
 }
 function safeEventText(details){try{return typeof details==='string'?details:JSON.stringify(details||{});}catch(e){return '';}}
 async function logSharedBusafEvent(event_type,title,details={}){
@@ -3283,6 +3328,7 @@ async function resumeBusafAfterReturn(){
     }
     render();
     loadActiveWorkspaceData().catch(e=>console.warn("Reprise des données de l'espace BuSAF :",e));
+    startBusafDataRealtime().catch(e=>console.warn("Realtime du compte BuSAF :",e));
    }
   }
   await refreshVisibleBusafData();
@@ -3355,6 +3401,7 @@ async function start(){
         syncConfirmedMarketPurchases().catch(e=>console.warn("Achats non synchronisés :",e));
         // Realtime vidéo chargé uniquement à l’ouverture d’une réunion, pas à chaque connexion.
         syncSharedBusafEvents().catch(e=>console.warn("Événements non synchronisés :",e));
+        startBusafDataRealtime().catch(e=>console.warn("Realtime du compte BuSAF :",e));
         if(!window.busafSyncTimer)window.busafSyncTimer=setInterval(()=>{
           // En arrière-plan, suspendre les appels périodiques : le retour au premier plan
           // déclenche déjà resumeBusafAfterReturn() et la remise à jour nécessaire.
