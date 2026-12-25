@@ -288,6 +288,19 @@ function normalScreen(screen){
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
+function loadMemberScreenData(screen){
+ if(!state.userId||!state.token||!state.profile?.id||isFounder())return;
+ // Certaines rubriques affichaient un état « Chargement… » sans déclencher
+ // leur lecture lorsqu'on y naviguait depuis une autre rubrique.
+ if(screen==="orders"&&typeof loadMemberOrders==="function"){
+  loadMemberOrders().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commandes BuSAF:",e));
+ }else if(screen==="profits"&&typeof loadMemberProfits==="function"){
+  loadMemberProfits();
+ }else if(screen==="partner"&&typeof loadMemberSalesProgress==="function"){
+  loadMemberSalesProgress();
+ }
+}
+
 function setScreen(screen){
  screen=normalScreen(screen);
  if(screen==="favorites"&&state.userId&&!isFounder())loadMarketCatalog().then(()=>loadFavoriteProducts()).then(()=>{if(state.screen==="favorites")render();}).catch(e=>console.warn("Favoris:",e));
@@ -296,6 +309,7 @@ function setScreen(screen){
   saveState();
  }
  if(screen===state.screen){
+  loadMemberScreenData(screen);
   if((screen==="member"||screen==="partner")&&state.userId)loadMemberSalesProgress();
   if(screen==="member"&&state.userId)loadMemberHomeMetrics();
   if(screen==="notifications")render();
@@ -308,11 +322,16 @@ function setScreen(screen){
  state.screen=screen;
  history.pushState({busafScreen:screen},"","#"+screen);
  render();
+ loadMemberScreenData(screen);
  // Si l’utilisateur ouvre une rubrique pendant la restauration de son profil,
  // compléter le profil en arrière-plan puis rafraîchir uniquement l’écran encore actif.
  if(state.userId && state.token && !state.profile?.id){
   loadProfile().then(()=>{
-   if(state.screen===screen){render();loadActiveWorkspaceData().catch(e=>console.warn("Espace BuSAF après navigation :",e));}
+   if(state.screen===screen){
+    render();
+    loadActiveWorkspaceData().catch(e=>console.warn("Espace BuSAF après navigation :",e));
+    loadMemberScreenData(screen);
+   }
   }).catch(e=>console.warn("Profil en attente pendant la navigation BuSAF :",e.message||e));
  }
  if(screen==="member" && state.userId && !isFounder())loadMemberHomeMetrics();
