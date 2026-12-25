@@ -439,29 +439,21 @@ function loadProfile(){
 }
 async function loadProfileCore(requestedUserId){
  if(!state.userId||!state.token||String(state.userId)!==requestedUserId)return null;
- // Lecture principale via RPC : le serveur lie le profil à auth.uid().
- let rpcError=null;
+ // Lecture directe du profil sous RLS : évite un RPC non nécessaire au retour de connexion.
+ // Le filtre UID empêche de charger le profil d'un autre membre.
+ const columns="id,user_id,nom_complet,telephone,Ville,Fondateur,created_at,role,parrain_id,code_parrain,photo_url,pays";
  try{
-  const rows=await api("/rest/v1/rpc/busaf_mon_profil_actuel",{method:"POST",body:"{}",timeoutMs:15000});
-  const profile=Array.isArray(rows)?(rows.find(p=>String(p.user_id)===String(state.userId))||null):(rows&&typeof rows==="object"&&String(rows.user_id)===String(state.userId)?rows:null);
-  if(profile){state.profile=profile;return profile;}
-  rpcError=new Error("Le RPC de profil n'a retourné aucune fiche pour la session courante.");
- }catch(e){
-  rpcError=e;
-  console.warn("Lecture RPC du profil BuSAF indisponible; tentative de lecture RLS directe :",e?.message||e);
- }
- // Repli : lecture REST sous RLS, toujours filtrée sur l'UID de la session.
- // Ne crée, ne modifie et ne remplace jamais un profil existant.
- try{
-  const rows=await api("/rest/v1/profils_busaf?select=*&user_id=eq."+encodeURIComponent(state.userId)+"&limit=1",{method:"GET",timeoutMs:15000});
+  const rows=await api("/rest/v1/profils_busaf?select="+columns+"&user_id=eq."+encodeURIComponent(requestedUserId)+"&limit=1",{method:"GET",timeoutMs:10000});
+  if(String(state.userId)!==requestedUserId)return null;
   const profile=Array.isArray(rows)?rows[0]:null;
-  if(profile&&String(profile.user_id)===String(state.userId)){state.profile=profile;return profile;}
- }catch(fallbackError){
-  console.warn("Lecture RLS directe du profil BuSAF indisponible :",fallbackError?.message||fallbackError);
+  if(profile&&String(profile.user_id)===requestedUserId){state.profile=profile;return profile;}
+  throw new Error("Aucun profil associé à cette session n'a été trouvé.");
+ }catch(e){
+  console.warn("Lecture directe du profil BuSAF impossible :",e?.message||e);
+  throw new Error("Le profil BuSAF n'a pas pu être chargé. La session est conservée. Vérifie la connexion et réessaie. Détail : "+String(e?.message||"lecture indisponible"));
  }
- // Garder la session et les données locales en cas de panne réseau/serveur.
- throw new Error("Le profil BuSAF n'a pas pu être chargé depuis Supabase. Ta session et tes données sont conservées. Vérifie la connexion puis réessaie. Détail : "+String(rpcError?.message||"lecture du profil indisponible"));
 }
+
 async function ensureMemberProfile(user){
  if(!state.userId||!state.token)return;
  await loadProfile();
