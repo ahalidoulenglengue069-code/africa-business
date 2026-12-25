@@ -3232,7 +3232,7 @@ async function refreshActiveWorkspaceData(){
  const now=Date.now();
  if(!state.userId||!state.token||document.visibilityState==="hidden")return;
  if(busafActiveRefreshPromise)return busafActiveRefreshPromise;
- if(now-busafActiveRefreshAt<20000)return;
+ if(now-busafActiveRefreshAt<12000)return;
  busafActiveRefreshAt=now;
  const screen=state.screen;
  const task=(async()=>{
@@ -3362,7 +3362,7 @@ async function start(){
           syncSharedBusafEvents();
           refreshActiveWorkspaceData();
           syncConfirmedMarketPurchases();
-        },25000);
+        },15000);
       }
       return authenticated;
     }).catch(e=>{
