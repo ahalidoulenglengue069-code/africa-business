@@ -1416,12 +1416,20 @@ async function loadMemberHomeMetrics(){
   const id=encodeURIComponent(profileId);
   const msg=document.getElementById('mhMetricsMessage');if(msg)msg.textContent='Actualisation des données…';
   // Une panne sur une seule table ne doit pas masquer les trois autres indicateurs.
-  const results=await Promise.allSettled([
+  const requests=[
    api('/rest/v1/ventes?select=id,montant,statut,vendeur_id,acheteur_id&or=(vendeur_id.eq.'+id+',acheteur_id.eq.'+id+')&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_reventes?select=id,montant,statut,vendeur_id&vendeur_id=eq.'+id+'&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_depot_vente?select=quantite&proprietaire_id=eq.'+id+'&limit=1000',{timeoutMs:15000}),
    api('/rest/v1/busaf_commissions?select=montant,statut,type_commission&beneficiaire_id=eq.'+id+'&limit=1000',{timeoutMs:15000})
-  ]);
+  ];
+  const okEarly=s=>['confirmee','confirme','validee','valide','payee','paye','success','succeeded'].includes(String(s||'').toLowerCase());
+  const results=await Promise.allSettled(requests.map((request,i)=>request.then(rows=>{
+   if(!Array.isArray(rows)||String(state.profile?.id||'')!==String(profileId))return rows;
+   if(i===0)set('mhPurchases',rows.filter(x=>String(x.acheteur_id)===String(profileId)&&okEarly(x.statut)).length);
+   if(i===2)set('mhStock',rows.reduce((n,x)=>n+Math.max(0,Number(x.quantite||0)),0));
+   if(i===3){const gains=money(rows.filter(x=>okEarly(x.statut)).reduce((n,x)=>n+Number(x.montant||0),0));set('mhEarnings',gains);set('mhEarningsCard',gains);}
+   return rows;
+  })));
   if(String(state.profile?.id||'')!==String(profileId))return null;
   const valid=results.map(r=>r.status==='fulfilled'&&Array.isArray(r.value));
   const rows=results.map((r,i)=>valid[i]?r.value:[]);
