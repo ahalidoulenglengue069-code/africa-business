@@ -1907,7 +1907,9 @@ function loadMarketCatalog(force=false){
   try{
    // Cette requête fonctionne aussi pour un visiteur non connecté grâce à la policy anon SELECT.
    // Le Marché accepte les produits numériques et physiques ; les archives sont masquées.
-   const [rows]=await Promise.all([api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc'),loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e))]);
+   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc');
+   // Le catalogue ne dépend pas du délai de récupération du taux.
+   loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e));
 
    state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
    state.marketCatalogLoaded=true;
