@@ -310,12 +310,12 @@ function setScreen(screen){
  }
  if(screen===state.screen){
   loadMemberScreenData(screen);
-  if((screen==="member"||screen==="partner")&&state.userId)loadMemberSalesProgress();
+  if(screen==="member"&&state.userId)loadMemberSalesProgress();
   if(screen==="member"&&state.userId)loadMemberHomeMetrics();
   if(screen==="notifications")render();
   if(screen==="founderPayments" && isFounder() && !state.founderPaymentsLoading)refreshFounderPayments();
   if(screen==="commissions" && state.userId)loadMemberCommissions();
-  if(screen==="profits" && state.userId)loadMemberProfits();
+
   if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
   return;
  }
