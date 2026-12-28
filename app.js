@@ -979,18 +979,10 @@ function directResale(id){
  openModal('💰 Revente',`<div class="notice">Produit : <strong>${esc(p.nom||p.name||'Produit BuSAF')}</strong><br>La revente réelle doit être validée côté serveur avant de créditer un solde.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
 async function buyProduct(id,mode){
- if(!state.userId||!state.token){openModal("Connexion requise",'<div class="notice warning">Tu dois créer un compte BuSAF et te connecter avant tout achat.</div><button class="btn" onclick="closeModal();setScreen(\'signup\')">CRÉER MON COMPTE</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
- if(!(await busafRequireTraining()))return;
- const p=productForId(id);if(!p)return;
- if(hasBoughtProduct(id)){
-   openModal('✅ Déjà acheté',`<div class="notice success">Tu as déjà acheté <strong>${esc(p.name)}</strong>. Un même produit ne peut pas être acheté deux fois par le même membre.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button>`);return;
- }
- if(mode==='direct'){directResale(id);return;}
- state.orders.unshift({id:Date.now(),product:p.name,productId:p.id,price:p.price,date:new Date().toLocaleString('fr-FR'),mode:'first_purchase',fromSponsor:true});
- state.marketStock++;
- const item=state.marketStockItems.find(x=>x.productId===p.id);if(item)item.qty++;else state.marketStockItems.push({productId:p.id,name:p.name,emoji:p.emoji,price:p.price,qty:1});
- saveState();
- openModal('🛒 Premier achat enregistré',`<div class="notice success"><strong>${esc(p.name)}</strong><br>Le produit est maintenant dans ton dépôt de vente.</div><div class="notice">Pour un nouveau membre, ce premier achat est réalisé auprès de son parrain direct. Les achats suivants se font dans le Marché BuSAF.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON STOCK</button>`);
+ if(mode==='direct'){if(!state.userId||!state.token){openModal("Connexion requise",'<div class="notice warning">Crée un compte et connecte-toi avant toute opération.</div><button class="btn" onclick="closeModal();setScreen(\'signup\')">CRÉER MON COMPTE</button>');return;}if(!(await busafRequireTraining()))return;directResale(id);return;}
+ // Tous les achats passent par le contrôle serveur : compte, formation,
+ // premier achat auprès du parrain direct et création du paiement.
+ return startMarketPurchase(id);
 }
 
 function canInvite(){return Boolean(state.userId&&state.profile);}
@@ -1100,9 +1092,9 @@ function publicHome(){
   </section>
   <section class="public-v2-journey"><div class="public-v2-journey-heading"><small>TON PARCOURS AVEC BuSAF</small><h2>Des étapes simples pour avancer.</h2><p>Découvre les possibilités de la plateforme et progresse à ton rythme.</p></div>
    <div class="public-v2-journey-grid">
-    <article><span>01</span><b>Crée ton compte</b><p>Inscris-toi avec tes informations et ton code de parrainage pour accéder à ton espace membre.</p></article>
-    <article><span>02</span><b>Explore le marché</b><p>Consulte les fiches des produits numériques, leurs descriptions et leurs prix avant de choisir.</p></article>
-    <article><span>03</span><b>Achète et développe-toi</b><p>Effectue tes achats. Après confirmation, suis tes commandes et les possibilités de revente dans ton espace.</p></article>
+    <article><span>01</span><b>Crée ton compte avec ton parrain</b><p>Utilise le lien ou le code de la personne qui t’invite afin que ton parrain direct soit bien enregistré.</p></article>
+    <article><span>02</span><b>Valide la formation BuSAF</b><p>Réussis les cinq questions de la formation initiale et obtiens ton attestation avant tout achat.</p></article>
+    <article><span>03</span><b>Fais ton premier achat chez ton parrain</b><p>Ton premier achat porte sur un produit numérique déjà acheté et confirmé par ton parrain direct. Les achats suivants suivent les règles du Marché BuSAF.</p></article>
    </div>
   </section>
   <section class="public-v2-how"><div><small>POURQUOI BuSAF ?</small><h2>Une plateforme pour passer à l'action.</h2></div>
