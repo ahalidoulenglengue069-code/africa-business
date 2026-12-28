@@ -285,7 +285,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","busafAcademy","trainingCenter","certificates"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -304,6 +304,8 @@ function loadMemberScreenData(screen){
    Promise.resolve(refreshFounderMembers()).catch(e=>console.warn("Membres fondateur:",e));
   }else if(screen==="founderWallet"&&typeof loadFounderWallet==="function"){
    Promise.resolve(loadFounderWallet()).catch(e=>console.warn("Portefeuille fondateur:",e));
+  }else if((screen==="myContents"||screen==="myLibrary")&&typeof loadMyProductContents==="function"){
+   Promise.resolve(screen==="myContents"?loadMyProductContents(true):loadMyLibrary(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Contenus BuSAF:",e));
   }else if(screen==="founderFinance"&&typeof founderLoadStats==="function"){
    Promise.resolve(founderLoadStats()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Finances fondateur:",e));
   }
@@ -332,6 +334,8 @@ function loadMemberScreenData(screen){
   Promise.resolve(loadBusafFormationProgress(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Formation BuSAF:",e));
  }else if(screen==="certificates"&&typeof loadMemberCertificates==="function"){
   Promise.resolve(loadMemberCertificates(true)).catch(e=>console.warn("Attestations BuSAF:",e));
+ }else if(screen==="myContents"||screen==="myLibrary"){
+  Promise.resolve(screen==="myContents"?loadMyProductContents(true):loadMyLibrary(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Contenus BuSAF:",e));
  }
 }
 
@@ -1184,7 +1188,7 @@ function founderMarket(){
  const all=marketCatalogProducts();
  const cards=all.map(p=>{const name=p.nom||'Produit';const price=Number(p.prix||0);const image=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(name)}" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">`:`<div class="emoji">📦</div>`;return `<div class="founder-product">${image}<h3>${esc(name)}</h3><div class="fprice">${money(price)}</div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm('${String(p.id)}')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct('${String(p.id)}')">🗑️ SUPPRIMER</button></div></div>`;}).join('');
  const status=state.benefitPromoActive?'<div class="notice warning"><strong>🎉 PROMOTION ACTIVE : '+Number(state.benefitRate)+' %</strong><br>Fin : '+esc(state.benefitPromoExpiresAt?new Date(state.benefitPromoExpiresAt).toLocaleString('fr-FR'):'à confirmer')+'</div>':'<div class="notice success"><strong>Bénéfice normal : 40 %</strong><br>Aucune promotion active.</div>';
- return page('👑 Gestion du Marché',`<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Ici, tu gères les produits. Il n'y a <strong>aucun bouton Acheter</strong>.</div>${status}<button class="btn" onclick="openBenefitPromoModal()">🎁 PROMOTION / BÉNÉFICE EXCEPTIONNEL</button><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button><div class="founder-product-grid" style="margin-top:10px">${cards||`<div class="empty" style="grid-column:1/-1">Aucun produit publié.</div>`}</div>`);
+ return page('👑 Gestion du Marché',`<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Ici, tu gères les produits. Il n'y a <strong>aucun bouton Acheter</strong>.</div>${status}<button class="btn" onclick="openBenefitPromoModal()">🎁 PROMOTION / BÉNÉFICE EXCEPTIONNEL</button><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen('myContents')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button><div class="founder-product-grid" style="margin-top:10px">${cards||`<div class="empty" style="grid-column:1/-1">Aucun produit publié.</div>`}</div>`);
 }
 async function founderLoadStats(){
  if(!isFounder()||!state.token)return;
@@ -1568,6 +1572,8 @@ function memberHome(){
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
   ['invites','👥','Mes invités','Membres invités directement','tile-invites'],
   ['myBoutique','🏪','Ma Boutique','Publier et gérer mes produits physiques','tile-orders'],
+  ['myContents','🎬','Mes contenus publiés','Gérer les vidéos et PDF de tes produits','tile-progress'],
+  ['myLibrary','📚','Ma bibliothèque','Retrouver les contenus achetés et confirmés','tile-stock'],
   ['account','👤','Mon compte','Profil et sécurité','tile-account'],
   ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites'],
   ['busafAcademy','🎓','Académie BuSAF','Apprentissage et accompagnement','tile-progress'],
@@ -2345,6 +2351,105 @@ async function saveMarketProduct(editId=''){
    try{if(state.screen==='founderMarket'||state.screen==='market')render();}catch(e){console.warn('Rendu après publication différé:',e);}
  });
 }
+
+/* ===== Bibliothèque multimédia sécurisée BuSAF ===== */
+async function loadMyProductContents(force=false){
+ if(!state.userId||!state.token||!state.profile?.id)return;
+ if(state.myContentsLoading)return;
+ if(state.myContentsLoaded&&!force)return;
+ state.myContentsLoading=true;
+ try{
+  await Promise.allSettled([loadMarketCatalog(true),loadBoutiqueCatalog(true)]);
+  const owner=String(state.profile.id);
+  const products=[...(state.marketCatalog||[]),...(state.boutiqueCatalog||[])].filter(p=>String(p.createur_id||'')===owner);
+  state.myContentsProducts=[...new Map(products.map(p=>[String(p.id),p])).values()];
+  const rows=await api('/rest/v1/busaf_contenus_produits?select=id,produit_id,titre,type_contenu,mime_type,taille_octets,telechargement_autorise,created_at&vendeur_user_id=eq.'+encodeURIComponent(state.userId)+'&order=created_at.desc');
+  state.myContentsRows=Array.isArray(rows)?rows:[];
+  state.myContentsLoaded=true;state.myContentsError='';
+ }catch(e){state.myContentsError=e?.message||'Chargement impossible.';console.warn('Mes contenus BuSAF:',e);}
+ finally{state.myContentsLoading=false;}
+}
+function myContentsScreen(){
+ if(!state.myContentsLoaded&&!state.myContentsLoading)setTimeout(()=>loadMyProductContents(true).then(()=>{if(state.screen==='myContents')render();}),0);
+ const products=state.myContentsProducts||[],files=state.myContentsRows||[];
+ const cards=products.map(p=>{
+  const attached=files.filter(f=>String(f.produit_id)===String(p.id));
+  const label=String(p.type_produit||'').toLowerCase()==='physical'?'Produit physique':'Produit numérique';
+  return '<article class="product" style="padding:14px;margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(p.nom||p.Produits||'Produit')+'</b><small>'+label+'</small></div><p>'+attached.length+' fichier(s) associé(s)</p>'+attached.map(f=>'<div class="rule" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+(f.type_contenu==='video'?'🎬':'📄')+' '+esc(f.titre)+'<small style="display:block">'+(f.telechargement_autorise?'Téléchargement PDF autorisé':'Consultation protégée')+'</small></span><button class="btn red small" onclick="deleteProductContent(\''+f.id+'\')">Retirer</button></div>').join('')+'<button class="btn" onclick="openProductContentUpload(\''+p.id+'\')">＋ Ajouter vidéo / PDF</button></article>';
+ }).join('');
+ return page('🎬 Mes contenus publiés','<div class="notice">Ajoute les vidéos de formation et les PDF associés à tes produits numériques ou physiques. Les fichiers sont stockés dans un espace privé. Les acheteurs ne reçoivent un accès temporaire qu’après vérification serveur de leur achat confirmé.</div>'+(state.myContentsLoading?'<div class="empty">Chargement de tes produits…</div>':'')+(state.myContentsError?'<div class="notice warning">'+esc(state.myContentsError)+'</div>':'')+(cards||'<div class="empty">Aucun produit associé à ton profil pour le moment. Publie d’abord un produit.</div>')+'<button class="btn alt" onclick="setScreen(\'myLibrary\')">📚 Voir ma bibliothèque d’achats</button>');
+}
+function openProductContentUpload(productId){
+ const p=(state.myContentsProducts||[]).find(x=>String(x.id)===String(productId));if(!p)return;
+ openModal('Ajouter une vidéo ou un PDF','<div class="rule"><strong>'+esc(p.nom||'Produit')+'</strong><p>Formats acceptés : PDF, MP4, WebM et MOV. Taille maximale : 500 Mo.</p><label>Titre du contenu</label><input id="busafContentTitle" type="text" maxlength="140" placeholder="Ex. Formation initiale BuSAF"><label>Fichier</label><input id="busafContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="busafContentDownload" type="checkbox"> Autoriser le téléchargement du PDF après achat confirmé</label><p class="notice">La vidéo reste accessible en lecture temporaire dans BuSAF. Aucun fichier privé n’est publié dans un lien public.</p><button class="btn" onclick="uploadProductContent(\''+p.id+'\')">ENREGISTRER LE CONTENU</button><button class="btn alt" onclick="closeModal()">ANNULER</button></div>');
+}
+async function uploadProductContent(productId){
+ const file=document.getElementById('busafContentFile')?.files?.[0];
+ const title=(document.getElementById('busafContentTitle')?.value||'').trim()||file?.name?.replace(/\.[^.]+$/,'')||'Contenu';
+ const download=!!document.getElementById('busafContentDownload')?.checked;
+ if(!state.userId||!state.token||!state.profile?.id){alert('Connecte-toi pour ajouter un contenu.');return;}
+ if(!file){alert('Choisis une vidéo ou un fichier PDF.');return;}
+ const allowed={'application/pdf':'pdf','video/mp4':'video','video/webm':'video','video/quicktime':'video'};
+ const type=allowed[file.type];if(!type||file.size>524288000){alert('Format non accepté ou fichier supérieur à 500 Mo.');return;}
+ if(download&&type!=='pdf'){alert('Le téléchargement autorisé concerne uniquement les PDF.');return;}
+ const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const path=state.userId+'/'+productId+'/'+crypto.randomUUID()+'.'+ext;
+ const encoded=path.split('/').map(encodeURIComponent).join('/');
+ try{
+  const response=await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encoded,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':file.type,'x-upsert':'false'},body:file});
+  const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch(_){}
+  if(!response.ok)throw new Error(result.message||result.error||raw||'Envoi du fichier impossible.');
+  try{
+   const saved=await api('/rest/v1/busaf_contenus_produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({produit_id:productId,vendeur_profil_id:state.profile.id,vendeur_user_id:state.userId,titre:title,type_contenu:type,storage_path:path,mime_type:file.type,taille_octets:file.size,telechargement_autorise:download})});
+   if(!Array.isArray(saved)||!saved.length)throw new Error('Les métadonnées du fichier n’ont pas été confirmées.');
+  }catch(e){
+   await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encoded,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token}});
+   throw e;
+  }
+  closeModal();state.myContentsLoaded=false;await loadMyProductContents(true);render();
+  openModal('Contenu enregistré','<div class="notice success">Le fichier est privé et associé au produit. Les membres devront avoir un achat confirmé pour y accéder.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
+ }catch(e){console.error('Ajout contenu BuSAF:',e);alert('Enregistrement impossible : '+(e.message||'erreur inconnue'));}
+}
+async function deleteProductContent(contentId){
+ const row=(state.myContentsRows||[]).find(x=>String(x.id)===String(contentId));if(!row||!confirm('Retirer ce contenu du produit ?'))return;
+ try{
+  await api('/rest/v1/busaf_contenus_produits?id=eq.'+encodeURIComponent(contentId),{method:'DELETE'});
+  const path=String(row.storage_path||'');
+  if(path){const encoded=path.split('/').map(encodeURIComponent).join('/');await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encoded,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token}});}
+  state.myContentsLoaded=false;await loadMyProductContents(true);render();
+ }catch(e){alert('Suppression impossible : '+(e.message||''));}
+}
+async function callBusafMedia(payload){
+ const response=await fetch(SUPABASE_URL+'/functions/v1/busaf-acceder-contenu',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){}
+ if(!response.ok)throw new Error(data.error||'Accès refusé.');return data;
+}
+async function loadMyLibrary(force=false){
+ if(!state.userId||!state.token)return;if(state.myLibraryLoading)return;if(state.myLibraryLoaded&&!force)return;
+ state.myLibraryLoading=true;state.myLibraryError='';
+ try{const data=await callBusafMedia({action:'library'});state.myLibraryItems=Array.isArray(data.items)?data.items:[];state.myLibraryLoaded=true;}
+ catch(e){state.myLibraryError=e.message||'Bibliothèque indisponible.';console.warn('Bibliothèque BuSAF:',e);}
+ finally{state.myLibraryLoading=false;}
+}
+function myLibraryScreen(){
+ if(!state.myLibraryLoaded&&!state.myLibraryLoading)setTimeout(()=>loadMyLibrary(true).then(()=>{if(state.screen==='myLibrary')render();}),0);
+ const items=state.myLibraryItems||[];
+ return page('📚 Ma bibliothèque','<div class="notice">Tes vidéos et PDF deviennent disponibles uniquement après confirmation du paiement. Les commandes physiques exigent aussi une confirmation serveur du paiement et de la commande.</div>'+(state.myLibraryLoading?'<div class="empty">Chargement de tes achats confirmés…</div>':'')+(state.myLibraryError?'<div class="notice warning">'+esc(state.myLibraryError)+'</div>':'')+(items.map(f=>'<article class="product" style="padding:14px;margin:10px 0"><b>'+(f.type_contenu==='video'?'🎬':'📄')+' '+esc(f.titre)+'</b><p>'+esc(f.type_contenu==='video'?'Vidéo':'Document PDF')+'</p><button class="btn" onclick="openPurchasedContent(\''+f.id+'\')">OUVRIR</button>'+(f.type_contenu==='pdf'&&f.telechargement_autorise?'<button class="btn alt" onclick="downloadPurchasedContent(\''+f.id+'\')">TÉLÉCHARGER LE PDF</button>':'')+'</article>').join('')||(!state.myLibraryLoading?'<div class="empty">Aucun contenu acheté et confirmé disponible pour le moment.</div>':'')));
+}
+async function openPurchasedContent(contentId){
+ try{
+  const data=await callBusafMedia({action:'access',content_id:contentId,mode:'view'});
+  if(data.type==='video')openModal(esc(data.title||'Vidéo de formation'),'<video controls playsinline controlsList="nodownload" disablepictureinpicture style="width:100%;max-height:65vh;background:#111;border-radius:12px"><source src="'+esc(data.signed_url)+'"></video><p class="notice">Lien temporaire pour démarrer la lecture (90 secondes).</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  else openModal(esc(data.title||'Document PDF'),'<iframe title="Document BuSAF" src="'+esc(data.signed_url)+'" style="width:100%;height:65vh;border:0;border-radius:10px"></iframe><p class="notice">Consultation par lien temporaire.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+ }catch(e){openModal('Accès non autorisé','<div class="notice warning">'+esc(e.message||'Aucun achat confirmé.')+'</div><button class="btn alt" onclick="closeModal()">FERMER</button>');}
+}
+async function downloadPurchasedContent(contentId){
+ try{const data=await callBusafMedia({action:'access',content_id:contentId,mode:'download'});window.open(data.signed_url,'_blank','noopener');}
+ catch(e){alert(e.message||'Téléchargement non autorisé.');}
+}
+/* ===== Fin bibliothèque multimédia sécurisée ===== */
+
+
 function memberBoutique(){
  if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog().then(()=>{if(state.screen==='myBoutique')render();});
  const own=(state.boutiqueCatalog||[]).filter(p=>String(p.createur_id||'')===String(state.profile?.id||''));
@@ -3270,7 +3375,7 @@ function render(){
    memberBenefits:"benefits",stockMarket:"stockMarket",
    busafAcademy:"academy",trainingCenter:"training",certificates:"certificates",
    notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
-   founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",founderReferral:"founderReferral",
+   founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",myContents:"member",myLibrary:"member",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
   };
   const activeTheme=(state.screen==="member"&&isFounder())?"founder":(themeByScreen[state.screen]||"public");
@@ -3303,7 +3408,7 @@ function render(){
    // Ne pas sauvegarder tout l'état synchroniquement à chaque affichage : cela peut figer les touches sur Android.
    if(isFounder()){
     const founderMap={
-     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,boutiques:publicBoutiques,myBoutique:()=>founderPlaceholder("🏪 Boutiques physiques","Consultez les boutiques physiques des membres depuis l’espace public."),
+     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,boutiques:publicBoutiques,myContents:myContentsScreen,myLibrary:myLibraryScreen,myBoutique:()=>founderPlaceholder("🏪 Boutiques physiques","Consultez les boutiques physiques des membres depuis l’espace public."),
      founderDashboard:founderDashboard,
      founderStats:founderDashboard,
      founderFinance:founderFinance,
@@ -3346,7 +3451,7 @@ function render(){
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
     const map={
-     member:memberHome,market:memberMarket,myBoutique:memberBoutique,invites:memberInvites,orders:memberOrders,account:memberAccount,
+     member:memberHome,market:memberMarket,myBoutique:memberBoutique,myContents:myContentsScreen,myLibrary:myLibraryScreen,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      busafAcademy:busafAcademy,trainingCenter:trainingCenter,certificates:memberCertificates,
@@ -3538,7 +3643,7 @@ async function start(){
       state.email=savedEmail;
       // Conserver la rubrique privée demandée dans le hash lors d'un rechargement
       // (ex. Formation ou Académie) au lieu de renvoyer systématiquement au tableau de bord.
-      const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
+      const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myContents","myLibrary","busafAcademy","trainingCenter","certificates"];
       state.screen=authenticatedRoutes.includes(route)?route:"member";
     }else if(route && ["public","market","boutiques","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
