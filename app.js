@@ -2354,8 +2354,10 @@ async function saveMarketProduct(editId=''){
 
 /* ===== Bibliothèque multimédia sécurisée BuSAF ===== */
 async function loadMyProductContents(force=false){
- if(!state.userId||!state.token||!state.profile?.id)return;
+ if(!state.userId||!state.token)return;
  if(state.myContentsLoading)return;
+ if(!state.profile?.id){try{await loadProfile();}catch(e){state.myContentsError=e?.message||'Profil indisponible.';return;}}
+ if(!state.profile?.id){state.myContentsError='Profil BuSAF introuvable.';return;}
  if(state.myContentsLoaded&&!force)return;
  state.myContentsLoading=true;
  try{
