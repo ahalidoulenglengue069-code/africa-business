@@ -285,7 +285,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","busafAcademy","trainingCenter","certificates"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3540,7 +3540,7 @@ async function start(){
       // (ex. Formation ou Académie) au lieu de renvoyer systématiquement au tableau de bord.
       const authenticatedRoutes=["member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
       state.screen=authenticatedRoutes.includes(route)?route:"member";
-    }else if(route && ["public","market","benefits","profits","commissions","rules","signup","login"].includes(route)){
+    }else if(route && ["public","market","boutiques","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
     }else{
       state.screen=sharedProductId?"signup":"public";
