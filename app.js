@@ -300,6 +300,12 @@ function loadMemberScreenData(screen){
    Promise.resolve(loadDirectInvites()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Invités fondateur:",e));
   }else if(screen==="founderStocks"&&typeof loadFounderStocks==="function"){
    Promise.resolve(loadFounderStocks()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Stocks fondateur:",e));
+  }else if(screen==="founderMembers"&&typeof refreshFounderMembers==="function"){
+   Promise.resolve(refreshFounderMembers()).catch(e=>console.warn("Membres fondateur:",e));
+  }else if(screen==="founderWallet"&&typeof loadFounderWallet==="function"){
+   Promise.resolve(loadFounderWallet()).catch(e=>console.warn("Portefeuille fondateur:",e));
+  }else if(screen==="founderFinance"&&typeof founderLoadStats==="function"){
+   Promise.resolve(founderLoadStats()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Finances fondateur:",e));
   }
   return;
  }
