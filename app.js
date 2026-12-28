@@ -978,8 +978,9 @@ function directResale(id){
  if(!p)return;
  openModal('💰 Revente',`<div class="notice">Produit : <strong>${esc(p.nom||p.name||'Produit BuSAF')}</strong><br>La revente réelle doit être validée côté serveur avant de créditer un solde.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
-function buyProduct(id,mode){
+async function buyProduct(id,mode){
  if(!state.userId||!state.token){openModal("Connexion requise",'<div class="notice warning">Tu dois créer un compte BuSAF et te connecter avant tout achat.</div><button class="btn" onclick="closeModal();setScreen(\'signup\')">CRÉER MON COMPTE</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
+ if(!(await busafRequireTraining()))return;
  const p=productForId(id);if(!p)return;
  if(hasBoughtProduct(id)){
    openModal('✅ Déjà acheté',`<div class="notice success">Tu as déjà acheté <strong>${esc(p.name)}</strong>. Un même produit ne peut pas être acheté deux fois par le même membre.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button>`);return;
