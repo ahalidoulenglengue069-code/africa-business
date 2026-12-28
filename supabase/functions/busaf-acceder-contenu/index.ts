@@ -21,7 +21,7 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     if (!url || !serviceKey || !anonKey) return reply(503, { error: "Configuration serveur incomplète." });
 
-    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
+    const bearer = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
     if (!bearer) return reply(401, { error: "Connexion requise." });
 
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
