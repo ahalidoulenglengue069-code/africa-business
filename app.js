@@ -2333,8 +2333,7 @@ async function saveMarketProduct(editId=''){
      const allowedContent={'application/pdf':'pdf','video/mp4':'video','video/webm':'video','video/quicktime':'video'};
      const contentType=allowedContent[contentFile.type];
      if(!contentType||contentFile.size>524288000)throw new Error('Produit enregistré. Le fichier doit être un PDF, MP4, WebM ou MOV de 500 Mo maximum.');
-     const allowDownload=!!document.getElementById('mpContentDownload')?.checked;
-     if(allowDownload&&contentType!=='pdf')throw new Error('Produit enregistré. Le téléchargement autorisé concerne uniquement les PDF.');
+     const allowDownload=contentType==='pdf'&&!!document.getElementById('mpContentDownload')?.checked;
      const extension=(contentFile.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
      const storagePath=state.userId+'/'+savedProduct.id+'/'+crypto.randomUUID()+'.'+extension;
      const encodedPath=storagePath.split('/').map(encodeURIComponent).join('/');
