@@ -1079,6 +1079,10 @@ function tile([id,ico,label]){
 
 function publicHome(){
  const list=currentProducts().slice(0,6).map(publicProductView).join('');
+ if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading){
+  loadBoutiqueCatalog().then(()=>{if(state.screen==='public')render();}).catch(e=>console.warn('Catalogue physique sur l’accueil:',e));
+ }
+ const physicalList=(state.boutiqueCatalog||[]).slice(0,4).map(boutiquePublicCard).join('');
  return `<div class="public-v2">
   <section class="public-v2-hero">
    <div class="public-v2-copy"><span>LE COMMERCE NUMÉRIQUE AFRICAIN</span><h1>Achète. Vends.<br><em>Développe ton activité.</em></h1><p>Découvre des produits numériques, réalise tes achats et développe tes revenus grâce à la revente et au parrainage.</p>
@@ -1089,6 +1093,10 @@ function publicHome(){
   </section>
   <section class="public-v2-market"><div class="public-v2-heading"><div><small>NOTRE SÉLECTION</small><h2>À découvrir sur le marché</h2></div><button onclick="setScreen('market')">Tout voir →</button></div>
    <div class="public-v2-products">${list||`<div class="empty">${state.marketCatalogLoaded?"Aucun produit disponible pour le moment.":"Chargement des produits BuSAF…"}</div>`}</div>
+  </section>
+  <section class="public-v2-market public-v2-physical"><div class="public-v2-heading"><div><small>AUTRES ARTICLES À DÉCOUVRIR</small><h2>Produits physiques</h2></div><button onclick="setScreen('boutiques')">Voir tous les articles →</button></div>
+   <div class="public-v2-products">${physicalList||`<div class="empty">${state.boutiqueCatalogLoaded?"Aucun produit physique publié pour le moment.":"Chargement des articles physiques…"}</div>`}</div>
+   <p class="small">Consultation libre. Un compte est nécessaire pour contacter un vendeur. Aucun achat ni paiement ne peut être effectué depuis cette consultation publique.</p>
   </section>
   <section class="public-v2-journey"><div class="public-v2-journey-heading"><small>TON PARCOURS AVEC BuSAF</small><h2>Des étapes simples pour avancer.</h2><p>Découvre les possibilités de la plateforme et progresse à ton rythme.</p></div>
    <div class="public-v2-journey-grid">
@@ -1740,9 +1748,10 @@ function publicBenefits(){return page("⭐ Avantages",`
 function publicProfits(){return page("💰 Bénéfices",`<div class="rule"><h3>💰 Revente du Marché</h3><p>Le vendeur reçoit <strong>${Number(state.benefitRate||40)} %</strong> de bénéfice sur chaque revente validée d’un produit du Marché BuSAF.</p></div><div class="rule"><h3>🤝 Parrain direct</h3><p>Le parrain direct reçoit <strong>7 %</strong> selon les règles BuSAF sur les achats et reventes confirmés de ses invités directs.</p></div><div class="notice">Aucun filleul indirect n’est commissionné.</div>`);}
 function publicEarn(){return page("📈 Comment gagner",`<div class="rule"><h3>1. Acheter</h3><p>Le nouveau membre choisit d'abord un produit déjà acheté et confirmé par son parrain direct. Les invités directs du fondateur peuvent acheter tout produit disponible au Marché. Ensuite, il peut acheter d'autres produits différents.</p></div><div class="rule"><h3>2. Revendre</h3><p>Après achat, il peut revendre le produit directement ou l'ajouter à son Stock BuSAF.</p></div><div class="rule"><h3>3. Bénéfice vendeur</h3><p>Chaque revente validée donne <strong>${Number(state.benefitRate||40)} %</strong> au vendeur.</p></div><div class="rule"><h3>4. Parrainage</h3><p>Le parrain direct reçoit <strong>7 %</strong> après le premier achat confirmé et sur les reventes validées de ses invités directs.</p></div><div class="rule"><h3>5. Progression</h3><p>10 ventes validées dans le même mois → Partner. 100 ventes validées → 25 000 FCFA par mois pendant 3 mois.</p></div>`);}
 function boutiquePublicCard(p){
- const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.nom||'Produit')+'" loading="lazy">':'<div class="emoji">🏪</div>';
+ const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.nom||'Produit')+'" loading="lazy">':'<div class="emoji">📦</div>';
  const stock=Number(p.stock??1);
- return '<article class="product boutique-product-card">'+img+'<div class="boutique-product-body"><small>'+esc(p.categorie||'Produit physique')+'</small><h3>'+esc(p.nom||'Produit')+'</h3><div class="price">'+money(p.prix)+'</div><p>'+esc(p.description||'')+'</p><div class="small">Disponibilité : '+(stock>0?stock+' en stock':'Rupture de stock')+'</div><button class="btn" data-boutique-id="'+esc(String(p.id))+'" onclick="openBoutiqueContact(this.dataset.boutiqueId)" '+(stock<=0?'disabled':'')+'>Contacter le vendeur</button></div></article>';
+ const contactLabel=state.userId?'Contacter le vendeur':'Connexion requise pour contacter';
+ return '<article class="product boutique-product-card">'+img+'<div class="boutique-product-body"><small>'+esc(p.categorie||'Produit physique')+'</small><h3>'+esc(p.nom||'Produit')+'</h3><div class="price">'+money(p.prix)+'</div><p>'+esc(p.description||'')+'</p><div class="small">Disponibilité : '+(stock>0?stock+' en stock':'Rupture de stock')+'</div><button class="btn" data-boutique-id="'+esc(String(p.id))+'" onclick="openBoutiqueContact(this.dataset.boutiqueId)" '+(stock<=0?'disabled':'')+'>'+contactLabel+'</button></div></article>';
 }
 function publicBoutiques(){
  if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog().then(()=>{if(state.screen==='boutiques')render();});
@@ -2447,6 +2456,10 @@ async function saveBoutiqueProduct(productId){
  }catch(e){console.error('Publication Boutique:',e);alert('Publication impossible : '+(e.message||'erreur inconnue'));}
 }
 function openBoutiqueContact(productId){
+ if(!state.userId||!state.token){
+  openModal('Connexion requise','<div class="notice warning">Tu peux consulter les produits physiques sans compte. Connecte-toi pour accéder aux fonctions de contact. Aucun achat ni paiement n’est effectué ici.</div><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button><button class="btn alt" onclick="closeModal()">CONTINUER À CONSULTER</button>');
+  return;
+ }
  const p=(state.boutiqueCatalog||[]).find(x=>String(x.id)===String(productId));
  if(!p)return;
  const number=String(p.contact_whatsapp||'').replace(/\D/g,'');
