@@ -97,12 +97,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: signed, error: signedError } = await admin.storage.from(BUCKET)
-      .createSignedUrl(content.storage_path, 90, mode === "download" ? { download: true } : { download: false });
+      .createSignedUrl(content.storage_path, 900, mode === "download" ? { download: true } : { download: false });
     if (signedError || !signed?.signedUrl) {
       console.error("URL privée non générée:", signedError?.message);
       return reply(500, { error: "Impossible de générer l'accès temporaire au fichier." });
     }
-    return reply(200, { signed_url: signed.signedUrl, expires_in: 90, title: content.titre, type: content.type_contenu });
+    return reply(200, { signed_url: signed.signedUrl, expires_in: 900, title: content.titre, type: content.type_contenu });
   } catch (error) {
     console.error("Erreur accès contenus BuSAF:", error instanceof Error ? error.message : "unknown");
     return reply(500, { error: "Erreur interne du service de contenus." });
