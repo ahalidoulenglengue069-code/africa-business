@@ -2521,14 +2521,14 @@ function openProfilePhotoForm(){
  }
  openModal("📷 Photo de profil",`
    <div class="photo-editor">
-     <div id="photoStage" class="photo-stage"><div class="empty">Choisis une photo pour commencer.</div></div>
+     <div id="photoStage" class="photo-stage"><div class="empty">${state.profile?.photo_url?"Chargement de ta photo actuelle…":"Choisis une photo pour commencer."}</div></div>
      <div class="photo-controls">
        <button type="button" onclick="photoZoom(-0.12)">−</button>
        <input id="photoZoomRange" type="range" min="1" max="3" step="0.01" value="1" oninput="photoZoomTo(this.value)">
        <button type="button" onclick="photoZoom(0.12)">+</button>
      </div>
      <button type="button" class="btn alt" onclick="centerProfilePhoto()">↺ RECADRER AU CENTRE</button>
-     <div class="small center">Déplace la photo avec ton doigt. Utilise la barre ou − / + pour zoomer. Le cercle montre exactement la zone conservée.</div>
+     <div class="small center">Tu peux recadrer et zoomer ta photo actuelle à tout moment, ou en choisir une nouvelle. Déplace-la avec ton doigt et ajuste le zoom avec la barre ou − / +.</div>
      <label>Choisir une photo</label>
      <input id="profilePhotoFile" type="file" accept="image/*" onchange="prepareProfilePhoto(this)">
      <button class="btn" onclick="saveCroppedProfilePhoto()">✅ ENREGISTRER LA PHOTO</button>
