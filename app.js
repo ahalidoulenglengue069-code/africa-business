@@ -2389,10 +2389,14 @@ async function saveBoutiqueProduct(productId){
    const rows=await api('/rest/v1/produits?id=eq.'+encodeURIComponent(productId)+'&createur_id=eq.'+encodeURIComponent(creatorId)+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
    if(!Array.isArray(rows)||!rows.length)throw new Error('Supabase n’a pas confirmé la modification.');
   }else{
-   body.archived_at=new Date().toISOString();
-   const rows=await api('/rest/v1/produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
-   if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé l’enregistrement du brouillon.');
-   const publication=await api('/rest/v1/busaf_boutique_publications?select=reference,frais_publication,statut&produit_id=eq.'+encodeURIComponent(rows[0].id)+'&limit=1');
+   const created=await api('/rest/v1/rpc/busaf_creer_brouillon_boutique',{method:'POST',body:JSON.stringify({
+    p_nom:name,p_categorie:category,p_prix:price,p_stock:stock,p_description:description,
+    p_contact_whatsapp:whatsapp||null,p_image_url:imageUrl
+   })});
+   const createdRow=Array.isArray(created)?created[0]:created;
+   const productIdCreated=createdRow?.produit_id;
+   if(!productIdCreated)throw new Error('Supabase n’a pas confirmé la création du brouillon.');
+   const publication=await api('/rest/v1/busaf_boutique_publications?select=reference,frais_publication,statut&produit_id=eq.'+encodeURIComponent(productIdCreated)+'&limit=1');
    state.boutiqueLastPublication=Array.isArray(publication)?publication[0]:null;
   }
   state.boutiqueCatalogLoaded=false;
