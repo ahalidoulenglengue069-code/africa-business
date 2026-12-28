@@ -2274,6 +2274,7 @@ async function saveMarketProduct(editId=''){
  }
  let savedProduct=null;
  let name='',price=0;
+ let contentAdded=false,contentWarning='';
  const submitButton=document.querySelector('#modalbox button[onclick^="saveMarketProduct"]');
  if(submitButton){submitButton.disabled=true;submitButton.textContent='PUBLICATION EN COURS…';}
  try{
@@ -2519,7 +2520,7 @@ async function openBoutiqueProductForm(productId){
   if(!current||String(current.createur_id)!==String(state.profile.id)){openModal('Accès refusé','<div class="notice warning">Tu ne peux modifier que tes propres produits.</div>');return;}
  }
  openModal(productId?'Modifier le produit physique':'Ajouter un produit physique',
-  '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" oninput="updateBoutiqueFeePreview(this.value)" value="'+esc(String(current?.prix||''))+'"><div id="bpFeePreview" class="notice">Frais de publication : 5 % du prix du produit. Paiement YengaPay à connecter.</div><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'ENREGISTRER LE BROUILLON ET CALCULER LES FRAIS')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+  '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" oninput="updateBoutiqueFeePreview(this.value)" value="'+esc(String(current?.prix||''))+'"><div id="bpFeePreview" class="notice">Frais de publication : 5 % du prix du produit. Paiement YengaPay à connecter.</div><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><div class="rule"><strong>Vidéo ou PDF de présentation (facultatif)</strong><p>Formats : PDF, MP4, WebM, MOV — 500 Mo maximum. Le fichier reste privé et son accès est soumis à la confirmation de la commande.</p><label>Titre du fichier</label><input id="bpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du document"><label>Choisir un PDF ou une vidéo</label><input id="bpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="bpContentDownload" type="checkbox"> Autoriser le téléchargement si c’est un PDF</label></div><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'ENREGISTRER LE BROUILLON ET CALCULER LES FRAIS')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
 }
 function updateBoutiqueFeePreview(value){
  const price=Number(value||0);
@@ -2529,6 +2530,9 @@ function updateBoutiqueFeePreview(value){
 }
 async function saveBoutiqueProduct(productId){
  const file=document.getElementById('bpPhoto')?.files?.[0]||null;
+ const contentFile=document.getElementById('bpContentFile')?.files?.[0]||null;
+ const contentTitle=(document.getElementById('bpContentTitle')?.value||'').trim();
+ const allowContentDownload=!!document.getElementById('bpContentDownload')?.checked;
  const name=document.getElementById('bpName')?.value.trim()||'';
  const category=document.getElementById('bpCategory')?.value.trim()||'';
  const price=Number(document.getElementById('bpPrice')?.value||0);
@@ -2538,6 +2542,10 @@ async function saveBoutiqueProduct(productId){
  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0){alert('Vérifie le nom, le prix et le stock.');return;}
  if(!productId&&!file){alert('Ajoute une photo pour publier le produit.');return;}
  if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)){alert('Photo invalide : JPG, PNG ou WEBP, 10 Mo maximum.');return;}
+ const allowedContent={'application/pdf':'pdf','video/mp4':'video','video/webm':'video','video/quicktime':'video'};
+ const contentType=contentFile?allowedContent[contentFile.type]:null;
+ if(contentFile&&(!contentType||contentFile.size>524288000)){alert('Fichier non accepté : PDF, MP4, WebM ou MOV de 500 Mo maximum.');return;}
+ if(allowContentDownload&&contentFile&&contentType!=='pdf'){alert('Le téléchargement autorisé concerne uniquement les PDF.');return;}
  if(whatsapp&&whatsapp.replace(/\D/g,'').length<8){alert('Le numéro WhatsApp doit contenir au moins 8 chiffres.');return;}
  if(!state.userId||!state.token){alert('Connecte-toi avant de publier.');return;}
  await loadProfile();
@@ -2560,6 +2568,7 @@ async function saveBoutiqueProduct(productId){
    imageUrl=SUPABASE_URL+'/storage/v1/object/public/boutiques/'+path;
   }
   const body={Produits:name,nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId,image_url:imageUrl,categorie:category,stock,contact_whatsapp:whatsapp||null};
+  let savedPhysicalId=productId||null;
   if(productId){
    const rows=await api('/rest/v1/produits?id=eq.'+encodeURIComponent(productId)+'&createur_id=eq.'+encodeURIComponent(creatorId)+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
    if(!Array.isArray(rows)||!rows.length)throw new Error('Supabase n’a pas confirmé la modification.');
@@ -2571,17 +2580,30 @@ async function saveBoutiqueProduct(productId){
    const createdRow=Array.isArray(created)?created[0]:created;
    const productIdCreated=createdRow?.produit_id;
    if(!productIdCreated)throw new Error('Supabase n’a pas confirmé la création du brouillon.');
+   savedPhysicalId=productIdCreated;
    const publication=await api('/rest/v1/busaf_boutique_publications?select=reference,frais_publication,statut&produit_id=eq.'+encodeURIComponent(productIdCreated)+'&limit=1');
    state.boutiqueLastPublication=Array.isArray(publication)?publication[0]:null;
+  }
+  if(contentFile){
+   const ext=(contentFile.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+   const storagePath=state.userId+'/'+savedPhysicalId+'/'+crypto.randomUUID()+'.'+ext;
+   const encodedPath=storagePath.split('/').map(encodeURIComponent).join('/');
+   const mediaResponse=await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encodedPath,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':contentFile.type,'x-upsert':'false'},body:contentFile});
+   const mediaRaw=await mediaResponse.text();let mediaResult={};try{mediaResult=mediaRaw?JSON.parse(mediaRaw):{};}catch(_){}
+   if(!mediaResponse.ok)throw new Error('Produit enregistré, mais envoi du PDF/vidéo impossible : '+(mediaResult.message||mediaResult.error||mediaRaw||'erreur inconnue'));
+   try{
+    const savedContent=await api('/rest/v1/busaf_contenus_produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({produit_id:savedPhysicalId,vendeur_profil_id:creatorId,vendeur_user_id:state.userId,titre:contentTitle||contentFile.name.replace(/\\.[^.]+$/,''),type_contenu:contentType,storage_path:storagePath,mime_type:contentFile.type,taille_octets:contentFile.size,telechargement_autorise:contentType==='pdf'&&allowContentDownload})});
+    if(!Array.isArray(savedContent)||!savedContent.length)throw new Error('Les métadonnées du fichier ne sont pas confirmées.');
+   }catch(contentError){await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encodedPath,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token}});throw new Error('Produit enregistré, mais association du PDF/vidéo impossible : '+(contentError.message||'erreur inconnue'));}
   }
   state.boutiqueCatalogLoaded=false;
   await loadBoutiqueCatalog(true);
   closeModal();render();
   if(productId){
-   openModal('Modifications enregistrées','<div class="notice success">'+esc(name)+' : tes modifications sont enregistrées. Aucun nouveau frais de publication n’est appliqué.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
+   openModal('Modifications enregistrées','<div class="notice success">'+esc(name)+' : tes modifications sont enregistrées'+(contentFile?' avec le PDF/vidéo privé associé.':'')+'. Aucun nouveau frais de publication n’est appliqué.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
   }else{
    const publication=state.boutiqueLastPublication||{};
-   openModal('Brouillon enregistré — non publié','<div class="notice warning">'+esc(name)+' est enregistré comme brouillon privé. Il reste invisible dans le catalogue public.</div><div class="rule"><strong>Prix du produit :</strong> '+money(price)+'<br><strong>Frais obligatoires (5 %) :</strong> '+money(publication.frais_publication||Math.ceil(price*0.05))+'<br><strong>Référence :</strong> '+esc(publication.reference||'Enregistrée')+'<br><strong>État :</strong> Paiement indisponible — YengaPay non configuré.</div><p>La publication sera possible uniquement après confirmation réelle du paiement. Aucun paiement n’a été effectué.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+   openModal('Brouillon enregistré — non publié','<div class="notice warning">'+esc(name)+' est enregistré comme brouillon privé'+(contentFile?' avec son PDF/vidéo privé associé.':'')+'. Il reste invisible dans le catalogue public.</div><div class="rule"><strong>Prix du produit :</strong> '+money(price)+'<br><strong>Frais obligatoires (5 %) :</strong> '+money(publication.frais_publication||Math.ceil(price*0.05))+'<br><strong>Référence :</strong> '+esc(publication.reference||'Enregistrée')+'<br><strong>État :</strong> Paiement indisponible — YengaPay non configuré.</div><p>La publication sera possible uniquement après confirmation réelle du paiement. Aucun paiement n’a été effectué.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
   }
  }catch(e){console.error('Publication Boutique:',e);alert('Publication impossible : '+(e.message||'erreur inconnue'));}
 }
