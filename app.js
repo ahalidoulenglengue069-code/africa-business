@@ -290,15 +290,40 @@ function normalScreen(screen){
 }
 
 function loadMemberScreenData(screen){
- if(!state.userId||!state.token||!state.profile?.id||isFounder())return;
- // Certaines rubriques affichaient un état « Chargement… » sans déclencher
- // leur lecture lorsqu'on y naviguait depuis une autre rubrique.
+ // Charger les données au moment où la rubrique devient visible.
+ // Les fonctions existantes conservent leurs contrôles de session, cache et RLS.
+ if(!state.userId||!state.token)return;
+ if(isFounder()){
+  if(screen==="founder"&&typeof founderLoadStats==="function"){
+   Promise.resolve(founderLoadStats()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Tableau de bord fondateur:",e));
+  }else if(screen==="founderDirectInvites"&&typeof loadDirectInvites==="function"){
+   Promise.resolve(loadDirectInvites()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Invités fondateur:",e));
+  }else if(screen==="founderStocks"&&typeof loadFounderStocks==="function"){
+   Promise.resolve(loadFounderStocks()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Stocks fondateur:",e));
+  }
+  return;
+ }
+ if(!state.profile?.id)return;
  if(screen==="orders"&&typeof loadMemberOrders==="function"){
-  loadMemberOrders().then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commandes BuSAF:",e));
+  Promise.resolve(loadMemberOrders()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commandes BuSAF:",e));
  }else if(screen==="profits"&&typeof loadMemberProfits==="function"){
-  loadMemberProfits();
- }else if(screen==="partner"&&typeof loadMemberSalesProgress==="function"){
-  loadMemberSalesProgress();
+  Promise.resolve(loadMemberProfits()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Bénéfices BuSAF:",e));
+ }else if(screen==="commissions"&&typeof loadMemberCommissions==="function"){
+  Promise.resolve(loadMemberCommissions()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commissions BuSAF:",e));
+ }else if(screen==="money"){
+  Promise.allSettled([
+   typeof loadMemberWalletBalance==="function"?loadMemberWalletBalance():null,
+   typeof loadMemberDepositHistory==="function"?loadMemberDepositHistory():null,
+   typeof loadMemberWithdrawalHistory==="function"?loadMemberWithdrawalHistory():null
+  ]).then(()=>{if(state.screen===screen)render();});
+ }else if(screen==="invites"&&typeof loadDirectInvites==="function"){
+  Promise.resolve(loadDirectInvites()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Invités BuSAF:",e));
+ }else if((screen==="partner"||screen==="bonus100"||screen==="memberBenefits")&&typeof loadMemberSalesProgress==="function"){
+  Promise.resolve(loadMemberSalesProgress()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Progression commerciale BuSAF:",e));
+ }else if(screen==="memberSupportRequests"&&typeof refreshMemberSupport==="function"){
+  Promise.resolve(refreshMemberSupport()).catch(e=>console.warn("Support membre:",e));
+ }else if(screen==="certificates"&&typeof loadMemberCertificates==="function"){
+  Promise.resolve(loadMemberCertificates(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Attestations BuSAF:",e));
  }
 }
 
