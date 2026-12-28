@@ -2328,7 +2328,13 @@ async function openBoutiqueProductForm(productId){
   return;
  }
  openModal(productId?'Modifier le produit physique':'Ajouter un produit physique',
-  '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" value="'+esc(String(current?.prix||''))+'"><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'PUBLIER LE PRODUIT')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+  '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" oninput="updateBoutiqueFeePreview(this.value)" value="'+esc(String(current?.prix||''))+'"><div id="bpFeePreview" class="notice">Frais de publication : 5 % du prix du produit. Paiement YengaPay à connecter.</div><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'ENREGISTRER LE BROUILLON ET CALCULER LES FRAIS')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+}
+function updateBoutiqueFeePreview(value){
+ const price=Number(value||0);
+ const fee=Number.isFinite(price)&&price>0?Math.ceil(price*0.05):0;
+ const el=document.getElementById('bpFeePreview');
+ if(el)el.textContent=fee?'Frais obligatoires de publication (5 %) : '+money(fee)+'. Le produit restera invisible jusqu’à confirmation du paiement.':'Frais de publication : 5 % du prix du produit.';
 }
 async function saveBoutiqueProduct(productId){
  const file=document.getElementById('bpPhoto')?.files?.[0]||null;
@@ -2370,13 +2376,21 @@ async function saveBoutiqueProduct(productId){
    const rows=await api('/rest/v1/produits?id=eq.'+encodeURIComponent(productId)+'&createur_id=eq.'+encodeURIComponent(creatorId)+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
    if(!Array.isArray(rows)||!rows.length)throw new Error('Supabase n’a pas confirmé la modification.');
   }else{
+   body.archived_at=new Date().toISOString();
    const rows=await api('/rest/v1/produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
-   if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé la publication.');
+   if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé l’enregistrement du brouillon.');
+   const publication=await api('/rest/v1/busaf_boutique_publications?select=reference,frais_publication,statut&produit_id=eq.'+encodeURIComponent(rows[0].id)+'&limit=1');
+   state.boutiqueLastPublication=Array.isArray(publication)?publication[0]:null;
   }
   state.boutiqueCatalogLoaded=false;
   await loadBoutiqueCatalog(true);
   closeModal();render();
-  openModal('Produit enregistré','<div class="notice success">'+esc(name)+' est enregistré dans le catalogue des Boutiques physiques.</div><p>La fiche est visible séparément du Marché numérique. Les échanges et la remise se font directement avec le vendeur.</p><button class="btn" onclick="closeModal();setScreen(\'boutiques\')">VOIR LES BOUTIQUES</button><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  if(productId){
+   openModal('Modifications enregistrées','<div class="notice success">'+esc(name)+' : tes modifications sont enregistrées. Aucun nouveau frais de publication n’est appliqué.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  }else{
+   const publication=state.boutiqueLastPublication||{};
+   openModal('Brouillon enregistré — non publié','<div class="notice warning">'+esc(name)+' est enregistré comme brouillon privé. Il reste invisible dans le catalogue public.</div><div class="rule"><strong>Prix du produit :</strong> '+money(price)+'<br><strong>Frais obligatoires (5 %) :</strong> '+money(publication.frais_publication||Math.ceil(price*0.05))+'<br><strong>Référence :</strong> '+esc(publication.reference||'Enregistrée')+'<br><strong>État :</strong> Paiement indisponible — YengaPay non configuré.</div><p>La publication sera possible uniquement après confirmation réelle du paiement. Aucun paiement n’a été effectué.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  }
  }catch(e){console.error('Publication Boutique:',e);alert('Publication impossible : '+(e.message||'erreur inconnue'));}
 }
 function openBoutiqueContact(productId){
