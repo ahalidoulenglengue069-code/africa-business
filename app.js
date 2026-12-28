@@ -2344,6 +2344,7 @@ async function saveMarketProduct(editId=''){
      try{
        const mediaRows=await api('/rest/v1/busaf_contenus_produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({produit_id:savedProduct.id,vendeur_profil_id:state.profile.id,vendeur_user_id:state.userId,titre:(document.getElementById('mpContentTitle')?.value||'').trim()||contentFile.name.replace(/\\.[^.]+$/,''),type_contenu:contentType,storage_path:storagePath,mime_type:contentFile.type,taille_octets:contentFile.size,telechargement_autorise:allowDownload})});
        if(!Array.isArray(mediaRows)||!mediaRows.length)throw new Error('Métadonnées du fichier non confirmées.');
+        contentAdded=true;
      }catch(mediaError){
        await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encodedPath,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token}});
        throw new Error('Produit enregistré, mais association du fichier impossible : '+(mediaError.message||'erreur inconnue'));
@@ -2362,7 +2363,7 @@ async function saveMarketProduct(editId=''){
  closeModal();
  state.marketCatalogLoaded=false;
  openModal(editId?'✅ Produit modifié':'✅ Produit publié',
-   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div>${contentWarning?'<div class="notice warning">'+esc(contentWarning)+'</div>':'<div class="notice success">'+(document.getElementById('mpContentFile')?.files?.length?'Vidéo/PDF ajouté avec succès.':'')+'</div>'}<button class="btn" onclick="closeModal()">OK</button>`
+   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div>${contentWarning?'<div class="notice warning">'+esc(contentWarning)+'</div>':'<div class="notice success">'+(contentAdded?'Vidéo/PDF ajouté avec succès.':'')+'</div>'}<button class="btn" onclick="closeModal()">OK</button>`
  );
  // Les mises à jour secondaires ne doivent jamais transformer une publication réussie en message d'échec.
  Promise.resolve().then(async()=>{
