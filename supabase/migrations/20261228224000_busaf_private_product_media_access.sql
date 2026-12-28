@@ -63,3 +63,5 @@ using (bucket_id='busaf-contenus-prives' and (storage.foldername(name))[1]=(sele
 
 comment on table public.busaf_contenus_produits is 'Métadonnées des vidéos et documents privés associés aux produits BuSAF. Accès acheteur uniquement via Edge Function.';
 comment on column public.commandes_boutique.paiement_confirme_le is 'Horodatage réservé à une confirmation de paiement physique effectuée côté serveur; un statut client seul ne débloque aucun contenu.';
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.busaf_contenus_produits TO authenticated;
