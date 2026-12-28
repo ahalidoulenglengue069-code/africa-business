@@ -7,7 +7,7 @@ const corsHeaders = {
   "Content-Type": "application/json; charset=utf-8",
 };
 const BUCKET = "busaf-contenus-prives";
-const CONFIRMED = ["confirmee","confirmée","confirme","confirmé","validee","validée","valide","terminee","terminée","completed","complete","success","paid","payee","payé"];
+const CONFIRMED = ["confirmee","confirmée","confirme","confirmé","validee","validée","valide","terminee","terminée","completed","complete","success","succeeded","paid","paye","payé","payee"];
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
