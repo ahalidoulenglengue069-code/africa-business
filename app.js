@@ -2261,7 +2261,7 @@ function openMarketProductForm(editId=''){
  if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
  const p=editId?(state.marketCatalog||[]).find(x=>String(x.id)===String(editId)):null;
  const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
- openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><label>Type de produit</label><select id="mpType"><option value="digital" ${!p||p.type_produit!=='physique'?'selected':''}>Numérique</option><option value="physique" ${p?.type_produit==='physique'?'selected':''}>Physique</option></select><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><label>Type de produit</label><select id="mpType"><option value="digital" ${!p||p.type_produit!=='physique'?'selected':''}>Numérique</option><option value="physique" ${p?.type_produit==='physique'?'selected':''}>Physique</option></select><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function saveMarketProduct(editId=''){
  if(!marketCanPublish()){
@@ -2325,6 +2325,29 @@ async function saveMarketProduct(editId=''){
      });
      savedProduct=Array.isArray(rows)?rows[0]:rows;
      if(!savedProduct?.id)throw new Error('Supabase n’a pas retourné la confirmation de création.');
+   }
+   // Fichier vidéo/PDF facultatif ajouté dans le même formulaire que le produit.
+   const contentFile=document.getElementById('mpContentFile')?.files?.[0];
+   if(contentFile){
+     if(!state.profile?.id)throw new Error('Produit enregistré, mais profil vendeur indisponible pour associer le fichier.');
+     const allowedContent={'application/pdf':'pdf','video/mp4':'video','video/webm':'video','video/quicktime':'video'};
+     const contentType=allowedContent[contentFile.type];
+     if(!contentType||contentFile.size>524288000)throw new Error('Produit enregistré. Le fichier doit être un PDF, MP4, WebM ou MOV de 500 Mo maximum.');
+     const allowDownload=!!document.getElementById('mpContentDownload')?.checked;
+     if(allowDownload&&contentType!=='pdf')throw new Error('Produit enregistré. Le téléchargement autorisé concerne uniquement les PDF.');
+     const extension=(contentFile.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+     const storagePath=state.userId+'/'+savedProduct.id+'/'+crypto.randomUUID()+'.'+extension;
+     const encodedPath=storagePath.split('/').map(encodeURIComponent).join('/');
+     const mediaResponse=await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encodedPath,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':contentFile.type,'x-upsert':'false'},body:contentFile});
+     const mediaRaw=await mediaResponse.text();let mediaResult={};try{mediaResult=mediaRaw?JSON.parse(mediaRaw):{};}catch(_){}
+     if(!mediaResponse.ok)throw new Error('Produit enregistré, mais envoi du fichier impossible : '+(mediaResult.message||mediaResult.error||mediaRaw||'erreur inconnue'));
+     try{
+       const mediaRows=await api('/rest/v1/busaf_contenus_produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({produit_id:savedProduct.id,vendeur_profil_id:state.profile.id,vendeur_user_id:state.userId,titre:(document.getElementById('mpContentTitle')?.value||'').trim()||contentFile.name.replace(/\\.[^.]+$/,''),type_contenu:contentType,storage_path:storagePath,mime_type:contentFile.type,taille_octets:contentFile.size,telechargement_autorise:allowDownload})});
+       if(!Array.isArray(mediaRows)||!mediaRows.length)throw new Error('Métadonnées du fichier non confirmées.');
+     }catch(mediaError){
+       await fetch(SUPABASE_URL+'/storage/v1/object/busaf-contenus-prives/'+encodedPath,{method:'DELETE',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token}});
+       throw new Error('Produit enregistré, mais association du fichier impossible : '+(mediaError.message||'erreur inconnue'));
+     }
    }
  }catch(e){
    console.error('BuSAF saveMarketProduct:',e);
