@@ -1784,7 +1784,26 @@ function publicRules(){
  const acknowledged=localStorage.getItem('busaf_rules_ack')==='1';
  return page("📜 Règlement général & conditions",`<div class="notice"><strong>Règlement général BuSAF — Version 1.0</strong><p>Document détaillé : droits, obligations, achats, ventes, commissions, objectifs, boutiques physiques et sécurité.</p><p><b>Important :</b> certaines modalités et fonctions de paiement restent à valider ou à activer. Consulte notamment l’article 20 avant de considérer ces conditions comme définitives.</p></div><div class="rules-document">${renderBusafRulesDocument()}</div><div class="rule rules-ack-panel"><h3>Confirmation de lecture</h3><p>En cochant cette case, tu confirmes avoir consulté le règlement général. Cette confirmation de lecture ne remplace pas l'acceptation des conditions contractuelles définitives lorsqu'elles seront publiées.</p><label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="busafRulesRead" ${acknowledged?'checked':''}> J'ai lu le règlement général BuSAF.</label><button class="btn" onclick="ackRules()">CONFIRMER MA LECTURE</button></div><button class="btn alt" onclick="setScreen('public')">RETOUR</button>`);
 }
-function ackRules(){localStorage.setItem('busaf_rules_ack','1');openModal('✅ Conditions',`<div class="notice success">Merci. Tu as confirmé avoir lu les règles BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);}
+async function ackRules(){
+ const checkbox=document.getElementById('busafRulesRead');
+ if(!checkbox?.checked){alert('Coche la case après avoir lu le règlement.');return;}
+ if(!state.userId||!state.token){
+  openModal('Connexion requise',`<div class="notice">Connecte-toi à ton compte BuSAF pour enregistrer ta confirmation de lecture dans Supabase.</div><button class="btn" onclick="closeModal();setScreen('login')">SE CONNECTER</button>`);
+  return;
+ }
+ const button=checkbox.closest('.rules-ack-panel')?.querySelector('button');
+ if(button){button.disabled=true;button.textContent='ENREGISTREMENT…';}
+ try{
+  const result=await api('/rest/v1/rpc/busaf_confirmer_lecture_reglement',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',timeoutMs:15000});
+  if(!Array.isArray(result)||!result[0]?.reglement_version)throw new Error('Supabase n’a pas confirmé l’enregistrement.');
+  localStorage.setItem('busaf_rules_ack','1');
+  openModal('Confirmation enregistrée',`<div class="notice success">Ta lecture du règlement BuSAF version ${esc(result[0].reglement_version)} a été enregistrée dans Supabase avec la date et l’heure. Il s’agit d’une confirmation de lecture, pas d’une acceptation contractuelle définitive.</div><button class="btn" onclick="closeModal()">OK</button>`);
+ }catch(e){
+  if(button){button.disabled=false;button.textContent='CONFIRMER MA LECTURE';}
+  alert('La confirmation n’a pas été enregistrée dans Supabase. '+(e?.message||'Vérifie ta connexion puis réessaie.'));
+  console.error('Confirmation de lecture du règlement:',e);
+ }
+}
 function publicPrivacy(){return page("🔒 Confidentialité",`<div class="rule"><h3>Données personnelles</h3><p>Chaque membre doit rester limité à ses propres informations privées selon les règles d'accès de la plateforme.</p></div><div class="rule"><h3>Opérations</h3><p>Les informations privées, soldes, commissions et opérations d'un autre membre ne doivent pas être exposés.</p></div>`);}
 function publicHelp(){return page("❓ Aide",`<div class="rule"><h3>👤 Inscription et connexion</h3><p>Découvre BuSAF avant de créer ton compte.</p><button class="btn" onclick="setScreen('signup')">CRÉER MON COMPTE</button><button class="btn alt" onclick="setScreen('login')">SE CONNECTER</button></div><div class="rule"><h3>🛒 Marché</h3><p>Consulte produits, bénéfices, règles et fonctionnement.</p><button class="btn alt" onclick="setScreen('login')">SE CONNECTER</button></div><div class="rule"><h3>📜 Règles</h3><button class="btn alt" onclick="setScreen('rules')">LIRE LES RÈGLES</button></div><div class="rule"><h3>📞 Assistance</h3><button class="btn" onclick="setScreen('contact')">CONTACT</button></div>`);}
 
