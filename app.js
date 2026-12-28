@@ -979,6 +979,7 @@ function directResale(id){
  openModal('💰 Revente',`<div class="notice">Produit : <strong>${esc(p.nom||p.name||'Produit BuSAF')}</strong><br>La revente réelle doit être validée côté serveur avant de créditer un solde.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
 }
 function buyProduct(id,mode){
+ if(!state.userId||!state.token){openModal("Connexion requise",'<div class="notice warning">Tu dois créer un compte BuSAF et te connecter avant tout achat.</div><button class="btn" onclick="closeModal();setScreen(\'signup\')">CRÉER MON COMPTE</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');return;}
  const p=productForId(id);if(!p)return;
  if(hasBoughtProduct(id)){
    openModal('✅ Déjà acheté',`<div class="notice success">Tu as déjà acheté <strong>${esc(p.name)}</strong>. Un même produit ne peut pas être acheté deux fois par le même membre.</div><button class="btn" onclick="closeModal();setScreen('stockMarket')">VOIR MON DÉPÔT</button>`);return;
@@ -1089,7 +1090,7 @@ function publicHome(){
   <section class="public-v2-hero">
    <div class="public-v2-copy"><span>LE COMMERCE NUMÉRIQUE AFRICAIN</span><h1>Achète. Vends.<br><em>Développe ton activité.</em></h1><p>Découvre des produits numériques, réalise tes achats et développe tes revenus grâce à la revente et au parrainage.</p>
     <div class="public-v2-motivation"><div class="busaf-motivation-photo"><span class="busaf-motivation-watermark" aria-hidden="true">B</span><img src="https://assets.weforum.org/article/image/APc0-70JZWFKgYbUea30PmQdF12tNBhlaYSrseR9xmc.jpeg" alt="Des entrepreneuses africaines travaillent ensemble" loading="lazy"></div><div><small>TA MOTIVATION, TON AVENIR</small><strong>Chaque grande réussite commence par un premier pas.</strong><span>Ose apprendre, passe à l’action et fais grandir ton projet avec BuSAF.</span></div></div>
-    <div class="public-v2-cta"><button onclick="setScreen('market')">Marché numérique <b>→</b></button><button onclick="setScreen('boutiques')">🏪 Boutiques physiques</button><button onclick="setScreen('signup')">Créer mon compte</button></div>
+    <div class="public-v2-cta"><button onclick="setScreen('market')">Marché numérique <b>→</b></button><button onclick="setScreen('signup')">Créer mon compte</button></div>
    </div>
    <div class="public-v2-points"><span>✓ Marché de produits numériques</span><span>✓ Suivi des achats et commandes</span><span>✓ Opérations validées avec transparence</span></div>
   </section>
@@ -2131,7 +2132,7 @@ async function viewMarketProduct(id){
  if(!p)return;
  const price=Number(p.prix||0);
  const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
- openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p><strong>Prix : ${money(price)}</strong></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}<button class="btn" onclick="closeModal();startMarketPurchase('${encodeURIComponent(String(id))}')">💳 ACHETER AVEC YENGAPAY</button><button class="btn alt" onclick="closeModal()">FERMER</button>`);
+ openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p><strong>Prix : ${money(price)}</strong></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}${state.userId&&state.token?'<button class="btn" onclick="closeModal();startMarketPurchase(\''+encodeURIComponent(String(id))+'\')">💳 ACHETER AVEC YENGAPAY</button>':'<button class="btn" onclick="closeModal();setScreen(\'signup\')">🔐 CRÉER UN COMPTE POUR ACHETER</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">DÉJÀ MEMBRE ? SE CONNECTER</button>'}<button class="btn alt" onclick="closeModal()">FERMER</button>`);
  try{
   const reviews=await loadProductReviews(id);
   let reviewHtml='<section class="rule"><h3>Avis des acheteurs</h3>';
