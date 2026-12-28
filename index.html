@@ -2337,7 +2337,7 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 })();
 </script>
 
-<script src="./app.js?v=20261228-reglement-supabase-lecture1" defer></script>
+<script src="./app.js?v=20261228-reglement-mobile-wrap1" defer></script>
 <div id="photoLightbox" class="photo-lightbox" aria-hidden="true">
   <button type="button" class="photo-lightbox-close" aria-label="Fermer">✕</button>
   <img id="photoLightboxImage" src="" alt="Photo BuSAF">
@@ -3432,6 +3432,34 @@ html[data-busaf-theme="money"] #app .wallet-action small{color:#5c5066!important
 html[data-busaf-theme="money"] #app .wallet-deposit>span{background:#66558d!important;color:#fff!important}
 html[data-busaf-theme="money"] #app .wallet-withdraw>span{background:#aa7167!important;color:#fff!important}
 html[data-busaf-theme="money"] #app .wallet-history-panel{background:#fff!important;border-color:#e5dcef!important}
+
+/* Règlement BuSAF : lecture intégrale sans débordement sur téléphone */
+#app .busaf-page-content:has(.rules-document),
+#app .busaf-page-content:has(.rules-ack-panel){width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden}
+#app .rules-document{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal}
+#app .rules-document *,
+#app .rules-ack-panel *,
+#app .rules-document p,
+#app .rules-document li,
+#app .rules-document strong{max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+#app .rules-document .rules-article{width:100%;max-width:100%;min-width:0;margin:0;padding:15px 14px;box-sizing:border-box;overflow:hidden;border-radius:15px}
+#app .rules-document .rules-article h3{margin:0 0 10px;font-size:clamp(15px,4vw,18px);line-height:1.35;overflow-wrap:anywhere}
+#app .rules-document p{margin:8px 0;font-size:14px;line-height:1.65;color:#39483f}
+#app .rules-document .rules-list{margin:8px 0;padding-left:20px;width:100%;max-width:100%;box-sizing:border-box}
+#app .rules-document .rules-list li{padding:2px 0 2px 2px;font-size:14px;line-height:1.6}
+#app .rules-document .rules-main-title{margin:4px 0;font-size:clamp(19px,5vw,25px);line-height:1.3;overflow-wrap:anywhere}
+#app .rules-ack-panel{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
+#app .rules-ack-panel label{width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+#app .rules-ack-panel input[type="checkbox"]{flex:0 0 20px;width:20px;height:20px;margin:2px 0}
+@media(max-width:600px){
+ #app .busaf-workspace-page:has(.rules-document){padding-left:8px;padding-right:8px;width:100%;max-width:100%;overflow-x:hidden}
+ #app .busaf-page-content:has(.rules-document){padding:10px;gap:10px}
+ #app .rules-document{gap:9px}
+ #app .rules-document .rules-article{padding:13px 12px}
+ #app .rules-document p,#app .rules-document .rules-list li{font-size:13px;line-height:1.58}
+ #app .rules-document .rules-list{padding-left:18px}
+ #app .rules-document .rules-main-title{font-size:20px}
+}
 </style>
 </body>
 </html>
