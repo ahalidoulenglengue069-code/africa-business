@@ -328,6 +328,8 @@ function loadMemberScreenData(screen){
   Promise.resolve(loadMemberSalesProgress()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Progression commerciale BuSAF:",e));
  }else if(screen==="memberSupportRequests"&&typeof refreshMemberSupport==="function"){
   refreshMemberSupport().catch(e=>console.warn("Support membre:",e));
+ }else if((screen==="trainingCenter"||screen==="busafAcademy")&&typeof loadBusafFormationProgress==="function"){
+  Promise.resolve(loadBusafFormationProgress(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Formation BuSAF:",e));
  }else if(screen==="certificates"&&typeof loadMemberCertificates==="function"){
   Promise.resolve(loadMemberCertificates(true)).catch(e=>console.warn("Attestations BuSAF:",e));
  }
@@ -368,8 +370,6 @@ function setScreen(screen){
  if(screen==="member" && state.userId && !isFounder())loadMemberHomeMetrics();
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
- if(screen==="founderStocks" && isFounder())loadFounderStocks();
- if(screen==="commissions" && state.userId)loadMemberCommissions();
  if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
  if(screen==="market" || screen==="public" || screen==="products" || screen==="founderMarket" || screen==="founderStocks"){
   // Le résumé des avis est chargé uniquement quand une rubrique qui les affiche est ouverte.
@@ -1937,7 +1937,7 @@ function memberSupportRequests(){
  rows.forEach(r=>{html+='<article class="rule" style="margin-top:12px"><b>'+esc(r.objet)+'</b><p><small>'+new Date(r.created_at).toLocaleString('fr-FR')+' · '+supportStatus(r.statut)+'</small></p><p style="white-space:pre-wrap">'+esc(r.message)+'</p>'+(r.reponse?'<div class="notice success"><b>Réponse du fondateur</b><p style="white-space:pre-wrap">'+esc(r.reponse)+'</p></div>':'<p>En attente de la réponse du fondateur.</p>')+'</article>';});
  return page('📨 Suivi de mes demandes',html);
 }
-async function refreshMemberSupport(){try{await loadSupportRequests(false);render();}catch(e){alert('Chargement impossible : '+(e.message||e));}}
+async function refreshMemberSupport(){try{await loadSupportRequests(false);if(state.screen==="memberSupportRequests")render();}catch(e){console.warn('Chargement assistance BuSAF :',e);if(state.screen==="memberSupportRequests")alert('Chargement impossible : '+(e.message||e));}}
 
 function publicWhy(){return page("🎯 Pourquoi devenir membre",`<div class="rule"><h3>Découvrir avant de s'inscrire</h3><p>Le visiteur peut consulter le Marché, les avantages, les bénéfices, les commissions et les conditions avant de créer son compte.</p></div><div class="rule"><h3>Une fois membre</h3><p>Le membre accède à son Marché, ses achats, son Stock BuSAF, ses invités, son portefeuille et ses commissions.</p></div>`);}
 /* =========================
