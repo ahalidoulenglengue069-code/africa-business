@@ -2362,7 +2362,7 @@ async function saveMarketProduct(editId=''){
  closeModal();
  state.marketCatalogLoaded=false;
  openModal(editId?'✅ Produit modifié':'✅ Produit publié',
-   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div><button class="btn" onclick="closeModal()">OK</button>`
+   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div>${contentWarning?'<div class="notice warning">'+esc(contentWarning)+'</div>':'<div class="notice success">'+(document.getElementById('mpContentFile')?.files?.length?'Vidéo/PDF ajouté avec succès.':'')+'</div>'}<button class="btn" onclick="closeModal()">OK</button>`
  );
  // Les mises à jour secondaires ne doivent jamais transformer une publication réussie en message d'échec.
  Promise.resolve().then(async()=>{
