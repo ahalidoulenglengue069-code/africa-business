@@ -2536,6 +2536,22 @@ function openProfilePhotoForm(){
    </div>
  `);
  profilePhotoEditor=null;
+ if(state.profile?.photo_url)prepareExistingProfilePhoto(state.profile.photo_url);
+}
+
+function prepareExistingProfilePhoto(url){
+ const img=new Image();img.crossOrigin="anonymous";
+ img.onload=()=>{
+  const stage=document.getElementById("photoStage");if(!stage)return;
+  stage.innerHTML='<img id="profilePhotoEditorImage" src="'+esc(url)+'" alt="Prévisualisation"><div class="photo-crop-circle"></div>';
+  profilePhotoEditor={img,scale:1,x:0,y:0,dragging:false,lastX:0,lastY:0};
+  requestAnimationFrame(()=>layoutProfilePhoto());
+  const el=document.getElementById("profilePhotoEditorImage");
+  el.addEventListener("pointerdown",photoPointerDown);
+  window.addEventListener("pointermove",photoPointerMove);window.addEventListener("pointerup",photoPointerUp);
+ };
+ img.onerror=()=>{const stage=document.getElementById("photoStage");if(stage)stage.innerHTML='<div class="empty">Impossible de charger la photo actuelle. Choisis une nouvelle photo.</div>';};
+ img.src=url;
 }
 
 function prepareProfilePhoto(input){
