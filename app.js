@@ -2330,14 +2330,6 @@ async function loadBoutiqueCatalog(force=false){
  state.boutiqueCatalogPromise=task;
  return task;
 }
-async function hasConfirmedMarketPurchase(){
- if(!state.userId||!state.token||!state.profile?.id)return false;
- try{
-  const rows=await api('/rest/v1/ventes?acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&statut=in.(confirmee,validee)&select=id&limit=1');
-  if(Array.isArray(rows)&&rows.length>0)return true;
- }catch(e){console.warn('Vérification achat confirmé pour Boutique:',e);}
- return Array.isArray(state.orders)&&state.orders.some(o=>o.mode==='yengapay_purchase'||o.mode==='stock'||o.mode==='direct');
-}
 async function openBoutiqueProductForm(productId){
  if(!state.userId||!state.token){
   openModal('Connexion requise','<div class="notice warning">Connecte-toi pour gérer ta Boutique physique.</div><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');
@@ -2350,9 +2342,6 @@ async function openBoutiqueProductForm(productId){
   await loadBoutiqueCatalog(true);
   current=(state.boutiqueCatalog||[]).find(p=>String(p.id)===String(productId));
   if(!current||String(current.createur_id)!==String(state.profile.id)){openModal('Accès refusé','<div class="notice warning">Tu ne peux modifier que tes propres produits.</div>');return;}
- }else if(!isFounder()&&!await hasConfirmedMarketPurchase()){
-  openModal('Condition de publication','<div class="notice warning">Pour publier dans ta Boutique, ton compte doit avoir au moins un achat confirmé du Marché numérique.</div><button class="btn" onclick="closeModal();setScreen(\'market\')">VOIR LE MARCHÉ NUMÉRIQUE</button><button class="btn alt" onclick="closeModal()">FERMER</button>');
-  return;
  }
  openModal(productId?'Modifier le produit physique':'Ajouter un produit physique',
   '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" oninput="updateBoutiqueFeePreview(this.value)" value="'+esc(String(current?.prix||''))+'"><div id="bpFeePreview" class="notice">Frais de publication : 5 % du prix du produit. Paiement YengaPay à connecter.</div><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'ENREGISTRER LE BROUILLON ET CALCULER LES FRAIS')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
@@ -2384,9 +2373,6 @@ async function saveBoutiqueProduct(productId){
   await loadBoutiqueCatalog(true);
   current=(state.boutiqueCatalog||[]).find(p=>String(p.id)===String(productId));
   if(!current||String(current.createur_id)!==String(creatorId)){alert('Tu ne peux modifier que tes propres produits.');return;}
- }else if(!isFounder()&&!await hasConfirmedMarketPurchase()){
-  alert('Un achat confirmé du Marché numérique est requis pour publier dans ta Boutique.');
-  return;
  }
  try{
   let imageUrl=current?.image_url||'';
