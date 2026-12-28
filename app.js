@@ -2279,95 +2279,131 @@ function memberBoutique(){
  const list=own.length?'<div class="productgrid">'+own.map(p=>'<article class="product boutique-product-card">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.nom||'Produit')+'" loading="lazy">':'<div class="emoji">🏪</div>')+'<div class="boutique-product-body"><h3>'+esc(p.nom||'Produit')+'</h3><div class="price">'+money(p.prix)+'</div><p>'+esc(p.description||'')+'</p><small>Stock : '+Number(p.stock??1)+'</small><div class="boutique-manage-actions"><button class="btn" data-boutique-id="'+esc(String(p.id))+'" onclick="openBoutiqueProductForm(this.dataset.boutiqueId)">MODIFIER</button><button class="btn alt" data-boutique-id="'+esc(String(p.id))+'" onclick="archiveBoutiqueProduct(this.dataset.boutiqueId)">RETIRER</button></div></div></article>').join('')+'</div>':'<div class="empty">'+(state.boutiqueCatalogLoaded?'Tu n’as pas encore publié de produit physique.':'Chargement de ta Boutique…')+'</div>';
  return page("🏪 Ma Boutique",'<div class="statgrid"><div class="stat">Ouverture<strong>GRATUITE</strong></div><div class="stat">Produits publiés<strong>'+own.length+'</strong></div></div><div class="notice">Ajoute tes produits physiques, indique leur prix, leur stock et un numéro WhatsApp si tu souhaites être contacté. Les ventes et remises sont convenues directement avec l’acheteur.</div><button class="btn" onclick="openBoutiqueProductForm()">＋ AJOUTER UN PRODUIT PHYSIQUE</button><button class="btn alt" onclick="setScreen(\'boutiques\')">VOIR LE CATALOGUE PUBLIC →</button>'+list);
 }
+async function loadBoutiqueCatalog(force=false){
+ if(state.boutiqueCatalogLoaded&&!force)return state.boutiqueCatalog||[];
+ if(state.boutiqueCatalogPromise)return state.boutiqueCatalogPromise;
+ state.boutiqueCatalogLoading=true;
+ const task=(async()=>{
+  try{
+   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,categorie,stock,contact_whatsapp&archived_at=is.null&type_produit=eq.physical&order=created_at.desc',{method:'GET',timeoutMs:20000});
+   state.boutiqueCatalog=Array.isArray(rows)?rows:[];
+   state.boutiqueCatalogLoaded=true;
+   state.boutiqueCatalogError='';
+   return state.boutiqueCatalog;
+  }catch(e){
+   state.boutiqueCatalogError=e.message||'Catalogue des Boutiques indisponible.';
+   state.boutiqueCatalogLoaded=false;
+   console.warn('Catalogue physique BuSAF:',e);
+   return [];
+  }finally{
+   state.boutiqueCatalogLoading=false;
+   if(state.boutiqueCatalogPromise===task)state.boutiqueCatalogPromise=null;
+  }
+ })();
+ state.boutiqueCatalogPromise=task;
+ return task;
+}
 async function hasConfirmedMarketPurchase(){
  if(!state.userId||!state.token||!state.profile?.id)return false;
-
- // Source prioritaire : Supabase. Un achat doit être réellement confirmé.
  try{
-   const rows=await api(`/rest/v1/ventes?acheteur_id=eq.${encodeURIComponent(state.profile.id)}&statut=in.(confirmee,validee)&select=id&limit=1`);
-   if(Array.isArray(rows)&&rows.length>0)return true;
- }catch(e){
-   console.warn('Vérification achat confirmé pour Boutique:',e);
- }
-
- // Secours pour une commande déjà synchronisée localement.
- return Array.isArray(state.orders)&&state.orders.some(o=>
-   o.mode==="yengapay_purchase" || o.mode==="stock" || o.mode==="direct"
- );
+  const rows=await api('/rest/v1/ventes?acheteur_id=eq.'+encodeURIComponent(state.profile.id)+'&statut=in.(confirmee,validee)&select=id&limit=1');
+  if(Array.isArray(rows)&&rows.length>0)return true;
+ }catch(e){console.warn('Vérification achat confirmé pour Boutique:',e);}
+ return Array.isArray(state.orders)&&state.orders.some(o=>o.mode==='yengapay_purchase'||o.mode==='stock'||o.mode==='direct');
 }
-
-async function openBoutiqueProductForm(){
+async function openBoutiqueProductForm(productId){
  if(!state.userId||!state.token){
-   openModal('🔐 Boutique BuSAF',`<div class="notice warning">Tu dois être connecté pour créer ta Boutique.</div><button class="btn" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
-   return;
+  openModal('Connexion requise','<div class="notice warning">Connecte-toi pour gérer ta Boutique physique.</div><button class="btn" onclick="closeModal();setScreen(\'login\')">SE CONNECTER</button>');
+  return;
  }
-
  await loadProfile();
- if(!state.profile?.id){
-   openModal('⚠️ Boutique BuSAF',`<div class="notice warning">Ton profil BuSAF n'est pas chargé. Reconnecte-toi puis réessaie.</div><button class="btn" onclick="closeModal()">OK</button>`);
-   return;
+ if(!state.profile?.id){openModal('Profil indisponible','<div class="notice warning">Ton profil BuSAF n’est pas chargé. Reconnecte-toi puis réessaie.</div>');return;}
+ let current=null;
+ if(productId){
+  await loadBoutiqueCatalog(true);
+  current=(state.boutiqueCatalog||[]).find(p=>String(p.id)===String(productId));
+  if(!current||String(current.createur_id)!==String(state.profile.id)){openModal('Accès refusé','<div class="notice warning">Tu ne peux modifier que tes propres produits.</div>');return;}
+ }else if(!isFounder()&&!await hasConfirmedMarketPurchase()){
+  openModal('Condition de publication','<div class="notice warning">Pour publier dans ta Boutique, ton compte doit avoir au moins un achat confirmé du Marché numérique.</div><button class="btn" onclick="closeModal();setScreen(\'market\')">VOIR LE MARCHÉ NUMÉRIQUE</button><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  return;
  }
-
- if(!isFounder()){
-   openModal('🛒 Achat requis',`<div class="notice warning"><strong>Tu ne peux pas encore créer ta Boutique.</strong><br>Tu dois d'abord acheter au moins un produit du Marché BuSAF et attendre la <strong>confirmation du paiement</strong>.</div><button class="btn" onclick="closeModal();setScreen('market')">ACHETER UN PRODUIT</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
-   const ok=await hasConfirmedMarketPurchase();
-   if(!ok)return;
-   closeModal();
- }
-
- openModal('➕ Ajouter un produit physique',`<label>Photo du produit</label><input id="bpPhoto" type="file" accept="image/*"><label>Nom</label><input id="bpName"><label>Prix FCFA</label><input id="bpPrice" type="number" min="1"><label>Description</label><textarea id="bpDesc"></textarea><div class="notice warning">À la publication, BuSAF prélève immédiatement 5 % du prix indiqué. Le produit reste affiché à son prix exact.</div><button class="btn" onclick="saveBoutiqueProduct()">VALIDER ET PUBLIER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(productId?'Modifier le produit physique':'Ajouter un produit physique',
+  '<label>Photo du produit '+(productId?'(facultative si tu conserves la photo actuelle)':'')+'</label><input id="bpPhoto" type="file" accept="image/jpeg,image/png,image/webp"><label>Nom du produit</label><input id="bpName" maxlength="120" value="'+esc(current?.nom||'')+'"><label>Catégorie</label><input id="bpCategory" maxlength="80" placeholder="Ex. vêtements, alimentation, beauté…" value="'+esc(current?.categorie||'')+'"><label>Prix (FCFA)</label><input id="bpPrice" type="number" min="1" step="1" value="'+esc(String(current?.prix||''))+'"><label>Stock disponible</label><input id="bpStock" type="number" min="0" step="1" value="'+esc(String(current?.stock??1))+'"><label>Description</label><textarea id="bpDesc" rows="3">'+esc(current?.description||'')+'</textarea><label>WhatsApp public du vendeur (avec indicatif pays)</label><input id="bpWhatsapp" type="tel" placeholder="Ex. 22670000000" value="'+esc(current?.contact_whatsapp||'')+'"><div class="notice">Ton numéro WhatsApp sera visible sur cette fiche pour permettre aux acheteurs de te contacter. Ne renseigne que le numéro que tu acceptes de rendre public.</div><button class="btn" onclick="saveBoutiqueProduct(\''+(productId?String(productId):'')+'\')">'+(productId?'ENREGISTRER LES MODIFICATIONS':'PUBLIER LE PRODUIT')+'</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
 }
-
-async function saveBoutiqueProduct(){
- const f=document.getElementById('bpPhoto')?.files?.[0],name=document.getElementById('bpName')?.value.trim(),price=Number(document.getElementById('bpPrice')?.value||0),description=document.getElementById('bpDesc')?.value.trim();
- if(!f||!name||price<=0){alert('Photo, nom et prix valides obligatoires.');return;}
- if(!state.userId||!state.token){alert('Tu dois être connecté pour publier un produit.');return;}
+async function saveBoutiqueProduct(productId){
+ const file=document.getElementById('bpPhoto')?.files?.[0]||null;
+ const name=document.getElementById('bpName')?.value.trim()||'';
+ const category=document.getElementById('bpCategory')?.value.trim()||'';
+ const price=Number(document.getElementById('bpPrice')?.value||0);
+ const stock=Number(document.getElementById('bpStock')?.value||0);
+ const description=document.getElementById('bpDesc')?.value.trim()||'';
+ const whatsapp=(document.getElementById('bpWhatsapp')?.value||'').replace(/[^0-9+]/g,'').trim();
+ if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0){alert('Vérifie le nom, le prix et le stock.');return;}
+ if(!productId&&!file){alert('Ajoute une photo pour publier le produit.');return;}
+ if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)){alert('Photo invalide : JPG, PNG ou WEBP, 10 Mo maximum.');return;}
+ if(whatsapp&&whatsapp.replace(/\D/g,'').length<8){alert('Le numéro WhatsApp doit contenir au moins 8 chiffres.');return;}
+ if(!state.userId||!state.token){alert('Connecte-toi avant de publier.');return;}
  await loadProfile();
  const creatorId=state.profile?.id;
- if(!creatorId){alert('Ton profil BuSAF n’est pas chargé. Déconnecte-toi puis reconnecte-toi avant de publier.');return;}
-
- if(!isFounder()){
-   const allowed=await hasConfirmedMarketPurchase();
-   if(!allowed){
-     closeModal();
-     openModal('🛒 Achat requis',`<div class="notice warning"><strong>Publication bloquée.</strong><br>Avant de créer ta Boutique, tu dois avoir au moins un <strong>achat confirmé</strong> d'un produit du Marché BuSAF.</div><button class="btn" onclick="closeModal();setScreen('market')">ACHETER UN PRODUIT</button><button class="btn alt" onclick="closeModal()">OK</button>`);
-     return;
-   }
+ if(!creatorId){alert('Profil BuSAF introuvable.');return;}
+ let current=null;
+ if(productId){
+  await loadBoutiqueCatalog(true);
+  current=(state.boutiqueCatalog||[]).find(p=>String(p.id)===String(productId));
+  if(!current||String(current.createur_id)!==String(creatorId)){alert('Tu ne peux modifier que tes propres produits.');return;}
+ }else if(!isFounder()&&!await hasConfirmedMarketPurchase()){
+  alert('Un achat confirmé du Marché numérique est requis pour publier dans ta Boutique.');
+  return;
  }
-
- const fee=price*.05;
- const reader=new FileReader();
- reader.onload=async()=>{
-   const localProduct={name,price,description,image:reader.result,createdAt:new Date().toISOString(),publicationFee:fee,ownerId:state.userId};
-   try{
-     const body={Produits:name,nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId};
-     let created=null;
-     try{
-       const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)});
-       created=Array.isArray(rows)?rows[0]:rows;
-     }catch(dbErr){
-       console.warn('Insertion image/catalogue DB:',dbErr);
-       // Si une politique ou une colonne optionnelle bloque la première tentative, on conserve une version minimale du produit.
-       const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at',{method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify({nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId})});
-       created=Array.isArray(rows)?rows[0]:rows;
-     }
-     if(!created?.id)throw new Error("Le produit n'a pas été enregistré dans le Marché.");
-     localProduct.dbId=created.id;
-     state.boutiqueProducts.unshift(localProduct);
-     addNotification('🏪 Produit publié',`${name} est maintenant publié. Le prélèvement de publication de 5 % doit être confirmé côté serveur en production.`,'boutique_publish');
-     saveState();
-     state.marketCatalogLoaded=false;
-     await loadMarketCatalog(true);
-     closeModal();render();
-     openModal('✅ Produit publié',`<div class="notice success"><strong>${esc(name)}</strong> est maintenant publié dans ta <strong>🏪 Boutique</strong> pour les autres membres.</div><div class="notice">Prix public : ${money(price)}<br>Prélèvement BuSAF à la publication : ${money(fee)} (5 %).</div><button class="btn" onclick="closeModal();setScreen('login')">SE CONNECTER</button><button class="btn alt" onclick="closeModal()">OK</button>`);
-   }catch(e){
-     alert('❌ Publication impossible : '+e.message);
-   }
- };
- reader.readAsDataURL(f);
+ try{
+  let imageUrl=current?.image_url||'';
+  if(file){
+   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+   const path=state.userId+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+   const response=await fetch(SUPABASE_URL+'/storage/v1/object/boutiques/'+path,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token,'Content-Type':file.type,'x-upsert':'false'},body:file});
+   const txt=await response.text();let data={};try{data=txt?JSON.parse(txt):{};}catch(_){}
+   if(!response.ok)throw new Error(data.message||data.error||txt||'Envoi de la photo impossible.');
+   imageUrl=SUPABASE_URL+'/storage/v1/object/public/boutiques/'+path;
+  }
+  const body={Produits:name,nom:name,description,prix:price,type_produit:'physical',createur_id:creatorId,image_url:imageUrl,categorie:category,stock,contact_whatsapp:whatsapp||null};
+  if(productId){
+   const rows=await api('/rest/v1/produits?id=eq.'+encodeURIComponent(productId)+'&createur_id=eq.'+encodeURIComponent(creatorId)+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
+   if(!Array.isArray(rows)||!rows.length)throw new Error('Supabase n’a pas confirmé la modification.');
+  }else{
+   const rows=await api('/rest/v1/produits?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
+   if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé la publication.');
+  }
+  state.boutiqueCatalogLoaded=false;
+  await loadBoutiqueCatalog(true);
+  closeModal();render();
+  openModal('Produit enregistré','<div class="notice success">'+esc(name)+' est enregistré dans le catalogue des Boutiques physiques.</div><p>La fiche est visible séparément du Marché numérique. Les échanges et la remise se font directement avec le vendeur.</p><button class="btn" onclick="closeModal();setScreen(\'boutiques\')">VOIR LES BOUTIQUES</button><button class="btn alt" onclick="closeModal()">FERMER</button>');
+ }catch(e){console.error('Publication Boutique:',e);alert('Publication impossible : '+(e.message||'erreur inconnue'));}
 }
-function openBoutiqueSale(i){const p=state.boutiqueProducts[i];if(!p)return;openModal("🏪 Boutique physique suspendue",`<div class="notice warning"><strong>Cette fonction est temporairement suspendue.</strong><br>BuSAF ne doit pas enregistrer une vente physique ni créditer un bénéfice sans paiement vérifié côté serveur.</div><div class="rule"><strong>${esc(p.name)}</strong><br>Prix affiché : ${money(p.price)} FCFA</div><p>Les ventes de la Boutique physique seront réactivées uniquement après mise en place d’un parcours de paiement sécurisé.</p><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
-function confirmBoutiqueSale(i){openModal("Vente non enregistrée",`<div class="notice warning">La Boutique physique est suspendue. Aucune vente, commande, notification de paiement ou augmentation de portefeuille n’a été créée.</div><button class="btn alt" onclick="closeModal()">FERMER</button>`);}
+function openBoutiqueContact(productId){
+ const p=(state.boutiqueCatalog||[]).find(x=>String(x.id)===String(productId));
+ if(!p)return;
+ const number=String(p.contact_whatsapp||'').replace(/\D/g,'');
+ if(!number){openModal('Contacter le vendeur','<div class="notice">Le vendeur n’a pas renseigné de numéro WhatsApp public.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');return;}
+ const msg='Bonjour, je vous contacte depuis les Boutiques BuSAF au sujet de : '+(p.nom||'votre produit')+'. Est-il toujours disponible ?';
+ window.open('https://wa.me/'+number+'?text='+encodeURIComponent(msg),'_blank','noopener');
+}
+async function archiveBoutiqueProduct(productId){
+ const p=(state.boutiqueCatalog||[]).find(x=>String(x.id)===String(productId));
+ if(!p||String(p.createur_id)!==String(state.profile?.id||''))return;
+ if(!window.confirm('Retirer ce produit du catalogue public ?'))return;
+ try{
+  const rows=await api('/rest/v1/produits?id=eq.'+encodeURIComponent(productId)+'&createur_id=eq.'+encodeURIComponent(state.profile.id)+'&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({archived_at:new Date().toISOString()})});
+  if(!Array.isArray(rows)||!rows.length)throw new Error('Supabase n’a pas confirmé le retrait.');
+  state.boutiqueCatalogLoaded=false;await loadBoutiqueCatalog(true);render();
+ }catch(e){alert('Retrait impossible : '+(e.message||''));}
+}
+function openBoutiqueSale(i){
+ const p=(state.boutiqueCatalog||[])[i];
+ if(p)openBoutiqueContact(p.id);
+}
+function confirmBoutiqueSale(){
+ openModal('Vente physique','<div class="notice">BuSAF ne prélève pas de paiement physique dans cette étape. Le vendeur et l’acheteur confirment directement la disponibilité, le paiement et la remise.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
+}
 
 async function loadDirectInvites(){
  if(state.directInvitesLoading)return state.directInvites||[];
