@@ -2441,7 +2441,7 @@ function myLibraryScreen(){
 async function openPurchasedContent(contentId){
  try{
   const data=await callBusafMedia({action:'access',content_id:contentId,mode:'view'});
-  if(data.type==='video')openModal(esc(data.title||'Vidéo de formation'),'<video controls playsinline controlsList="nodownload" disablepictureinpicture style="width:100%;max-height:65vh;background:#111;border-radius:12px"><source src="'+esc(data.signed_url)+'"></video><p class="notice">Lien temporaire pour démarrer la lecture (90 secondes).</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+  if(data.type==='video')openModal(esc(data.title||'Vidéo de formation'),'<video controls playsinline controlsList="nodownload" disablepictureinpicture style="width:100%;max-height:65vh;background:#111;border-radius:12px"><source src="'+esc(data.signed_url)+'"></video><p class="notice">Lien temporaire sécurisé, valable 15 minutes.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
   else openModal(esc(data.title||'Document PDF'),'<iframe title="Document BuSAF" src="'+esc(data.signed_url)+'" style="width:100%;height:65vh;border:0;border-radius:10px"></iframe><p class="notice">Consultation par lien temporaire.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
  }catch(e){openModal('Accès non autorisé','<div class="notice warning">'+esc(e.message||'Aucun achat confirmé.')+'</div><button class="btn alt" onclick="closeModal()">FERMER</button>');}
 }
