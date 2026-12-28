@@ -1062,7 +1062,7 @@ function publicHome(){
   <section class="public-v2-hero">
    <div class="public-v2-copy"><span>LE COMMERCE NUMÉRIQUE AFRICAIN</span><h1>Achète. Vends.<br><em>Développe ton activité.</em></h1><p>Découvre des produits numériques, réalise tes achats et développe tes revenus grâce à la revente et au parrainage.</p>
     <div class="public-v2-motivation"><div class="busaf-motivation-photo"><span class="busaf-motivation-watermark" aria-hidden="true">B</span><img src="https://assets.weforum.org/article/image/APc0-70JZWFKgYbUea30PmQdF12tNBhlaYSrseR9xmc.jpeg" alt="Des entrepreneuses africaines travaillent ensemble" loading="lazy"></div><div><small>TA MOTIVATION, TON AVENIR</small><strong>Chaque grande réussite commence par un premier pas.</strong><span>Ose apprendre, passe à l’action et fais grandir ton projet avec BuSAF.</span></div></div>
-    <div class="public-v2-cta"><button onclick="setScreen('market')">Explorer le marché <b>→</b></button><button onclick="setScreen('signup')">Créer mon compte</button></div>
+    <div class="public-v2-cta"><button onclick="setScreen('market')">Marché numérique <b>→</b></button><button onclick="setScreen('boutiques')">🏪 Boutiques physiques</button><button onclick="setScreen('signup')">Créer mon compte</button></div>
    </div>
    <div class="public-v2-points"><span>✓ Marché de produits numériques</span><span>✓ Suivi des achats et commandes</span><span>✓ Opérations validées avec transparence</span></div>
   </section>
@@ -3143,7 +3143,7 @@ function memberHow(){return publicHow();}
 
 function publicQuick(){
  const item=(screen,icon,label)=>`<button class="${state.screen===screen?'active':''}" onclick="setScreen('${screen}')"><span>${icon}</span><small>${label}</small></button>`;
- return `<nav class="busaf-bottom-nav public-bottom-v2">${item('public','⌂','Accueil')}${item('market','▦','Marché')}${item('benefits','✧','Avantages')}${item('signup','＋','Inscription')}${item('login','↗','Connexion')}</nav>`;
+ return `<nav class="busaf-bottom-nav public-bottom-v2">${item('public','⌂','Accueil')}${item('market','▦','Numérique')}${item('boutiques','🏪','Boutiques')}${item('benefits','✧','Avantages')}${item('signup','＋','Inscription')}${item('login','↗','Connexion')}</nav>`;
 }
 
 function memberQuick(){
