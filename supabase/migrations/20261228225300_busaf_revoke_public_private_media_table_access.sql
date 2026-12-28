@@ -1,0 +1,1 @@
+REVOKE ALL PRIVILEGES ON TABLE public.busaf_contenus_produits FROM anon, public; GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.busaf_contenus_produits TO authenticated;
