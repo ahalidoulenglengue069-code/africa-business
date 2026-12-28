@@ -3645,7 +3645,7 @@ async function start(){
       state.email=savedEmail;
       // Conserver la rubrique privée demandée dans le hash lors d'un rechargement
       // (ex. Formation ou Académie) au lieu de renvoyer systématiquement au tableau de bord.
-      const authenticatedRoutes=["member","myBoutique","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myContents","myLibrary","busafAcademy","trainingCenter","certificates"];
+      const authenticatedRoutes=["public","market","boutiques","benefits","profits","commissions","rules","member","myBoutique","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myContents","myLibrary","busafAcademy","trainingCenter","certificates"];
       state.screen=authenticatedRoutes.includes(route)?route:"member";
     }else if(route && ["public","market","boutiques","benefits","profits","commissions","rules","signup","login"].includes(route)){
       state.screen=route;
