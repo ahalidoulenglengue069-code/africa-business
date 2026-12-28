@@ -284,7 +284,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","busafAcademy","trainingCenter","certificates"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -1537,6 +1537,7 @@ function memberHome(){
   ['commissions','🤝','Commissions','Récompenses de parrainage','tile-commissions'],
   ['partner','⭐','Progression','Objectifs et statut PARTNER','tile-progress'],
   ['invites','👥','Mes invités','Membres invités directement','tile-invites'],
+  ['myBoutique','🏪','Ma Boutique','Publier et gérer mes produits physiques','tile-orders'],
   ['account','👤','Mon compte','Profil et sécurité','tile-account'],
   ['favorites','♡','Mes favoris','Produits numériques enregistrés','tile-favorites'],
   ['busafAcademy','🎓','Académie BuSAF','Apprentissage et accompagnement','tile-progress'],
@@ -3130,7 +3131,7 @@ function header(member=false){
 
 function render(){
   const themeByScreen = {
-   public:"public",member:"member",founder:"founder",founderMarket:"founderMarket",market:"market",
+   public:"public",member:"member",founder:"founder",founderMarket:"founderMarket",market:"market",boutiques:"market",myBoutique:"member",
    founderDashboard:"founderDashboard",founderStats:"founderDashboard",founderFinance:"founderFinance",
    founderWallet:"founderWallet",money:"money",founderPayments:"founderPayments",orders:"orders",
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
@@ -3154,6 +3155,7 @@ function render(){
    const map={
     public:publicHome,
     market:publicMarket,
+    boutiques:publicBoutiques,
     benefits:publicBenefits,
     profits:publicProfits,
     commissions:publicProfits,
@@ -3170,7 +3172,7 @@ function render(){
    // Ne pas sauvegarder tout l'état synchroniquement à chaque affichage : cela peut figer les touches sur Android.
    if(isFounder()){
     const founderMap={
-     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,
+     founder:founderHome,member:founderHome,founderMarket:founderMarket,market:founderMarket,boutiques:publicBoutiques,myBoutique:()=>founderPlaceholder("🏪 Boutiques physiques","Consultez les boutiques physiques des membres depuis l’espace public."),
      founderDashboard:founderDashboard,
      founderStats:founderDashboard,
      founderFinance:founderFinance,
@@ -3196,7 +3198,7 @@ function render(){
      founderAnnouncements:()=>founderPlaceholder('📢 Annonces','Gestion des communications BuSAF.'),
      privacy:()=>founderPlaceholder('🛡️ Sécurité','Sécurité et protection de BuSAF.'),
      founderSettings:()=>founderPlaceholder('⚙️ Paramètres','Configuration générale de BuSAF.'),
-     rules:memberRules,account:memberAccount,logout:()=>{confirmLogout();return ''; }
+     rules:memberRules,myBoutique:memberBoutique,account:memberAccount,logout:()=>{confirmLogout();return ''; }
     };
     content=(founderMap[state.screen]||founderHome)();
      if(state.screen==='founderReferral')setTimeout(()=>loadFounderReferral().catch(()=>{}),0);
