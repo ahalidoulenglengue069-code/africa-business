@@ -307,23 +307,23 @@ function loadMemberScreenData(screen){
  if(screen==="orders"&&typeof loadMemberOrders==="function"){
   Promise.resolve(loadMemberOrders()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commandes BuSAF:",e));
  }else if(screen==="profits"&&typeof loadMemberProfits==="function"){
-  Promise.resolve(loadMemberProfits()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Bénéfices BuSAF:",e));
+  Promise.resolve(loadMemberProfits()).catch(e=>console.warn("Bénéfices BuSAF:",e));
  }else if(screen==="commissions"&&typeof loadMemberCommissions==="function"){
-  Promise.resolve(loadMemberCommissions()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Commissions BuSAF:",e));
+  Promise.resolve(loadMemberCommissions()).catch(e=>console.warn("Commissions BuSAF:",e));
  }else if(screen==="money"){
   Promise.allSettled([
    typeof loadMemberWalletBalance==="function"?loadMemberWalletBalance():null,
    typeof loadMemberDepositHistory==="function"?loadMemberDepositHistory():null,
    typeof loadMemberWithdrawalHistory==="function"?loadMemberWithdrawalHistory():null
-  ]).then(()=>{if(state.screen===screen)render();});
+  ]);
  }else if(screen==="invites"&&typeof loadDirectInvites==="function"){
   Promise.resolve(loadDirectInvites()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Invités BuSAF:",e));
  }else if((screen==="partner"||screen==="bonus100"||screen==="memberBenefits")&&typeof loadMemberSalesProgress==="function"){
   Promise.resolve(loadMemberSalesProgress()).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Progression commerciale BuSAF:",e));
  }else if(screen==="memberSupportRequests"&&typeof refreshMemberSupport==="function"){
-  Promise.resolve(refreshMemberSupport()).catch(e=>console.warn("Support membre:",e));
+  refreshMemberSupport().catch(e=>console.warn("Support membre:",e));
  }else if(screen==="certificates"&&typeof loadMemberCertificates==="function"){
-  Promise.resolve(loadMemberCertificates(true)).then(()=>{if(state.screen===screen)render();}).catch(e=>console.warn("Attestations BuSAF:",e));
+  Promise.resolve(loadMemberCertificates(true)).catch(e=>console.warn("Attestations BuSAF:",e));
  }
 }
 
@@ -340,8 +340,7 @@ function setScreen(screen){
   if(screen==="member"&&state.userId)loadMemberHomeMetrics();
   if(screen==="notifications")render();
   if(screen==="founderPayments" && isFounder() && !state.founderPaymentsLoading)refreshFounderPayments();
-  if(screen==="commissions" && state.userId)loadMemberCommissions();
-
+ 
   if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
   return;
  }
@@ -363,11 +362,8 @@ function setScreen(screen){
  if(screen==="member" && state.userId && !isFounder())loadMemberHomeMetrics();
  if(screen==="founderPayments" && isFounder())refreshFounderPayments();
  if(screen==="founderSupport" && isFounder())refreshFounderSupport();
- if(screen==="memberSupportRequests" && state.userId&&!isFounder())refreshMemberSupport();
- if(screen==="certificates" && state.userId&&!isFounder())loadMemberCertificates(true);
  if(screen==="founderStocks" && isFounder())loadFounderStocks();
  if(screen==="commissions" && state.userId)loadMemberCommissions();
- if(screen==="profits" && state.userId)loadMemberProfits();
  if(screen==="stockMarket" && state.userId)loadMarketDepot().then(()=>{if(state.screen===screen){render();loadMemberResales();}});
  if(screen==="market" || screen==="public" || screen==="products" || screen==="founderMarket" || screen==="founderStocks"){
   // Le résumé des avis est chargé uniquement quand une rubrique qui les affiche est ouverte.
