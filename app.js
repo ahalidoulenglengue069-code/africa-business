@@ -1171,9 +1171,12 @@ function founderHome(){
     ${tile('founderSupport','🛟','Centre d’assistance','Demandes et réponses aux membres','fv-green')}\n    ${tile('trainingCenter','📚','Suivi des formations','Accès au parcours pédagogique','fv-blue')}\n    ${tile('busafAcademy','🎓','Académie BuSAF','Contenus et accompagnement des vendeurs','fv-purple')}
     ${tile('founderDirectInvites','🤝','Mes invités directs','Ton réseau personnel','fv-pink')}
     ${tile('founderFinance','💰','Finances','Suivi financier','fv-gold')}
+    ${tile('founderReferral','🌐','Parrainage','Liens entre parrains et membres','fv-pink')}
+    ${tile('partner','⭐','Suivi PARTNER','Ventes validées et objectif mensuel','fv-orange')}
+    ${tile('commissions','🧾','Commissions','Historique et bénéficiaires','fv-purple')}
     ${tile('founderStocks','📦','Stocks','Suivi des produits','fv-slate')}
     ${tile('founderAnnouncements','📢','Annonces','Communications BuSAF','fv-blue')}
-    ${tile('founderSettings','🔧','Paramètres','Configuration','fv-slate')}
+    ${tile('founderSettings','🔧','Paramètres','Configuration du compte','fv-slate')}
    </div>
   </section>
   <div class="founder-v2-footer"><button onclick="setScreen('notifications')">🔔 Notifications</button><button onclick="setScreen('account')">👤 Mon profil</button><button onclick="logout()">🚪 Déconnexion</button></div>
