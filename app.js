@@ -206,7 +206,8 @@ function publicProductView(p){
   '<div class="market-v2-image">'+img+'<span>BuSAF MARKET</span></div>'+
   '<div class="market-v2-info">'+
    '<h3>'+esc(p?.nom||'Produit BuSAF')+'</h3>'+
-   '<p>'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+\n  marketContentBadges(p?.id)+
+   '<p>'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
+  marketContentBadges(p?.id)+
    '<div class="market-v2-compact"><span class="market-v2-rate">'+rate+' % revendeur</span>'+
    (state.benefitPromoActive?'<small class="market-v2-promo-mini">🎉 Promotion temporaire active</small>':'')+'</div>'+
    '<div class="market-v2-earning"><span>💰 Gain possible à la revente</span><strong>+ '+money(gain)+'</strong></div>'+
