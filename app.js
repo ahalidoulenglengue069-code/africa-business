@@ -2385,10 +2385,12 @@ async function loadMyProductContents(force=false){
  if(state.myContentsLoaded&&!force)return;
  state.myContentsLoading=true;
  try{
-  await Promise.allSettled([loadMarketCatalog(true),loadBoutiqueCatalog(true)]);
+  // Charger directement les produits du propriétaire, y compris les brouillons
+  // invisibles dans les catalogues publics tant que les frais ne sont pas confirmés.
   const owner=String(state.profile.id);
-  const products=[...(state.marketCatalog||[]),...(state.boutiqueCatalog||[])].filter(p=>String(p.createur_id||'')===owner);
-  state.myContentsProducts=[...new Map(products.map(p=>[String(p.id),p])).values()];
+  const ownRows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&createur_id=eq.'+encodeURIComponent(owner)+'&order=created_at.desc',{method:'GET',timeoutMs:20000});
+  if(!Array.isArray(ownRows))throw new Error('La liste de tes produits n’a pas été confirmée par Supabase.');
+  state.myContentsProducts=[...new Map(ownRows.map(p=>[String(p.id),p])).values()];
   const rows=await api('/rest/v1/busaf_contenus_produits?select=id,produit_id,titre,type_contenu,mime_type,taille_octets,telechargement_autorise,created_at&vendeur_user_id=eq.'+encodeURIComponent(state.userId)+'&order=created_at.desc');
   state.myContentsRows=Array.isArray(rows)?rows:[];
   state.myContentsLoaded=true;state.myContentsError='';
