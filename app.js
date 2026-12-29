@@ -287,7 +287,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates","bonus100"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3201,6 +3201,7 @@ async function loadMemberCommissions(){
 }
 function memberPartner(){return page("⭐ Progression Partner",`<div class="statgrid"><div class="stat">Ventes ce mois<strong id="partnerMonthCount">Chargement…</strong></div><div class="stat">Ventes totales<strong id="partnerTotalCount">Chargement…</strong></div></div><div class="progress"><i id="partnerProgressBar" style="width:0%"></i></div><div id="partnerProgressMessage" class="small">Vérification des ventes confirmées dans Supabase…</div><div class="rule"><h3>Condition</h3><p>10 ventes validées du Marché BuSAF dans un même mois. Les ventes non confirmées ne comptent pas.</p></div><button class="btn alt" onclick="loadMemberSalesProgress()">🔄 ACTUALISER</button><button class="btn alt" onclick="setScreen('profits')">VOIR MES BÉNÉFICES</button>`);}
 
+function member100Goal(){return page("🏆 Objectif 100 ventes",`<div class="rule"><h3>Prime de progression BuSAF</h3><p>Objectif : 100 ventes validées au total. Lorsque le seuil est atteint et confirmé, la récompense prévue est de 25 000 FCFA par mois pendant 3 mois.</p><div class="statgrid"><div class="stat">Ventes validées<strong id="member100Progress">Chargement…</strong></div><div class="stat">Objectif<strong>100</strong></div></div><div class="progress"><i id="member100ProgressBar" style="width:0%"></i></div><p id="member100ProgressText" class="small">Vérification des ventes confirmées dans Supabase…</p><p class="small">Seules les ventes confirmées par le serveur sont comptabilisées. Une commande en attente ou expirée ne compte pas.</p></div><button class="btn alt" onclick="loadMemberSalesProgress()">↻ ACTUALISER MA PROGRESSION</button><button class="btn alt" onclick="setScreen('certificates')">🏅 VOIR MES ATTESTATIONS</button><button class="btn alt" onclick="setScreen('benefits')">← RETOUR AUX AVANTAGES</button>`);}
 function memberAdvantages(){return page("🎁 Avantages des membres",`<div class="rule"><h3>⭐ 10 ventes dans le même mois</h3><p>10 ventes validées du Marché BuSAF dans le même mois → statut Partner.</p><button class="btn alt" onclick="setScreen('partner')">PROGRESSION PARTNER</button></div><div class="rule"><h3>🏆 100 ventes</h3><p>100 ventes validées → 25 000 FCFA par mois pendant 3 mois.</p><button class="btn alt" onclick="setScreen('bonus100')">OBJECTIF 100 VENTES</button></div><div class="rule"><h3>💰 Revente</h3><p>Le vendeur reçoit ${Number(state.benefitRate||40)} % sur chaque revente validée ; son parrain direct reçoit 7 % après son premier achat confirmé et sur ses reventes validées.</p></div>`);}
 async function loadMemberWalletBalance(){
  if(!state.profile?.id||!state.token)return;
@@ -3511,7 +3512,7 @@ function render(){
    founderWallet:"founderWallet",money:"money",founderPayments:"founderPayments",orders:"orders",
    founderMembers:"founderMembers",founderDirectInvites:"founderDirectInvites",invites:"invites",
    account:"account",profits:"profits",commissions:"commissions",partner:"partner",
-   memberBenefits:"benefits",stockMarket:"stockMarket",
+   memberBenefits:"benefits",bonus100:"benefits",stockMarket:"stockMarket",
    busafAcademy:"academy",trainingCenter:"training",certificates:"certificates",
    notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
    founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",myContents:"member",myLibrary:"member",founderReferral:"founderReferral",
@@ -3590,7 +3591,7 @@ function render(){
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
     const map={
-     member:memberHome,market:memberMarket,boutiques:publicBoutiques,myBoutique:memberBoutique,myContents:myContentsScreen,myLibrary:myLibraryScreen,invites:memberInvites,orders:memberOrders,account:memberAccount,
+     member:memberHome,bonus100:member100Goal,market:memberMarket,boutiques:publicBoutiques,myBoutique:memberBoutique,myContents:myContentsScreen,myLibrary:myLibraryScreen,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      busafAcademy:busafAcademy,trainingCenter:trainingCenter,certificates:memberCertificates,
