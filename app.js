@@ -287,7 +287,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates","bonus100"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","settings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates","bonus100"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3095,7 +3095,7 @@ function memberAccount(){
        <button class="profile-action-card" onclick="openProfilePhotoForm()"><span>📸</span><b>Ma photo</b><small>Ajouter ou recadrer</small></button>
        <button class="profile-action-card" onclick="setScreen('money')"><span>💳</span><b>Portefeuille</b><small>Dépôts et retraits</small></button>
        <button class="profile-action-card" onclick="setScreen('notifications')"><span>🔔</span><b>Notifications</b><small>Messages BuSAF</small></button>
-       <button class="profile-action-card" onclick="setScreen('privacy')"><span>🔐</span><b>Confidentialité</b><small>Informations et sécurité</small></button>
+       <button class="profile-action-card" onclick="setScreen('settings')"><span>🛡️</span><b>Paramètres et sécurité</b><small>Mot de passe et session</small></button>
        <button class="profile-action-card" onclick="setScreen('help')"><span>❓</span><b>Aide et assistance</b><small>Obtenir de l'aide</small></button>
      </div>
      <button class="btn red profile-logout" onclick="confirmLogout()">🚪 DÉCONNEXION</button>
@@ -3458,6 +3458,34 @@ function deleteAllNotifications(){
 
 function memberRules(){return publicRules();}
 function memberHelp(){return page("❓ Aide",`<div class="rule"><h3>👤 Compte</h3><p>Créer, connecter, modifier et déconnecter le compte.</p><button class="btn alt" onclick="setScreen('account')">MON COMPTE</button></div><div class="rule"><h3>🛒 Marché</h3><p>Acheter, revendre directement ou ajouter au Stock BuSAF.</p><button class="btn alt" onclick="setScreen('market')">MARCHÉ</button></div><div class="rule"><h3>📦 Stock BuSAF</h3><p>Les produits achetés et confirmés sont ajoutés automatiquement au stock.</p><button class="btn alt" onclick="setScreen('stockMarket')">MON STOCK</button></div><div class="rule"><h3>👥 Invitations</h3><p>Tout membre connecté peut partager son code ou son lien, sans achat préalable.</p><button class="btn alt" onclick="setScreen('invites')">MES INVITÉS</button></div><div class="rule"><h3>💰 Bénéfices / commissions</h3><p>Consulte les bénéfices vendeur, les commissions et les montants confirmés.</p><button class="btn alt" onclick="setScreen('profits')">BÉNÉFICES</button><button class="btn alt" onclick="setScreen('commissions')">COMMISSIONS</button></div><div class="rule"><h3>⭐ Progression</h3><p>10 ventes dans le mois pour Partner ; ${Number(state.benefitRate||40)} % de bénéfice vendeur sur une revente validée ; 7 % pour le parrain direct ; 100 ventes validées = 25 000 FCFA par mois pendant 3 mois.</p><button class="btn alt" onclick="setScreen('partner')">PARTNER</button><button class="btn alt" onclick="setScreen('memberBenefits')">AVANTAGES</button></div><div class="rule"><h3>💳 Portefeuille</h3><p>Les dépôts et retraits du Compte Marché sont suivis dans ton portefeuille.</p><button class="btn alt" onclick="setScreen('money')">DÉPÔT / RETRAIT</button></div><button class="btn" onclick="setScreen('contact')">CONTACTER BuSAF</button><button class="btn alt" onclick="setScreen('memberSupportRequests')">📨 SUIVRE MES DEMANDES</button>`);}
+function settingsSecurityScreen(){
+ const p=state.profile||{};
+ const body='<section class="profile-section-card"><h3>👤 Compte connecté</h3><div class="profile-detail-row"><span>Nom</span><strong>'+esc(p.nom_complet||'—')+'</strong></div><div class="profile-detail-row"><span>E-mail</span><strong>'+esc(state.email||'—')+'</strong></div><div class="profile-detail-row"><span>Rôle</span><strong>'+esc(p.role||'—')+'</strong></div><div class="profile-detail-row"><span>Session</span><strong>'+(state.token&&state.userId?'Connectée':'Non connectée')+'</strong></div><button class="btn alt" onclick="setScreen(\'account\')">MODIFIER MES INFORMATIONS</button></section>'
+ +'<section class="profile-section-card"><h3>🔑 Mot de passe</h3><p>Le mot de passe actuel sera vérifié avant toute modification.</p><button class="btn" onclick="openChangePassword()">MODIFIER MON MOT DE PASSE</button><button class="btn alt" onclick="forgot()">MOT DE PASSE OUBLIÉ</button></section>'
+ +'<section class="profile-section-card"><h3>🚪 Session</h3><p>Fermer cette session BuSAF.</p><button class="btn red" onclick="confirmLogout()">SE DÉCONNECTER</button></section>'
+ +'<div class="notice">La gestion des appareils et des sessions distantes n’est pas configurée dans BuSAF. Ne partage jamais ton mot de passe ni tes codes de paiement.</div>'
+ +'<button class="btn alt" onclick="setScreen(\''+(isFounder()?'founder':'member')+'\')">← RETOUR À L’ACCUEIL</button>';
+ return page('🛡️ Paramètres et sécurité',body);
+}
+function openChangePassword(){
+ if(!state.userId||!state.token){alert('Reconnecte-toi à ton compte BuSAF.');return;}
+ openModal('🔑 Modifier le mot de passe','<label>Mot de passe actuel</label><input id="busafCurrentPassword" type="password" autocomplete="current-password"><label>Nouveau mot de passe</label><input id="busafNewPassword" type="password" minlength="8" autocomplete="new-password"><label>Confirmer le nouveau mot de passe</label><input id="busafConfirmPassword" type="password" minlength="8" autocomplete="new-password"><div id="busafPasswordChangeMessage" class="notice">Au moins 8 caractères.</div><button class="btn" id="busafPasswordChangeButton" onclick="submitPasswordChange()">ENREGISTRER</button><button class="btn alt" onclick="closeModal()">ANNULER</button>');
+}
+async function submitPasswordChange(){
+ const current=document.getElementById('busafCurrentPassword')?.value||'',next=document.getElementById('busafNewPassword')?.value||'',confirm=document.getElementById('busafConfirmPassword')?.value||'';
+ const msg=document.getElementById('busafPasswordChangeMessage'),btn=document.getElementById('busafPasswordChangeButton');
+ const show=(v,bad=true)=>{if(msg){msg.className='notice'+(bad?' error':' success');msg.textContent=v;}};
+ if(!current||!next||!confirm){show('Remplis les trois champs.');return;} if(next.length<8){show('Le nouveau mot de passe doit contenir au moins 8 caractères.');return;} if(next!==confirm){show('La confirmation ne correspond pas.');return;} if(next===current){show('Choisis un mot de passe différent de l’ancien.');return;}
+ if(btn){btn.disabled=true;btn.textContent='VÉRIFICATION…';}
+ try{
+  const v=await api('/auth/v1/token?grant_type=password',{method:'POST',timeoutMs:20000,headers:{Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({email:state.email,password:current})});
+  if(!v?.access_token||String(v.user?.id||'')!==String(state.userId)||String(v.user?.email||'').toLowerCase()!==String(state.email||'').toLowerCase())throw new Error('Le mot de passe actuel ne correspond pas à ce compte.');
+  await api('/auth/v1/user',{method:'PUT',timeoutMs:20000,headers:{Authorization:'Bearer '+v.access_token},body:JSON.stringify({password:next})});
+  show('Mot de passe modifié avec succès. La session actuelle reste ouverte.',false);
+  ['busafCurrentPassword','busafNewPassword','busafConfirmPassword'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  if(btn){btn.disabled=true;btn.textContent='MOT DE PASSE MODIFIÉ';}
+ }catch(e){show('Modification impossible : '+(e.message||'erreur Auth Supabase'));if(btn){btn.disabled=false;btn.textContent='RÉESSAYER';}}
+}
 function memberPrivacy(){return publicPrivacy();}
 function memberContact(){return page('📨 Réclamations & aide',`
  <div class="support-member-page">
@@ -3573,7 +3601,7 @@ function render(){
      notifications:memberNotifications,
      founderAnnouncements:()=>founderPlaceholder('📢 Annonces','Gestion des communications BuSAF.'),
      privacy:()=>founderPlaceholder('🛡️ Sécurité','Sécurité et protection de BuSAF.'),
-     founderSettings:()=>founderPlaceholder('⚙️ Paramètres','Configuration générale de BuSAF.'),
+     founderSettings:settingsSecurityScreen,settings:settingsSecurityScreen,
      rules:memberRules,myBoutique:memberBoutique,account:memberAccount,logout:()=>{confirmLogout();return ''; }
     };
     content=(founderMap[state.screen]||founderHome)();
@@ -3595,7 +3623,7 @@ function render(){
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      busafAcademy:busafAcademy,trainingCenter:trainingCenter,certificates:memberCertificates,
-     rules:memberRules,help:memberHelp,privacy:memberPrivacy,contact:memberContact,how:memberHow
+     rules:memberRules,help:memberHelp,privacy:settingsSecurityScreen,settings:settingsSecurityScreen,contact:memberContact,how:memberHow
     };
     content=(map[state.screen]||memberHome)();
     document.getElementById("app").innerHTML=header(true)+`<main class="wrap">${content}</main>`+memberQuick();
