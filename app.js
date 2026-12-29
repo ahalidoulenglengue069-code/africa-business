@@ -3406,7 +3406,7 @@ function memberStockMarket(){
   :items.length
    ?'<div class="busaf-stock-grid">'+items.map((x,index)=>{
       const inputId='sellQty'+index;
-      const productId=String(x.productId).replace(/\/g,'\\\').replace(/'/g,"\'");
+       const productId=String(x.productId||'').replace(/[^a-f0-9-]/gi,'');
       return '<article class="busaf-stock-card"><div class="busaf-stock-card-head"><span class="busaf-stock-icon">'+esc(x.emoji||'📦')+'</span><span class="busaf-stock-available">Disponible</span></div><h3>'+esc(x.name)+'</h3><div class="busaf-stock-metrics"><div><small>Quantité en stock</small><strong>'+Number(x.qty)+'</strong></div><div><small>Prix de référence</small><strong>'+money(x.price)+' FCFA</strong></div></div><button class="btn alt" onclick="shareMarketProduct(\''+productId+'\')">📲 PARTAGER LE PRODUIT</button><label for="'+inputId+'">Quantité à revendre</label><input id="'+inputId+'" type="number" min="1" max="'+Number(x.qty)+'" value="1"><button class="btn" onclick="confirmStockSale(\''+productId+'\',\''+inputId+'\')">ENREGISTRER UNE REVENTE</button></article>';
     }).join('')+'</div>'
    :'<div class="busaf-stock-empty"><span>📦</span><h3>Ton dépôt est encore vide</h3><p>Achète un produit numérique sur le Marché BuSAF. Après confirmation du paiement, il apparaîtra ici et tu pourras le proposer à tes clients.</p><button class="btn" onclick="setScreen(\'market\')">DÉCOUVRIR LE MARCHÉ</button></div>';
