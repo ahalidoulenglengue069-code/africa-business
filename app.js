@@ -2136,7 +2136,7 @@ function memberMarket(){
  </div>`;
 }
 
-async function refreshMarketCatalog(){await loadMarketCatalog(true);render();}
+async function refreshMarketCatalog(){if(isFounder())await Promise.all([loadMarketCatalog(true),loadBoutiqueCatalog(true)]);else await loadMarketCatalog(true);render();}
 async function viewMarketProduct(id){
  if(isFounder()){setScreen('founderMarket');return;}
  const p=[...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(id));
@@ -2211,7 +2211,7 @@ async function startMarketPurchase(productId){
 }
 async function deleteMarketProduct(id){
  if(!marketCanPublish()){alert('Seul le fondateur peut gérer les produits du Marché.');return;}
- const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(id));
+ const p=[...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(id));
  if(!p)return;
  if(!confirm(`Retirer « ${p.nom||'ce produit'} » du Marché ? Le produit sera masqué aux acheteurs, mais son historique de ventes, ses achats et ses commissions seront conservés.`))return;
  try{
