@@ -1191,8 +1191,7 @@ function founderMarket(){
  if(!isFounder())return memberMarket();
  if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog(true).then(()=>{if(state.screen==='founderMarket')render();});
  const founderId=String(state.profile?.id||'');
- const founderPhysical=(state.boutiqueCatalog||[]).filter(p=>String(p.createur_id||'')===founderId&&String(p.type_produit||'').toLowerCase()==='physical');
- const all=[...marketCatalogProducts(),...founderPhysical.filter(p=>!(state.marketCatalog||[]).some(d=>String(d.id)===String(p.id)))];
+ const all=marketCatalogProducts().filter(p=>String(p.type_produit||'').toLowerCase()==='digital');
  const cards=all.map(p=>{const name=p.nom||'Produit';const price=Number(p.prix||0);const image=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(name)}" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">`:`<div class="emoji">📦</div>`;return `<div class="founder-product">${image}<h3>${esc(name)}</h3><div class="fprice">${money(price)}</div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm('${String(p.id)}')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct('${String(p.id)}')">🗑️ SUPPRIMER</button></div></div>`;}).join('');
  const status=state.benefitPromoActive?'<div class="notice warning"><strong>🎉 PROMOTION ACTIVE : '+Number(state.benefitRate)+' %</strong><br>Fin : '+esc(state.benefitPromoExpiresAt?new Date(state.benefitPromoExpiresAt).toLocaleString('fr-FR'):'à confirmer')+'</div>':'<div class="notice success"><strong>Bénéfice normal : 40 %</strong><br>Aucune promotion active.</div>';
  return page('👑 Gestion du Marché',`<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Ici, tu gères les produits. Il n'y a <strong>aucun bouton Acheter</strong>.</div>${status}<button class="btn" onclick="openBenefitPromoModal()">🎁 PROMOTION / BÉNÉFICE EXCEPTIONNEL</button><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen('myContents')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button><div class="founder-product-grid" style="margin-top:10px">${cards||`<div class="empty" style="grid-column:1/-1">Aucun produit publié.</div>`}</div>`);
@@ -2293,8 +2292,9 @@ async function saveMarketProduct(editId=''){
    name=document.getElementById('mpName')?.value.trim()||'';
    price=Number(document.getElementById('mpPrice')?.value||0);
    const desc=document.getElementById('mpDesc')?.value.trim()||'';
-   const typeProduit=document.getElementById('mpType')?.value||'digital';
+   const typeProduit='digital';
    if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
+    if(editId){const existing=[...(state.marketCatalog||[]),...(state.boutiqueCatalog||[])].find(x=>String(x.id)===String(editId));if(existing&&String(existing.type_produit||'').toLowerCase()!=='digital')throw new Error('Le fondateur ne peut modifier que des produits numériques.');}
 
    let image_url=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))?.image_url||null):null;
    if(f){
