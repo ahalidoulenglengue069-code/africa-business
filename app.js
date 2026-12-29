@@ -1764,7 +1764,7 @@ function boutiquePublicCard(p){
  const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.nom||'Produit')+'" loading="lazy">':'<div class="emoji">📦</div>';
  const stock=Number(p.stock??1);
  const contactLabel=state.userId?'Contacter le vendeur':'Connexion requise pour contacter';
- return '<article class="product boutique-product-card">'+img+'<div class="boutique-product-body"><small>'+esc(p.categorie||'Produit physique')+'</small><h3>'+esc(p.nom||'Produit')+'</h3><div class="price">'+money(p.prix)+'</div><p>'+esc(p.description||'')+'</p><div class="small">Disponibilité : '+(stock>0?stock+' en stock':'Rupture de stock')+'</div><button class="btn" data-boutique-id="'+esc(String(p.id))+'" onclick="openBoutiqueContact(this.dataset.boutiqueId)" '+(stock<=0?'disabled':'')+'>'+contactLabel+'</button></div></article>';
+ return '<article class="product boutique-product-card">'+img+'<div class="boutique-product-body"><small>'+esc(p.categorie||'Produit physique')+'</small><h3>'+esc(p.nom||'Produit')+'</h3><div class="price">'+money(p.prix)+'</div><p>'+esc(p.description||'')+'</p>'+marketContentBadges(p.id)+'<div class="small">Disponibilité : '+(stock>0?stock+' en stock':'Rupture de stock')+'</div><button class="btn" data-boutique-id="'+esc(String(p.id))+'" onclick="openBoutiqueContact(this.dataset.boutiqueId)" '+(stock<=0?'disabled':'')+'>'+contactLabel+'</button></div></article>';
 }
 function publicBoutiques(){
  if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog().then(()=>{if(state.screen==='boutiques')render();});
@@ -2529,6 +2529,8 @@ async function loadBoutiqueCatalog(force=false){
   try{
    const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,categorie,stock,contact_whatsapp&archived_at=is.null&type_produit=eq.physical&order=created_at.desc',{method:'GET',timeoutMs:20000});
    state.boutiqueCatalog=Array.isArray(rows)?rows:[];
+   // Les produits physiques peuvent aussi proposer un PDF/une vidéo en complément.
+   await loadMarketContentSummaries(state.boutiqueCatalog);
    state.boutiqueCatalogLoaded=true;
    state.boutiqueCatalogError='';
    return state.boutiqueCatalog;
