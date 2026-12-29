@@ -160,6 +160,7 @@ const state={
   token:"",
   profile:null,
   screen:"public",
+  historyDepth:0,
   marketSales:Number(localStorage.getItem("busaf_market_sales")||0),
   marketStock:Number(localStorage.getItem("busaf_market_stock")||0),
   marketStockItems:safeJson("busaf_market_stock_items",[]),
@@ -357,7 +358,8 @@ function setScreen(screen){
   return;
  }
  state.screen=screen;
- history.pushState({busafScreen:screen},"","#"+screen);
+ state.historyDepth=(state.historyDepth||0)+1;
+ history.pushState({busafScreen:screen,busafDepth:state.historyDepth},"","#"+screen);
  render();
  loadMemberScreenData(screen);
  // Si l’utilisateur ouvre une rubrique pendant la restauration de son profil,
@@ -388,13 +390,14 @@ function setScreen(screen){
 function goBack(){
  /* Le bouton Retour de BuSAF utilise exactement le même historique que le
     bouton Retour physique/Android. On ne recrée jamais une nouvelle entrée. */
- if(history.length>1){
+ if((state.historyDepth||0)>0){
    history.back();
    return;
  }
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
  state.screen=fallback;
- history.replaceState({busafScreen:fallback},"","#"+fallback);
+ state.historyDepth=0;
+ history.replaceState({busafScreen:fallback,busafDepth:0},"","#"+fallback);
  render();
  window.scrollTo({top:0,left:0,behavior:"instant"});
 }
@@ -403,6 +406,7 @@ window.addEventListener("popstate",(event)=>{
  const fromHistory=event.state?.busafScreen;
  const fromHash=location.hash.replace(/^#/,"");
  const screen=normalScreen(fromHistory||fromHash);
+ state.historyDepth=Math.max(0,Number(event.state?.busafDepth)||0);
  state.screen=screen;
  render();
  if(state.userId && state.token && !state.profile?.id){
