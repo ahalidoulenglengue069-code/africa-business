@@ -2095,6 +2095,9 @@ function loadMarketCatalog(force=false){
    loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e));
 
    state.marketCatalog=Array.isArray(rows)?rows.filter(p=>String(p.type_produit||'').toLowerCase()==='digital'):[];
+   // Charger les métadonnées PDF/vidéo avant d'afficher le catalogue aux membres.
+   // Les fichiers eux-mêmes restent privés jusqu'à la confirmation de l'achat.
+   await loadMarketContentSummaries(state.marketCatalog);
    state.marketCatalogLoaded=true;
    return state.marketCatalog;
   }catch(e){
