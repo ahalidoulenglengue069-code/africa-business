@@ -1185,7 +1185,10 @@ async function refreshFounderHomeStats(){
 
 function founderMarket(){
  if(!isFounder())return memberMarket();
- const all=marketCatalogProducts();
+ if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog(true).then(()=>{if(state.screen==='founderMarket')render();});
+ const founderId=String(state.profile?.id||'');
+ const founderPhysical=(state.boutiqueCatalog||[]).filter(p=>String(p.createur_id||'')===founderId&&String(p.type_produit||'').toLowerCase()==='physical');
+ const all=[...marketCatalogProducts(),...founderPhysical.filter(p=>!(state.marketCatalog||[]).some(d=>String(d.id)===String(p.id)))];
  const cards=all.map(p=>{const name=p.nom||'Produit';const price=Number(p.prix||0);const image=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(name)}" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">`:`<div class="emoji">📦</div>`;return `<div class="founder-product">${image}<h3>${esc(name)}</h3><div class="fprice">${money(price)}</div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm('${String(p.id)}')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct('${String(p.id)}')">🗑️ SUPPRIMER</button></div></div>`;}).join('');
  const status=state.benefitPromoActive?'<div class="notice warning"><strong>🎉 PROMOTION ACTIVE : '+Number(state.benefitRate)+' %</strong><br>Fin : '+esc(state.benefitPromoExpiresAt?new Date(state.benefitPromoExpiresAt).toLocaleString('fr-FR'):'à confirmer')+'</div>':'<div class="notice success"><strong>Bénéfice normal : 40 %</strong><br>Aucune promotion active.</div>';
  return page('👑 Gestion du Marché',`<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Ici, tu gères les produits. Il n'y a <strong>aucun bouton Acheter</strong>.</div>${status}<button class="btn" onclick="openBenefitPromoModal()">🎁 PROMOTION / BÉNÉFICE EXCEPTIONNEL</button><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen('myContents')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button><div class="founder-product-grid" style="margin-top:10px">${cards||`<div class="empty" style="grid-column:1/-1">Aucun produit publié.</div>`}</div>`);
@@ -2136,7 +2139,7 @@ function memberMarket(){
 async function refreshMarketCatalog(){await loadMarketCatalog(true);render();}
 async function viewMarketProduct(id){
  if(isFounder()){setScreen('founderMarket');return;}
- const p=(state.marketCatalog||[]).find(x=>String(x.id)===String(id));
+ const p=[...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(id));
  if(!p)return;
  const price=Number(p.prix||0);
  const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
@@ -2223,10 +2226,10 @@ async function deleteMarketProduct(id){
      throw new Error('Supabase n’a pas confirmé le retrait du produit. Vérifie les droits du fondateur.');
    }
    state.marketCatalog=(state.marketCatalog||[]).filter(x=>String(x.id)!==String(id));
-   state.marketCatalogLoaded=true;
+   state.boutiqueCatalog=(state.boutiqueCatalog||[]).filter(x=>String(x.id)!==String(id));
+   state.marketCatalogLoaded=true;state.boutiqueCatalogLoaded=false;
    render();
-   state.marketCatalogLoaded=false;
-   await loadMarketCatalog(true);
+   await Promise.all([loadMarketCatalog(true),loadBoutiqueCatalog(true)]);
    render();
    alert('✅ Produit retiré du Marché. Les ventes et les commissions historiques sont conservées.');
  }catch(e){
@@ -2259,9 +2262,9 @@ function sendSellerMessage(id){
 }
 function openMarketProductForm(editId=''){
  if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
- const p=editId?(state.marketCatalog||[]).find(x=>String(x.id)===String(editId)):null;
+ const p=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))):null;
  const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
- openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><label>Type de produit</label><select id="mpType"><option value="digital" ${!p||p.type_produit!=='physique'?'selected':''}>Numérique</option><option value="physique" ${p?.type_produit==='physique'?'selected':''}>Physique</option></select><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><label>Type de produit</label><select id="mpType"><option value="digital" ${!p||p.type_produit!=='physical'?'selected':''}>Numérique</option><option value="physical" ${p?.type_produit==='physical'?'selected':''}>Physique</option></select><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function saveMarketProduct(editId=''){
  if(!marketCanPublish()){
@@ -2289,7 +2292,7 @@ async function saveMarketProduct(editId=''){
    const typeProduit=document.getElementById('mpType')?.value||'digital';
    if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
 
-   let image_url=editId?((state.marketCatalog||[]).find(x=>String(x.id)===String(editId))?.image_url||null):null;
+   let image_url=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))?.image_url||null):null;
    if(f){
      if(!f.type.startsWith('image/'))throw new Error('Le fichier doit être une image.');
      if(f.size>5*1024*1024)throw new Error('Image trop lourde : maximum 5 Mo.');
@@ -2363,13 +2366,13 @@ async function saveMarketProduct(editId=''){
  closeModal();
  state.marketCatalogLoaded=false;
  openModal(editId?'✅ Produit modifié':'✅ Produit publié',
-   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':'publié dans le Marché BuSAF'}.</div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div>${contentWarning?'<div class="notice warning">'+esc(contentWarning)+'</div>':'<div class="notice success">'+(contentAdded?'Vidéo/PDF ajouté avec succès.':'')+'</div>'}<button class="btn" onclick="closeModal()">OK</button>`
+   `<div class="notice success"><strong>${esc(name||savedProduct.nom||'Produit BuSAF')}</strong> est ${editId?'enregistré avec les modifications':(savedProduct.type_produit==='physical'?'publié dans les Boutiques BuSAF':'publié dans le Marché numérique BuSAF')}. </div><div class="notice">Prix : ${money(price||savedProduct.prix||0)}<br>Confirmation : Supabase a retourné l’identifiant du produit.</div>${contentWarning?'<div class="notice warning">'+esc(contentWarning)+'</div>':'<div class="notice success">'+(contentAdded?'Vidéo/PDF ajouté avec succès.':'')+'</div>'}<button class="btn" onclick="closeModal()">OK</button>`
  );
  // Les mises à jour secondaires ne doivent jamais transformer une publication réussie en message d'échec.
  Promise.resolve().then(async()=>{
    try{
-     const rows=await loadMarketCatalog(true);
-     if(Array.isArray(rows)&&rows.some(p=>String(p.id)===String(savedProduct.id)))state.marketCatalogLoaded=true;
+     const rows=savedProduct.type_produit==='physical'?await loadBoutiqueCatalog(true):await loadMarketCatalog(true);
+     if(Array.isArray(rows)&&rows.some(p=>String(p.id)===String(savedProduct.id))){if(savedProduct.type_produit==='physical')state.boutiqueCatalogLoaded=true;else state.marketCatalogLoaded=true;}
    }catch(e){console.warn('Produit publié; actualisation du catalogue différée:',e);}
    if(!editId)logSharedBusafEvent('produit_marche','🛒 Nouveau produit du Marché',{nom,prix}).catch(()=>{});
    try{if(state.screen==='founderMarket'||state.screen==='market')render();}catch(e){console.warn('Rendu après publication différé:',e);}
