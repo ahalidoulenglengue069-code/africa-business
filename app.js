@@ -183,7 +183,7 @@ const state={
   benefitRate:40,
   benefitPromoActive:false,
   benefitPromoExpiresAt:null,
-  authSessions:[],authSessionsLoading:false,authSessionsLoaded:false,authSessionsError:""
+  authSessions:[],authSessionsLoading:false,authSessionsLoaded:false,authSessionsError:"",founderSessions:[],founderSessionsLoading:false,founderSessionsLoaded:false,founderSessionsError:""
 };
 
 // Produits de démonstration/test : ils ne doivent jamais apparaître dans BuSAF réel.
@@ -288,7 +288,7 @@ function money(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
 /* ===== NAVIGATION BuSAF : historique réel du bouton Retour Android ===== */
 function normalScreen(screen){
  const fallback=state.userId?(isFounder()?"founder":"member"):"public";
- const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","settings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates","bonus100"];
+ const allowed=["public","market","boutiques","myBoutique","benefits","profits","commissions","rules","signup","login","member","invites","orders","account","partner","memberBenefits","money","stockMarket","favorites","notifications","help","privacy","contact","how","founder","founderMarket","founderDashboard","founderStats","founderFinance","founderWallet","founderPayments","founderMembers","founderDirectInvites","founderReferral","founderStocks","founderAnnouncements","founderSettings","founderSessions","settings","founderSupport","memberSupportRequests","myBoutique","myContents","myLibrary","busafAcademy","trainingCenter","certificates","bonus100"];
  return allowed.includes(String(screen||""))?String(screen):fallback;
 }
 
@@ -3481,6 +3481,31 @@ async function disconnectOtherSessions(){
  try{await api('/auth/v1/logout?scope=others',{method:'POST',timeoutMs:20000,body:JSON.stringify({})});state.authSessionsLoaded=false;state.authSessions=[];await loadMyAuthSessions();alert('Les autres sessions ont été révoquées. Cet appareil reste connecté.');}
  catch(e){if(btn){btn.disabled=false;btn.textContent='DÉCONNECTER LES AUTRES APPAREILS';}alert('La déconnexion distante a échoué : '+(e.message||'erreur Auth Supabase'));}
 }
+async function loadFounderSessions(){
+ if(!isFounder()||!state.userId||!state.token||state.founderSessionsLoading)return;
+ state.founderSessionsLoading=true;state.founderSessionsError='';
+ try{const rows=await api('/rest/v1/rpc/busaf_fondateur_sessions',{method:'POST',timeoutMs:20000,body:JSON.stringify({})});state.founderSessions=Array.isArray(rows)?rows:[];state.founderSessionsLoaded=true;}
+ catch(e){state.founderSessionsError=e.message||'Impossible de charger les connexions.';}
+ finally{state.founderSessionsLoading=false;if(state.screen==='founderSessions')render();}
+}
+async function founderDisconnectMemberSessions(userId,name){
+ if(!isFounder()||!userId||String(userId)===String(state.userId))return;
+ if(!confirm('Déconnecter tous les appareils de '+(name||'ce membre')+' ? La personne devra se reconnecter.'))return;
+ try{const count=await api('/rest/v1/rpc/busaf_fondateur_deconnecter_membre',{method:'POST',timeoutMs:20000,body:JSON.stringify({p_user_id:userId})});alert('Demande exécutée. '+Number(count||0)+' session(s) révoquée(s). Les jetons déjà émis peuvent rester valides jusqu’à leur expiration.');state.founderSessionsLoaded=false;await loadFounderSessions();}
+ catch(e){alert('Déconnexion impossible : '+(e.message||'erreur Supabase'));}
+}
+function founderSessionsScreen(){
+ if(!isFounder())return page('Accès refusé','<div class="notice error">Cette rubrique est réservée au fondateur.</div>');
+ if(!state.founderSessionsLoaded&&!state.founderSessionsLoading&&!state.founderSessionsError)loadFounderSessions();
+ const rows=state.founderSessions||[];
+ const users=new Set(rows.map(x=>String(x.user_id)));
+ let body='<section class="profile-section-card"><h3>🛡️ Centre de surveillance des connexions</h3><p>Sessions Auth actuellement valides. La dernière activité correspond au dernier rafraîchissement de session connu par Supabase.</p><div class="profile-detail-row"><span>Sessions actives</span><strong>'+rows.length+'</strong></div><div class="profile-detail-row"><span>Comptes connectés</span><strong>'+users.size+'</strong></div><button class="btn alt" onclick="state.founderSessionsLoaded=false;loadFounderSessions()">↻ ACTUALISER LES CONNEXIONS</button></section>';
+ if(state.founderSessionsLoading)body+='<p>Chargement des connexions…</p>';
+ else if(state.founderSessionsError)body+='<div class="notice error">'+esc(state.founderSessionsError)+'</div><button class="btn" onclick="state.founderSessionsError=\'\';loadFounderSessions()">RÉESSAYER</button>';
+ else if(!rows.length)body+='<div class="notice">Aucune session active retournée par Supabase.</div>';
+ else body+=rows.map(s=>'<article class="profile-section-card" style="margin:12px 0"><h3>📱 '+esc(s.nom_complet||'Membre BuSAF')+'</h3><div class="profile-detail-row"><span>Rôle</span><strong>'+esc(s.role||'membre')+'</strong></div><div class="profile-detail-row"><span>E-mail</span><strong>'+esc(s.email||'Non disponible')+'</strong></div><div class="profile-detail-row"><span>Appareil / navigateur</span><strong>'+esc(busafSessionDeviceLabel(s.user_agent))+'</strong></div><div class="profile-detail-row"><span>Connexion depuis</span><strong>'+esc(busafSessionDate(s.created_at))+'</strong></div><div class="profile-detail-row"><span>Dernière activité</span><strong>'+esc(busafSessionDate(s.refreshed_at||s.updated_at))+'</strong></div><div class="profile-detail-row"><span>Adresse IP</span><strong>'+esc(s.ip_address||'Non fournie')+'</strong></div><button class="btn red" data-user-id="'+esc(s.user_id)+'" data-user-name="'+esc(s.nom_complet||'ce membre')+'" onclick="founderDisconnectMemberSessions(this.dataset.userId,this.dataset.userName)">DÉCONNECTER CE COMPTE</button></article>').join('');
+ return page('🛡️ Appareils et connexions',body);
+}
 function settingsSecurityScreen(){
  const p=state.profile||{};
  if(!state.authSessionsLoaded&&!state.authSessionsLoading&&!state.authSessionsError&&state.userId&&state.token)loadMyAuthSessions();
@@ -3537,7 +3562,7 @@ function founderQuick(){
  const active=state.screen;
  const item=(screen,icon,label)=>`<button class="${active===screen?'active':''}" onclick="setScreen('${screen}')"><span>${icon}</span><small>${label}</small></button>`;
  const unread=unreadNotificationCount();
- return `<nav class="busaf-bottom-nav founder-bottom-v2">${item('founder','⌂','Pilotage')}${item('founderMarket','▦','Marché')}${item('founderMembers','♧','Membres')}${item('founderPayments','▤','Ventes')}<button class="${active==='founderWallet'?'active':''}" onclick="setScreen('founderWallet')"><span>◈</span><small>Fonds</small>${unread?`<i class="bottom-badge">${unread>99?'99+':unread}</i>`:""}</button></nav>`;
+ return `<nav class="busaf-bottom-nav founder-bottom-v2">${item('founder','⌂','Pilotage')}${item('founderMarket','▦','Marché')}${item('founderMembers','♧','Membres')}${item('founderPayments','▤','Ventes')}${item('founderSessions','🛡️','Connexions')}<button class="${active==='founderWallet'?'active':''}" onclick="setScreen('founderWallet')"><span>◈</span><small>Fonds</small>${unread?`<i class="bottom-badge">${unread>99?'99+':unread}</i>`:""}</button></nav>`;
 }
 
 function unreadNotificationCount(){
@@ -3570,7 +3595,7 @@ function render(){
    memberBenefits:"benefits",bonus100:"benefits",stockMarket:"stockMarket",
    busafAcademy:"academy",trainingCenter:"training",certificates:"certificates",
    notifications:"notifications",favorites:"market",rules:"rules",help:"help",privacy:"privacy",contact:"contact",how:"how",
-   founderStocks:"founderStocks",founderSettings:"founderSettings",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",myContents:"member",myLibrary:"member",founderReferral:"founderReferral",
+   founderStocks:"founderStocks",founderSettings:"founderSettings",founderSessions:"founderSessions",founderSupport:"founderSupport",memberSupportRequests:"memberSupportRequests",myContents:"member",myLibrary:"member",founderReferral:"founderReferral",
    founderAnnouncements:"founderAnnouncements",signup:"account",login:"account",benefits:"benefits"
   };
   const activeTheme=(state.screen==="member"&&isFounder())?"founder":(themeByScreen[state.screen]||"public");
@@ -3628,7 +3653,7 @@ function render(){
      notifications:memberNotifications,
      founderAnnouncements:()=>founderPlaceholder('📢 Annonces','Gestion des communications BuSAF.'),
      privacy:()=>founderPlaceholder('🛡️ Sécurité','Sécurité et protection de BuSAF.'),
-     founderSettings:settingsSecurityScreen,settings:settingsSecurityScreen,
+     founderSettings:settingsSecurityScreen,founderSessions:founderSessionsScreen,settings:settingsSecurityScreen,
      rules:memberRules,myBoutique:memberBoutique,account:memberAccount,logout:()=>{confirmLogout();return ''; }
     };
     content=(founderMap[state.screen]||founderHome)();
