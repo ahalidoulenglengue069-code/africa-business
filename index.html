@@ -2329,7 +2329,7 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
     if(!app || app.dataset.busafReady==="1") return;
     app.innerHTML='<main style="min-height:65vh;display:grid;place-items:center;padding:24px;text-align:center;font-family:Arial;color:#173523"><section style="max-width:420px;background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 20px #0001"><div style="font-size:38px">🌍</div><h2 style="margin:10px 0">BuSAF ne démarre pas correctement</h2><p style="color:#63736a">Une erreur JavaScript empêche le chargement. Recharge la page. Si le problème continue, transmets ce message au support.</p><p style="font-size:12px;color:#a3261e;overflow-wrap:anywhere">'+String(message||"Erreur de démarrage").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];})+'</p><button onclick="location.reload()" style="padding:13px 20px;border:0;border-radius:10px;background:#087a38;color:white;font-weight:bold">RECHARGER BuSAF</button></section></main>';
   }
-  window.addEventListener("error",function(e){showBootError(e.message||"Erreur JavaScript");});
+  window.addEventListener("error",function(e){var file=e.filename||"fichier inconnu";var pos=e.lineno?(" · ligne "+e.lineno+(e.colno?":"+e.colno:"")):"";showBootError((e.message||"Erreur JavaScript")+" · "+file+pos);});
   window.addEventListener("unhandledrejection",function(e){showBootError(e.reason&&e.reason.message||e.reason||"Erreur de chargement");});
   setTimeout(function(){
     if(app && app.dataset.busafReady!=="1") showBootError("Le démarrage BuSAF prend trop de temps.");
@@ -2337,7 +2337,7 @@ html[data-busaf-theme] #app .busaf-training-page,html[data-busaf-theme] #app .bu
 })();
 </script>
 
-<script src="./app.js?v=20261230-market-media-fix2" defer></script>
+<script src="./app.js?v=20261230-diagnostic-js1" defer></script>
 <div id="photoLightbox" class="photo-lightbox" aria-hidden="true">
   <button type="button" class="photo-lightbox-close" aria-label="Fermer">✕</button>
   <img id="photoLightboxImage" src="" alt="Photo BuSAF">
