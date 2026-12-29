@@ -206,7 +206,7 @@ function publicProductView(p){
   '<div class="market-v2-image">'+img+'<span>BuSAF MARKET</span></div>'+
   '<div class="market-v2-info">'+
    '<h3>'+esc(p?.nom||'Produit BuSAF')+'</h3>'+
-   '<p>'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
+   '<p>'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+\n  marketContentBadges(p?.id)+
    '<div class="market-v2-compact"><span class="market-v2-rate">'+rate+' % revendeur</span>'+
    (state.benefitPromoActive?'<small class="market-v2-promo-mini">🎉 Promotion temporaire active</small>':'')+'</div>'+
    '<div class="market-v2-earning"><span>💰 Gain possible à la revente</span><strong>+ '+money(gain)+'</strong></div>'+
@@ -2009,6 +2009,23 @@ function marketProductEmoji(p){
  if(/cosmet|parfum|beauté|beaute/.test(t))return '💄';
  if(/aliment|nourrit|riz|huile/.test(t))return '🍚';
  return '🛍️';
+}
+let busafMarketContentSummaries={};
+async function loadMarketContentSummaries(products){
+ const ids=(Array.isArray(products)?products:[]).map(p=>String(p.id)).filter(Boolean);
+ if(!ids.length){busafMarketContentSummaries={};return busafMarketContentSummaries;}
+ try{
+  const rows=await api('/rest/v1/rpc/busaf_marche_contenus_resume',{method:'POST',body:JSON.stringify({p_produit_ids:ids}),timeoutMs:12000});
+  const next={};
+  (Array.isArray(rows)?rows:[]).forEach(r=>{const k=String(r.produit_id);if(!next[k])next[k]={pdf:false,video:false};if(r.type_contenu==='pdf'||r.mime_type==='application/pdf')next[k].pdf=true;if(r.type_contenu==='video'||String(r.mime_type||'').startsWith('video/'))next[k].video=true;});
+  busafMarketContentSummaries=next;
+ }catch(e){console.warn('Métadonnées des contenus du Marché:',e);}
+ return busafMarketContentSummaries;
+}
+function marketContentBadges(id){
+ const m=busafMarketContentSummaries[String(id)]||{};
+ if(!m.pdf&&!m.video)return '';
+ return '<div class="busaf-market-media-badges" style="display:flex;gap:7px;flex-wrap:wrap;margin:8px 0">'+(m.video?'<span class="notice" style="padding:5px 8px;margin:0">🎬 Vidéo incluse</span>':'')+(m.pdf?'<span class="notice" style="padding:5px 8px;margin:0">📄 PDF inclus</span>':'')+'</div>';
 }
 function marketCatalogProducts(){
  const db=state.marketCatalog||[];
