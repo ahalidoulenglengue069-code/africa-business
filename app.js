@@ -1190,7 +1190,7 @@ async function refreshFounderHomeStats(){
 
 function founderMarket(){
  if(!isFounder())return memberMarket();
- if(!state.boutiqueCatalogLoaded&&!state.boutiqueCatalogLoading)loadBoutiqueCatalog(true).then(()=>{if(state.screen==='founderMarket')render();});
+ // Le fondateur ne gère que le Marché numérique : ne pas charger son catalogue physique.
  const founderId=String(state.profile?.id||'');
  const all=marketCatalogProducts().filter(p=>String(p.type_produit||'').toLowerCase()==='digital');
  const cards=all.map(p=>{const name=p.nom||'Produit';const price=Number(p.prix||0);const image=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(name)}" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">`:`<div class="emoji">📦</div>`;return `<div class="founder-product">${image}<h3>${esc(name)}</h3>${marketContentBadges(p.id)}<div class="fprice">${money(price)}</div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm('${String(p.id)}')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct('${String(p.id)}')">🗑️ SUPPRIMER</button></div></div>`;}).join('');
