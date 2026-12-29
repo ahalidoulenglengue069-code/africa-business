@@ -182,7 +182,8 @@ const state={
   marketCatalogPromise:null,
   benefitRate:40,
   benefitPromoActive:false,
-  benefitPromoExpiresAt:null
+  benefitPromoExpiresAt:null,
+  authSessions:[],authSessionsLoading:false,authSessionsLoaded:false,authSessionsError:""
 };
 
 // Produits de démonstration/test : ils ne doivent jamais apparaître dans BuSAF réel.
@@ -3458,13 +3459,39 @@ function deleteAllNotifications(){
 
 function memberRules(){return publicRules();}
 function memberHelp(){return page("❓ Aide",`<div class="rule"><h3>👤 Compte</h3><p>Créer, connecter, modifier et déconnecter le compte.</p><button class="btn alt" onclick="setScreen('account')">MON COMPTE</button></div><div class="rule"><h3>🛒 Marché</h3><p>Acheter, revendre directement ou ajouter au Stock BuSAF.</p><button class="btn alt" onclick="setScreen('market')">MARCHÉ</button></div><div class="rule"><h3>📦 Stock BuSAF</h3><p>Les produits achetés et confirmés sont ajoutés automatiquement au stock.</p><button class="btn alt" onclick="setScreen('stockMarket')">MON STOCK</button></div><div class="rule"><h3>👥 Invitations</h3><p>Tout membre connecté peut partager son code ou son lien, sans achat préalable.</p><button class="btn alt" onclick="setScreen('invites')">MES INVITÉS</button></div><div class="rule"><h3>💰 Bénéfices / commissions</h3><p>Consulte les bénéfices vendeur, les commissions et les montants confirmés.</p><button class="btn alt" onclick="setScreen('profits')">BÉNÉFICES</button><button class="btn alt" onclick="setScreen('commissions')">COMMISSIONS</button></div><div class="rule"><h3>⭐ Progression</h3><p>10 ventes dans le mois pour Partner ; ${Number(state.benefitRate||40)} % de bénéfice vendeur sur une revente validée ; 7 % pour le parrain direct ; 100 ventes validées = 25 000 FCFA par mois pendant 3 mois.</p><button class="btn alt" onclick="setScreen('partner')">PARTNER</button><button class="btn alt" onclick="setScreen('memberBenefits')">AVANTAGES</button></div><div class="rule"><h3>💳 Portefeuille</h3><p>Les dépôts et retraits du Compte Marché sont suivis dans ton portefeuille.</p><button class="btn alt" onclick="setScreen('money')">DÉPÔT / RETRAIT</button></div><button class="btn" onclick="setScreen('contact')">CONTACTER BuSAF</button><button class="btn alt" onclick="setScreen('memberSupportRequests')">📨 SUIVRE MES DEMANDES</button>`);}
+function busafSessionDeviceLabel(userAgent){
+ const ua=String(userAgent||'');
+ if(!ua)return 'Appareil / navigateur non identifié';
+ const device=/Android/i.test(ua)?'Android':(/iPhone|iPad|iPod/i.test(ua)?'iPhone / iPad':(/Windows/i.test(ua)?'Windows':(/Macintosh|Mac OS/i.test(ua)?'Mac':(/Linux/i.test(ua)?'Linux':'Appareil inconnu'))));
+ const browser=/Edg\\//i.test(ua)?'Edge':(/Firefox\\//i.test(ua)?'Firefox':(/CriOS\\//i.test(ua)?'Chrome iOS':(/Chrome\\//i.test(ua)?'Chrome':(/Safari\\//i.test(ua)?'Safari':'Navigateur non identifié'))));
+ return device+' · '+browser;
+}
+function busafSessionDate(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'}):'Date inconnue';}
+async function loadMyAuthSessions(){
+ if(!state.userId||!state.token||state.authSessionsLoading||state.authSessionsLoaded)return;
+ state.authSessionsLoading=true;state.authSessionsError='';
+ try{const rows=await api('/rest/v1/rpc/busaf_mes_sessions',{method:'POST',timeoutMs:15000,body:JSON.stringify({})});state.authSessions=Array.isArray(rows)?rows:[];state.authSessionsLoaded=true;}
+ catch(e){state.authSessionsError=e.message||'Impossible de charger les sessions.';}
+ finally{state.authSessionsLoading=false;if(['settings','founderSettings','privacy'].includes(state.screen))render();}
+}
+async function disconnectOtherSessions(){
+ if(!state.userId||!state.token){alert('Reconnecte-toi pour gérer tes sessions.');return;}
+ if(!confirm('Déconnecter tous les autres appareils et navigateurs ? Cet appareil restera connecté.'))return;
+ const btn=document.getElementById('busafDisconnectOthers');if(btn){btn.disabled=true;btn.textContent='DÉCONNEXION EN COURS…';}
+ try{await api('/auth/v1/logout?scope=others',{method:'POST',timeoutMs:20000,body:JSON.stringify({})});state.authSessionsLoaded=false;state.authSessions=[];await loadMyAuthSessions();alert('Les autres sessions ont été révoquées. Cet appareil reste connecté.');}
+ catch(e){if(btn){btn.disabled=false;btn.textContent='DÉCONNECTER LES AUTRES APPAREILS';}alert('La déconnexion distante a échoué : '+(e.message||'erreur Auth Supabase'));}
+}
 function settingsSecurityScreen(){
  const p=state.profile||{};
- const body='<section class="profile-section-card"><h3>👤 Compte connecté</h3><div class="profile-detail-row"><span>Nom</span><strong>'+esc(p.nom_complet||'—')+'</strong></div><div class="profile-detail-row"><span>E-mail</span><strong>'+esc(state.email||'—')+'</strong></div><div class="profile-detail-row"><span>Rôle</span><strong>'+esc(p.role||'—')+'</strong></div><div class="profile-detail-row"><span>Session</span><strong>'+(state.token&&state.userId?'Connectée':'Non connectée')+'</strong></div><button class="btn alt" onclick="setScreen(\'account\')">MODIFIER MES INFORMATIONS</button></section>'
+ if(!state.authSessionsLoaded&&!state.authSessionsLoading&&state.userId&&state.token)loadMyAuthSessions();
+ const sessions=Array.isArray(state.authSessions)?state.authSessions:[];
+ const sessionRows=state.authSessionsLoading?'<p>Chargement des sessions…</p>':(state.authSessionsError?'<div class="notice error">'+esc(state.authSessionsError)+'</div><button class="btn alt" onclick="state.authSessionsLoaded=false;loadMyAuthSessions()">RÉESSAYER</button>':(sessions.length?sessions.map(s=>'<article class="profile-detail-row" style="display:block;padding:12px 0;border-bottom:1px solid var(--line)"><strong>'+esc(busafSessionDeviceLabel(s.user_agent))+(s.is_current?' · APPAREIL ACTUEL':'')+'</strong><div><small>Connexion : '+esc(busafSessionDate(s.created_at))+'</small></div><div><small>Dernière activité : '+esc(busafSessionDate(s.refreshed_at||s.updated_at))+'</small></div><div><small>Adresse IP : '+esc(s.ip_address||'Non fournie')+'</small></div></article>').join(''):'<p>Aucune session active n’a été retournée par Supabase.</p>'));
+ const otherCount=sessions.filter(s=>!s.is_current).length;
+ const body='<section class="profile-section-card"><h3>👤 Compte connecté</h3><div class="profile-detail-row"><span>Nom</span><strong>'+esc(p.nom_complet||'—')+'</strong></div><div class="profile-detail-row"><span>E-mail</span><strong>'+esc(state.email||'—')+'</strong></div><div class="profile-detail-row"><span>Rôle</span><strong>'+esc(p.role||'—')+'</strong></div><div class="profile-detail-row"><span>Session</span><strong>'+(state.token&&state.userId?'Connectée':'Non connectée')+'</strong></div><button class="btn alt" onclick="setScreen(\\'account\\')">MODIFIER MES INFORMATIONS</button></section>'
+ +'<section class="profile-section-card"><h3>📱 Appareils et sessions</h3><p>Sessions enregistrées par Supabase. Le nom de l’appareil est estimé à partir du navigateur transmis.</p>'+sessionRows+'<button class="btn alt" onclick="state.authSessionsLoaded=false;loadMyAuthSessions()">ACTUALISER LA LISTE</button>'+(otherCount?'<button class="btn red" id="busafDisconnectOthers" onclick="disconnectOtherSessions()">DÉCONNECTER LES AUTRES APPAREILS ('+otherCount+')</button>':'<p class="notice">Aucune autre session à déconnecter.</p>')+'<p><small>La déconnexion distante concerne toutes les autres sessions, pas un appareil choisi individuellement.</small></p></section>'
  +'<section class="profile-section-card"><h3>🔑 Mot de passe</h3><p>Le mot de passe actuel sera vérifié avant toute modification.</p><button class="btn" onclick="openChangePassword()">MODIFIER MON MOT DE PASSE</button><button class="btn alt" onclick="forgot()">MOT DE PASSE OUBLIÉ</button></section>'
- +'<section class="profile-section-card"><h3>🚪 Session</h3><p>Fermer cette session BuSAF.</p><button class="btn red" onclick="confirmLogout()">SE DÉCONNECTER</button></section>'
- +'<div class="notice">La gestion des appareils et des sessions distantes n’est pas configurée dans BuSAF. Ne partage jamais ton mot de passe ni tes codes de paiement.</div>'
- +'<button class="btn alt" onclick="setScreen(\''+(isFounder()?'founder':'member')+'\')">← RETOUR À L’ACCUEIL</button>';
+ +'<section class="profile-section-card"><h3>🚪 Session actuelle</h3><p>Fermer cette session BuSAF sur cet appareil.</p><button class="btn red" onclick="confirmLogout()">SE DÉCONNECTER</button></section>'
+ +'<button class="btn alt" onclick="setScreen(\\''+(isFounder()?'founder':'member')+'\\')">← RETOUR À L’ACCUEIL</button>';
  return page('🛡️ Paramètres et sécurité',body);
 }
 function openChangePassword(){
