@@ -1483,7 +1483,7 @@ async function loadFounderPartner(){
   const [profiles,sales,resales]=await Promise.all([
    api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc&limit=2000',{timeoutMs:18000}),
    api('/rest/v1/ventes?select=id,vendeur_id,date_vente,statut&date_vente=gte.'+from+'&date_vente=lt.'+to+'&limit=5000',{timeoutMs:18000}),
-   api('/rest/v1/busaf_reventes?select=id,vendeur_id,created_at,confirme_le,statut&created_at=gte.'+from+'&created_at=lt.'+to+'&limit=5000',{timeoutMs:18000})
+   api('/rest/v1/busaf_reventes?select=id,vendeur_id,created_at,confirme_le,statut&confirme_le=gte.'+from+'&confirme_le=lt.'+to+'&limit=5000',{timeoutMs:18000})
   ]);
   const confirmed=v=>['confirmee','confirme','validee','valide','payee','paye','success','succeeded'].includes(String(v||'').toLowerCase());
   const counts={};
@@ -1497,7 +1497,18 @@ async function loadFounderPartner(){
  }catch(e){if(n)n.innerHTML='<div class="notice warning">Suivi PARTNER indisponible : '+esc(e.message||e)+'</div>';}
 }
 async function loadFounderCommissions(){
- try{const rows=await api('/rest/v1/busaf_commissions?select=*&order=created_at.desc&limit=100');let total=0;rows.forEach(x=>total+=Number(x.montant||x.montant_commission||0));const e=id=>document.getElementById(id);if(e('fcCount'))e('fcCount').textContent=rows.length;if(e('fcTotal'))e('fcTotal').textContent=money(total);if(e('fcList'))e('fcList').innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+money(x.montant||x.montant_commission||0)+'</strong><br>Statut : '+esc(x.statut||'—')+'<br>Bénéficiaire : '+esc(x.beneficiaire_id||'—')+'</div>').join(''):'<div class="empty">Aucune commission enregistrée.</div>';}catch(e){const n=document.getElementById('fcList');if(n)n.innerHTML='<div class="notice warning">Chargement impossible : '+esc(e.message)+'</div>';}
+ const box=document.getElementById('fcList');if(box)box.innerHTML='<div class="empty">Chargement des commissions…</div>';
+ try{
+  const [rows,profiles]=await Promise.all([
+   api('/rest/v1/busaf_commissions?select=id,vente_id,revente_id,beneficiaire_id,type_commission,taux,montant,statut,created_at&order=created_at.desc&limit=1000',{timeoutMs:18000}),
+   api('/rest/v1/profils_busaf?select=id,nom_complet&limit=2000',{timeoutMs:18000})
+  ]);
+  const names=new Map(profiles.map(p=>[String(p.id),p.nom_complet||'Membre']));
+  const total=rows.reduce((sum,x)=>sum+Number(x.montant||0),0),e=id=>document.getElementById(id);
+  if(e('fcCount'))e('fcCount').textContent=rows.length;
+  if(e('fcTotal'))e('fcTotal').textContent=money(total);
+  if(box)box.innerHTML=rows.length?rows.map(x=>'<article class="rule"><strong>'+money(x.montant||0)+'</strong><br>Type : '+esc(x.type_commission||'—')+' · Taux : '+esc(x.taux??'—')+' %<br>Statut : '+esc(x.statut||'—')+'<br>Bénéficiaire : '+esc(names.get(String(x.beneficiaire_id))||'Profil non accessible')+'<br><small>'+esc(x.created_at?new Date(x.created_at).toLocaleString('fr-FR'):'')+'</small></article>').join(''):'<div class="empty">Aucune commission enregistrée dans Supabase pour le moment. Aucun montant n’est simulé.</div>';
+ }catch(e){if(box)box.innerHTML='<div class="notice warning">Chargement impossible : '+esc(e.message||e)+'</div>';}
 }
 async function loadFounderAnnouncements(){
  const n=document.getElementById('faList');if(n)n.innerHTML='<div class="empty">Chargement des annonces officielles…</div>';
