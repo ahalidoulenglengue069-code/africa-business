@@ -3512,7 +3512,7 @@ function render(){
       if(state.screen==='founderStocks' && !state.marketCatalogLoaded){ setTimeout(()=>refreshMarketCatalog(),0); }
    }else{
     const map={
-     member:memberHome,market:memberMarket,myBoutique:memberBoutique,myContents:myContentsScreen,myLibrary:myLibraryScreen,invites:memberInvites,orders:memberOrders,account:memberAccount,
+     member:memberHome,market:memberMarket,boutiques:publicBoutiques,myBoutique:memberBoutique,myContents:myContentsScreen,myLibrary:myLibraryScreen,invites:memberInvites,orders:memberOrders,account:memberAccount,
      profits:memberProfits,commissions:memberCommissions,partner:memberPartner,memberBenefits:memberAdvantages,money:memberMoney,favorites:memberFavorites,
      stockMarket:memberStockMarket,notifications:memberNotifications,memberSupportRequests:memberSupportRequests,
      busafAcademy:busafAcademy,trainingCenter:trainingCenter,certificates:memberCertificates,
