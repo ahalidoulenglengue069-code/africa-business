@@ -1462,16 +1462,53 @@ function founderPlaceholder(title,desc){
  return page(title,body);
 }
 async function loadFounderReferral(){
- try{const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,parrain_id,created_at&order=created_at.desc');const e=id=>document.getElementById(id);if(e('frMembers'))e('frMembers').textContent=rows.length;if(e('frCodes'))e('frCodes').textContent=rows.filter(x=>x.code_parrain).length;if(e('frList'))e('frList').innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle : '+esc(x.role||'membre')+'<br>Code : '+esc(x.code_parrain||'—')+'<br>Parrain ID : '+esc(x.parrain_id||'—')+'</div>').join(''):'<div class="empty">Aucun membre.</div>';}catch(e){const n=document.getElementById('frList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
+ const box=document.getElementById('frList');if(box)box.innerHTML='<div class="empty">Chargement du réseau et des liens de parrainage…</div>';
+ try{
+  const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,parrain_id,created_at&order=created_at.desc&limit=2000',{timeoutMs:18000});
+  const byId=new Map(rows.map(x=>[String(x.id),x]));
+  const e=id=>document.getElementById(id);
+  if(e('frMembers'))e('frMembers').textContent=rows.length;
+  if(e('frCodes'))e('frCodes').textContent=rows.filter(x=>x.code_parrain).length;
+  if(box)box.innerHTML=rows.length?rows.map(x=>{
+   const parent=byId.get(String(x.parrain_id||''));
+   return '<article class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle : '+esc(String(x.role||'membre').toUpperCase())+'<br>Code personnel : '+esc(x.code_parrain||'—')+'<br>Parrain direct : '+esc(parent?.nom_complet|| (x.parrain_id?'Profil parrain non accessible':'Aucun parrain rattaché'))+'<br><small>Inscription : '+esc(x.created_at?new Date(x.created_at).toLocaleDateString('fr-FR'):'—')+'</small></article>';
+  }).join(''):'<div class="empty">Aucun membre enregistré.</div>';
+ }catch(e){if(box)box.innerHTML='<div class="notice warning">Réseau de parrainage indisponible : '+esc(e.message||e)+'</div>';}
 }
 async function loadFounderPartner(){
- try{const rows=await api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc');const n=document.getElementById('fpList');if(n)n.innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.nom_complet||'Membre')+'</strong><br>Rôle enregistré : '+esc(x.role||'membre')+'<br>Code : '+esc(x.code_parrain||'—')+'</div>').join(''):'<div class="empty">Aucun membre.</div>';}catch(e){const n=document.getElementById('fpList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
+ const n=document.getElementById('fpList');if(n)n.innerHTML='<div class="empty">Calcul des ventes validées du mois…</div>';
+ try{
+  const now=new Date(),start=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)),end=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
+  const from=encodeURIComponent(start.toISOString()),to=encodeURIComponent(end.toISOString());
+  const [profiles,sales,resales]=await Promise.all([
+   api('/rest/v1/profils_busaf?select=id,nom_complet,role,code_parrain,created_at&order=created_at.desc&limit=2000',{timeoutMs:18000}),
+   api('/rest/v1/ventes?select=id,vendeur_id,date_vente,statut&date_vente=gte.'+from+'&date_vente=lt.'+to+'&limit=5000',{timeoutMs:18000}),
+   api('/rest/v1/busaf_reventes?select=id,vendeur_id,created_at,confirme_le,statut&created_at=gte.'+from+'&created_at=lt.'+to+'&limit=5000',{timeoutMs:18000})
+  ]);
+  const confirmed=v=>['confirmee','confirme','validee','valide','payee','paye','success','succeeded'].includes(String(v||'').toLowerCase());
+  const counts={};
+  (Array.isArray(sales)?sales:[]).filter(v=>confirmed(v.statut)).forEach(v=>{const id=String(v.vendeur_id||'');if(id)counts[id]=(counts[id]||0)+1;});
+  (Array.isArray(resales)?resales:[]).filter(v=>confirmed(v.statut)).forEach(v=>{const id=String(v.vendeur_id||'');if(id)counts[id]=(counts[id]||0)+1;});
+  const month=now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  if(n)n.innerHTML=profiles.length?profiles.map(p=>{
+   const count=counts[String(p.id)]||0,eligible=count>=10,role=String(p.role||'membre').toLowerCase();
+   return '<article class="rule"><strong>'+esc(p.nom_complet||'Membre sans nom')+'</strong><br><small>Statut enregistré : '+esc(role.toUpperCase())+' · Code : '+esc(p.code_parrain||'—')+'</small><div style="margin-top:8px"><b>'+count+' / 10 ventes validées</b> <span class="small">('+esc(month)+')</span></div><div style="height:8px;background:#e8edf2;border-radius:99px;overflow:hidden;margin:7px 0"><div style="height:100%;width:'+Math.min(100,count*10)+'%;background:'+(eligible?'#16865b':'#3978bd')+';border-radius:99px"></div></div><span class="small">'+(eligible?(role==='partner'?'Objectif atteint · PARTNER déjà enregistré':'Objectif atteint · éligibilité à vérifier, aucun changement automatique du rôle'):'Encore '+(10-count)+' vente(s) validée(s) pour atteindre le seuil')+'</span></article>';
+  }).join(''):'<div class="empty">Aucun membre trouvé.</div>';
+ }catch(e){if(n)n.innerHTML='<div class="notice warning">Suivi PARTNER indisponible : '+esc(e.message||e)+'</div>';}
 }
 async function loadFounderCommissions(){
  try{const rows=await api('/rest/v1/busaf_commissions?select=*&order=created_at.desc&limit=100');let total=0;rows.forEach(x=>total+=Number(x.montant||x.montant_commission||0));const e=id=>document.getElementById(id);if(e('fcCount'))e('fcCount').textContent=rows.length;if(e('fcTotal'))e('fcTotal').textContent=money(total);if(e('fcList'))e('fcList').innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+money(x.montant||x.montant_commission||0)+'</strong><br>Statut : '+esc(x.statut||'—')+'<br>Bénéficiaire : '+esc(x.beneficiaire_id||'—')+'</div>').join(''):'<div class="empty">Aucune commission enregistrée.</div>';}catch(e){const n=document.getElementById('fcList');if(n)n.innerHTML='<div class="notice warning">Chargement impossible : '+esc(e.message)+'</div>';}
 }
 async function loadFounderAnnouncements(){
- try{const rows=await api('/rest/v1/busaf_events?select=id,event_type,title,details,created_at&order=created_at.desc&limit=50');const n=document.getElementById('faList');if(n)n.innerHTML=rows.length?rows.map(x=>'<div class="rule"><strong>'+esc(x.title||x.event_type||'Événement')+'</strong><br>'+esc(typeof x.details==='string'?x.details:JSON.stringify(x.details||{}))+'<br><small>'+esc(x.created_at||'')+'</small></div>').join(''):'<div class="empty">Aucune annonce.</div>';}catch(e){const n=document.getElementById('faList');if(n)n.innerHTML='<div class="notice warning">'+esc(e.message)+'</div>';}
+ const n=document.getElementById('faList');if(n)n.innerHTML='<div class="empty">Chargement des annonces officielles…</div>';
+ try{
+  // Ne jamais mélanger les annonces publiques avec les événements privés (ventes, connexions, assistance).
+  const rows=await api('/rest/v1/busaf_events?select=id,title,details,created_at&event_type=eq.annonce_fondateur&order=created_at.desc&limit=100',{timeoutMs:15000});
+  if(n)n.innerHTML=rows.length?rows.map(x=>{
+   const message=typeof x.details==='string'?x.details:(x.details?.message||'');
+   return '<article class="rule"><strong>'+esc(x.title||'Annonce BuSAF')+'</strong><p style="white-space:pre-wrap">'+esc(message||'Aucun message')+'</p><small>Publiée le '+esc(new Date(x.created_at).toLocaleString('fr-FR'))+'</small></article>';
+  }).join(''):'<div class="empty">Aucune annonce officielle publiée pour le moment.</div>';
+ }catch(e){if(n)n.innerHTML='<div class="notice warning">Impossible de charger les annonces : '+esc(e.message||e)+'</div>';}
 }
 async function publishFounderAnnouncement(){
  const title=(document.getElementById('faTitle')?.value||'').trim(),message=(document.getElementById('faBody')?.value||'').trim();if(!isFounder()||!title||!message){alert('Renseigne le titre et le message.');return;}
