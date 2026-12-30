@@ -1792,7 +1792,7 @@ function publicMarket(){
 }
 function filterMarketCards(value){
  const q=String(value||'').toLocaleLowerCase();
- document.querySelectorAll('#marketCardsGrid .market-v2-card').forEach(card=>{card.style.display=card.innerText.toLocaleLowerCase().includes(q)?'':'none';});
+ document.querySelectorAll('#marketCardsGrid .market-v3-card').forEach(card=>{card.style.display=card.innerText.toLocaleLowerCase().includes(q)?'':'none';});
 }
 
 function publicProducts(){
