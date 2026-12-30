@@ -3933,25 +3933,43 @@ async function start(){
 // Le script est placé en fin de body : le DOM est déjà disponible.
 if(!window.__busafStartLaunched){window.__busafStartLaunched=true;start();}
 
-// Ouverture photo simple et autonome : aucun initialiseur séparé.
+// Visionneuse photo : le bouton Retour Android ferme d'abord le zoom.
+let busafPhotoHistoryEntry = false;
 window.openPhotoLightbox=function(src,alt){
   const box=document.getElementById("photoLightbox");
   const img=document.getElementById("photoLightboxImage");
   if(!box||!img||!src)return;
+  if(!box.classList.contains("open")){
+    const currentState=(history.state&&typeof history.state==="object")?history.state:{};
+    history.pushState({...currentState,busafPhotoLightbox:true},"",location.href);
+    busafPhotoHistoryEntry=true;
+  }
   img.src=src;img.alt=alt||"Photo BuSAF";
   box.classList.add("open");box.setAttribute("aria-hidden","false");
   document.body.style.overflow="hidden";
 };
-window.closePhotoLightbox=function(){
+window.closePhotoLightbox=function(fromBackButton){
   const box=document.getElementById("photoLightbox");
   const img=document.getElementById("photoLightboxImage");
+  const wasOpen=!!(box&&box.classList.contains("open"));
   if(box){box.classList.remove("open");box.setAttribute("aria-hidden","true");}
   if(img)img.src="";
   document.body.style.overflow="";
+  if(!fromBackButton&&wasOpen&&busafPhotoHistoryEntry){
+    busafPhotoHistoryEntry=false;
+    if(history.state&&history.state.busafPhotoLightbox)history.back();
+  }
 };
 document.addEventListener("click",function(e){
   const box=document.getElementById("photoLightbox");
-  if(box&&e.target===box)window.closePhotoLightbox();
-  if(e.target.closest&&e.target.closest(".photo-lightbox-close"))window.closePhotoLightbox();
+  if(box&&e.target===box)window.closePhotoLightbox(false);
+  if(e.target.closest&&e.target.closest(".photo-lightbox-close"))window.closePhotoLightbox(false);
 });
-document.addEventListener("keydown",function(e){if(e.key==="Escape")window.closePhotoLightbox();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")window.closePhotoLightbox(false);});
+window.addEventListener("popstate",function(e){
+  const box=document.getElementById("photoLightbox");
+  if(box&&box.classList.contains("open")){
+    busafPhotoHistoryEntry=false;
+    window.closePhotoLightbox(true);
+  }
+});
