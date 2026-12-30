@@ -3463,9 +3463,9 @@ html[data-busaf-theme="money"] #app .wallet-history-panel{background:#fff!import
 </style>
 
 <style id="busaf-market-v3">
-/* Catalogue compact : 3 produits par ligne, image au-dessus et infos dessous */
+/* Catalogue mobile inspiré AliExpress : 2 produits par ligne, photo en tête */
 #app .public-v2-products,#app .public-products,#app #marketCardsGrid{
- display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  align-items:start!important;gap:8px!important;width:100%!important
 }
 #app .market-v3-card{
@@ -3480,9 +3480,14 @@ html[data-busaf-theme="money"] #app .wallet-history-panel{background:#fff!import
  height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1/1!important;
  overflow:hidden!important;background:#eef2f6!important
 }
-#app .market-v3-image img{
- display:block!important;width:100%!important;height:100%!important;min-height:0!important;
- max-height:none!important;object-fit:cover!important;margin:0!important;border-radius:0!important
+#app .market-v3-image>img{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-height:none!important;object-fit:cover!important;object-position:center!important;
+ margin:0!important;border-radius:0!important
+}
+#app .market-v3-image>.market-v2-placeholder{
+ position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;height:100%!important;margin:0!important
 }
 #app .market-v3-image>span{
  position:absolute!important;left:4px!important;bottom:4px!important;top:auto!important;
