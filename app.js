@@ -2215,7 +2215,7 @@ async function syncConfirmedMarketPurchases(){
      if(!p)continue;
      const item=state.marketStockItems.find(x=>String(x.productId)===String(p.id));
      if(item)item.qty+=1;
-     else state.marketStockItems.push({productId:String(p.id),name:p.nom||"Produit BuSAF",emoji:marketProductEmoji(p),price:Number(p.prix||sale.montant||0),benefit:Number(p.benefice_vendeur_fcfa||0),qty:1});
+     else state.marketStockItems.push({productId:String(p.id),name:p.nom||"Produit BuSAF",emoji:marketProductEmoji(p),price:Number(p.prix||sale.montant||0),benefit:Number(p.benefice_vendeur_fcfa??(Number(p.prix||sale.montant||0)*Number(state.benefitRate||40)/100)),qty:1});
      state.marketStock+=1;
      state.orders.unshift({id:Date.now()+Math.random(),saleId:key,product:p.nom||"Produit BuSAF",productId:String(p.id),price:Number(p.prix||sale.montant||0),date:sale.date_vente||new Date().toISOString(),mode:"yengapay_purchase",reference:sale.reference||""});
      addNotification("✅ Achat confirmé",`${p.nom||"Produit BuSAF"} est maintenant dans ton Stock BuSAF.`,"market_purchase_confirmed");
@@ -2247,7 +2247,7 @@ async function viewMarketProduct(id){
  if(!p)return;
  const price=Number(p.prix||0);
  const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
- openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p>${marketContentBadges(p.id)}<strong>Prix : ${money(price)}</strong><p class="small">Les fichiers inclus sont accessibles après confirmation de l’achat.</p></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}${state.userId&&state.token?'<button class="btn" onclick="closeModal();startMarketPurchase(\''+encodeURIComponent(String(id))+'\')">💳 ACHETER AVEC YENGAPAY</button>':'<button class="btn" onclick="closeModal();setScreen(\'signup\')">🔐 CRÉER UN COMPTE POUR ACHETER</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">DÉJÀ MEMBRE ? SE CONNECTER</button>'}<button class="btn alt" onclick="closeModal()">FERMER</button>`);
+ openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p>${marketContentBadges(p.id)}<strong>Prix : ${money(price)}</strong><br><strong>Bénéfice vendeur par revente confirmée : + ${money(p.benefice_vendeur_fcfa??(price*Number(state.benefitRate||40)/100))}</strong><p class="small">Les fichiers inclus sont accessibles après confirmation de l’achat.</p></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}${state.userId&&state.token?'<button class="btn" onclick="closeModal();startMarketPurchase(\''+encodeURIComponent(String(id))+'\')">💳 ACHETER AVEC YENGAPAY</button>':'<button class="btn" onclick="closeModal();setScreen(\'signup\')">🔐 CRÉER UN COMPTE POUR ACHETER</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">DÉJÀ MEMBRE ? SE CONNECTER</button>'}<button class="btn alt" onclick="closeModal()">FERMER</button>`);
  try{
   const reviews=await loadProductReviews(id);
   let reviewHtml='<section class="rule"><h3>Avis des acheteurs</h3>';
@@ -3181,7 +3181,7 @@ async function saveProfile(){
 function memberProfits(){
  return page("💰 Mes Bénéfices",`
  <div class="profit-cards">
-  <div class="profit-card profit-market"><span class="profit-label">💰 Bénéfices vendeur (${Number(state.benefitRate||40)} %)</span><strong id="memberSellerProfit">Chargement…</strong></div>
+  <div class="profit-card profit-market"><span class="profit-label">💰 Bénéfices vendeur par produit</span><strong id="memberSellerProfit">Chargement…</strong></div>
   <div class="profit-card profit-boutique"><span class="profit-label">🤝 Commissions directes (7 %)</span><strong id="memberReferralCommission">Chargement…</strong></div>
   <div class="profit-card profit-sales"><span class="profit-label">👛 Solde portefeuille confirmé</span><strong id="memberWalletBalance">Chargement…</strong></div>
  </div>
@@ -3203,7 +3203,7 @@ async function loadMemberProfits(){
    api('/rest/v1/rpc/busaf_solde_compte_fondateur',{method:'POST',body:JSON.stringify({p_profil_id:state.profile.id,p_compte:'Compte Marché'}),timeoutMs:12000})
   ]);
   const confirmed=(Array.isArray(commissions)?commissions:[]).filter(x=>x.statut==='confirmee');
-  const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo')).reduce((n,x)=>n+Number(x.montant||0),0);
+  const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo'||x.type_commission==='benefice_vendeur_produit')).reduce((n,x)=>n+Number(x.montant||0),0);
   const referral=confirmed.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Number(x.montant||0),0);
   const balance=Number(balanceResult);
   if(!Number.isFinite(balance))throw new Error('Solde du portefeuille invalide.');
@@ -3222,7 +3222,7 @@ async function loadMemberCommissions(){
   const rows=await api('/rest/v1/busaf_commissions?select=id,type_commission,taux,montant,statut,vente_id,revente_id,created_at&beneficiaire_id=eq.'+encodeURIComponent(state.profile.id)+'&order=created_at.desc&limit=100',{timeoutMs:15000});
   const confirmed=(Array.isArray(rows)?rows:[]).filter(x=>x.statut==='confirmee');
   const referral=confirmed.filter(x=>x.type_commission==='parrain_direct_7').reduce((n,x)=>n+Number(x.montant||0),0);
-  const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo')).reduce((n,x)=>n+Number(x.montant||0),0);
+  const seller=confirmed.filter(x=>(x.type_commission==='benefice_vendeur_12'||x.type_commission==='benefice_vendeur_40'||x.type_commission==='benefice_vendeur_promo'||x.type_commission==='benefice_vendeur_produit')).reduce((n,x)=>n+Number(x.montant||0),0);
   summary.innerHTML='<div class="statgrid"><div class="stat">Commissions parrain direct<strong>'+money(referral)+' FCFA</strong></div><div class="stat">Bénéfices vendeur<strong>'+money(seller)+' FCFA</strong></div></div>';
   rowsBox.innerHTML=confirmed.length?'<h3 class="section-title">Historique confirmé</h3><div class="list">'+confirmed.map(x=>'<li><strong>'+(x.type_commission==='parrain_direct_7'?'🤝 Parrain direct (7 %)':(x.type_commission==='benefice_vendeur_40'?'💰 Bénéfice vendeur (40 %)':(x.type_commission==='benefice_vendeur_promo'?'🎉 Bénéfice promotionnel ('+Number(x.taux||0)+' %)':'💰 Bénéfice vendeur ('+Number(x.taux||40)+' %)')))+'</strong><br>'+money(x.montant)+' FCFA<br><small>'+esc(x.created_at||'')+'</small></li>').join('')+'</div>':'<div class="empty">Aucune commission confirmée pour le moment. Elles apparaîtront automatiquement après confirmation du paiement.</div>';
  }catch(e){
@@ -3403,7 +3403,7 @@ async function loadMarketDepot(){
   if(!Array.isArray(rows))throw new Error('Réponse du dépôt invalide.');
   state.marketStockItems=rows.map(row=>({
    productId:String(row.produit_id),name:row.produits?.nom||'Produit BuSAF',emoji:'📦',
-   price:Number(row.produits?.prix||0),benefit:Number(row.produits?.benefice_vendeur_fcfa||0),qty:Number(row.quantite||0),
+   price:Number(row.produits?.prix||0),benefit:Number(row.produits?.benefice_vendeur_fcfa??(Number(row.produits?.prix||0)*Number(state.benefitRate||40)/100)),qty:Number(row.quantite||0),
    image:row.produits?.image_url||'',type:row.produits?.type_produit||''
   })).filter(x=>x.qty>0);
   state.marketStock=state.marketStockItems.reduce((sum,x)=>sum+x.qty,0);
