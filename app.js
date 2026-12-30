@@ -203,19 +203,17 @@ function publicProductView(p){
  const gain=price*rate/100;
  const image=p?.image_url||'';
  const img=image?'<img src="'+esc(image)+'" alt="'+esc(p?.nom||'Produit')+'" onclick="openPhotoLightbox(this.src,this.alt)" loading="lazy">':'<div class="market-v2-placeholder">📦</div>';
- return '<article class="public-product market-v2-card">'+
-  '<div class="market-v2-image">'+img+'<span>BuSAF MARKET</span></div>'+
-  '<div class="market-v2-info">'+
-   '<h3>'+esc(p?.nom||'Produit BuSAF')+'</h3>'+
-   '<p>'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
-  marketContentBadges(p?.id)+
-   '<div class="market-v2-compact"><span class="market-v2-rate">'+rate+' % revendeur</span>'+
-   (state.benefitPromoActive?'<small class="market-v2-promo-mini">🎉 Promotion temporaire active</small>':'')+'</div>'+
-   '<div class="market-v2-earning"><span>💰 Gain possible à la revente</span><strong>+ '+money(gain)+'</strong></div>'+
-   '<div class="market-v2-price"><span>Prix du produit</span><strong>'+money(price)+'</strong></div>'+
-   '<div class="market-v2-review-summary">'+(state.reviewStats?.[String(p?.id)]?('★ '+state.reviewStats[String(p.id)].moyenne+'/5 · '+state.reviewStats[String(p.id)].total+' avis'):'☆ Aucun avis pour le moment')+'</div>'+
-   '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Voir le produit <span>→</span></button>'+
-   (state.userId&&!isFounder()?'<button class="market-favorite-action" data-favorite-id="'+esc(String(p?.id||''))+'" onclick="toggleFavoriteProduct(this.dataset.favoriteId)">'+((state.favoriteProductIds||[]).includes(String(p?.id))?'♥ Enregistré':'♡ Ajouter aux favoris')+'</button>':'')+
+ return '<article class="public-product market-v3-card">'+
+  '<div class="market-v3-image">'+img+'<span>PRODUIT NUMÉRIQUE</span></div>'+
+  '<div class="market-v3-info">'+
+   '<div class="market-v3-heading"><h3>'+esc(p?.nom||'Produit BuSAF')+'</h3><div class="market-v3-price"><small>PRIX</small><strong>'+money(price)+'</strong></div></div>'+
+   '<p class="market-v3-description">'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
+   '<div class="market-v3-content">'+marketContentBadges(p?.id)+'</div>'+
+   '<div class="market-v3-benefit"><span>Votre bénéfice vendeur · '+rate+' %</span><strong>+ '+money(gain)+'</strong></div>'+
+   (state.benefitPromoActive?'<small class="market-v3-promo">Promotion temporaire active</small>':'')+
+   '<div class="market-v3-bottom"><span class="market-v3-reviews">'+(state.reviewStats?.[String(p?.id)]?('★ '+state.reviewStats[String(p.id)].moyenne+'/5 · '+state.reviewStats[String(p.id)].total+' avis'):'☆ Pas encore noté')+'</span>'+
+   '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Consulter la fiche <span>→</span></button></div>'+
+   (state.userId&&!isFounder()?'<button class="market-v3-favorite" data-favorite-id="'+esc(String(p?.id||''))+'" onclick="toggleFavoriteProduct(this.dataset.favoriteId)">'+((state.favoriteProductIds||[]).includes(String(p?.id))?'♥ Dans mes favoris':'♡ Ajouter aux favoris')+'</button>':'')+
   '</div></article>';
 }
 function productForId(id){
