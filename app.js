@@ -267,9 +267,9 @@ const publicSpaces=[
 ];
 
 const memberSpaces=[
- ["market","🛒","Marché BuSAF"],["invites","👥","Mes Invités"],["orders","📦","Mes Commandes"],
+ ["market","▦","BUSAF MARKET"],["invites","👥","Mes Invités"],["orders","📦","Mes Commandes"],
  ["account","💼","Mon Compte"],["profits","💰","Mes Bénéfices"],["commissions","🤝","Mes Commissions"],["partner","⭐","Progression Partner"],
- ["memberBenefits","🎁","Avantages membres"],["money","💳","Dépôt / Retrait"],["stockMarket","📦","Dépôt de vente"],
+ ["memberBenefits","🎁","Avantages membres"],["money","💳","Dépôt / Retrait"],["stockMarket","↗","BUSAF RESELLER"],
  ["notifications","🔔","Notifications"],["rules","📜","Règles"],["help","❓","Aide"],
  ["privacy","🔒","Confidentialité"],["contact","📞","Contact"],["how","📖","Fonctionnement"],["logout","🚪","Déconnexion"]
 ];
@@ -2208,7 +2208,7 @@ async function syncConfirmedMarketPurchases(){
      if(!p)continue;
      const item=state.marketStockItems.find(x=>String(x.productId)===String(p.id));
      if(item)item.qty+=1;
-     else state.marketStockItems.push({productId:String(p.id),name:p.nom||"Produit BuSAF",emoji:marketProductEmoji(p),price:Number(p.prix||sale.montant||0),qty:1});
+     else state.marketStockItems.push({productId:String(p.id),name:p.nom||"Produit BuSAF",emoji:marketProductEmoji(p),price:Number(p.prix||sale.montant||0),benefit:Number(p.benefice_vendeur_fcfa||0),qty:1});
      state.marketStock+=1;
      state.orders.unshift({id:Date.now()+Math.random(),saleId:key,product:p.nom||"Produit BuSAF",productId:String(p.id),price:Number(p.prix||sale.montant||0),date:sale.date_vente||new Date().toISOString(),mode:"yengapay_purchase",reference:sale.reference||""});
      addNotification("✅ Achat confirmé",`${p.nom||"Produit BuSAF"} est maintenant dans ton Stock BuSAF.`,"market_purchase_confirmed");
@@ -3430,10 +3430,10 @@ function memberStockMarket(){
    ?'<div class="busaf-stock-grid">'+items.map((x,index)=>{
       const inputId='sellQty'+index;
        const productId=String(x.productId||'').replace(/[^a-f0-9-]/gi,'');
-      return '<article class="busaf-stock-card"><div class="busaf-stock-card-head"><span class="busaf-stock-icon">'+esc(x.emoji||'📦')+'</span><span class="busaf-stock-available">Disponible</span></div><h3>'+esc(x.name)+'</h3><div class="busaf-stock-metrics"><div><small>Quantité en stock</small><strong>'+Number(x.qty)+'</strong></div><div><small>Prix de référence</small><strong>'+money(x.price)+' FCFA</strong></div></div><button class="btn alt" onclick="shareMarketProduct(\''+productId+'\')">📲 PARTAGER LE PRODUIT</button><label for="'+inputId+'">Quantité à revendre</label><input id="'+inputId+'" type="number" min="1" max="'+Number(x.qty)+'" value="1"><button class="btn" onclick="confirmStockSale(\''+productId+'\',\''+inputId+'\')">ENREGISTRER UNE REVENTE</button></article>';
+      return '<article class="busaf-stock-card"><div class="busaf-stock-card-head"><span class="busaf-stock-icon">'+esc(x.emoji||'📦')+'</span><span class="busaf-stock-available">Disponible</span></div><h3>'+esc(x.name)+'</h3><div class="busaf-stock-metrics"><div><small>Quantité en stock</small><strong>'+Number(x.qty)+'</strong></div><div><small>Prix de référence</small><strong>'+money(x.price)+' FCFA</strong></div><div><small>Bénéfice / unité</small><strong>+'+money(x.benefit)+'</strong></div></div><button class="btn alt" onclick="shareMarketProduct(\''+productId+'\')">📲 PARTAGER LE PRODUIT</button><label for="'+inputId+'">Quantité à revendre</label><input id="'+inputId+'" type="number" min="1" max="'+Number(x.qty)+'" value="1"><button class="btn" onclick="confirmStockSale(\''+productId+'\',\''+inputId+'\')">ENREGISTRER UNE REVENTE</button></article>';
     }).join('')+'</div>'
    :'<div class="busaf-stock-empty"><span>📦</span><h3>Ton dépôt est encore vide</h3><p>Achète un produit numérique sur le Marché BuSAF. Après confirmation du paiement, il apparaîtra ici et tu pourras le proposer à tes clients.</p><button class="btn" onclick="setScreen(\'market\')">DÉCOUVRIR LE MARCHÉ</button></div>';
- return page("📦 Mon Stock BuSAF",'<div class="busaf-stock-page"><header class="busaf-stock-intro"><span>ESPACE VENDEUR</span><h2>Mon Stock BuSAF</h2><p>Retrouve tes produits numériques confirmés et prépare tes demandes de revente.</p><div class="busaf-stock-total"><small>Unités disponibles</small><strong>'+Number(state.marketStock||0)+'</strong></div></header><div class="busaf-stock-note">🔒 Seuls les achats confirmés sont ajoutés au dépôt. Une revente reste en attente jusqu’à sa validation par le fondateur.</div><section class="busaf-stock-items"><div class="busaf-stock-section-title"><h3>Mes produits disponibles</h3><span>'+items.length+' produit(s)</span></div>'+content+'</section><section class="rule busaf-stock-history"><div class="busaf-stock-section-title"><h3>📋 Historique de mes reventes</h3></div><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">↻ ACTUALISER L’HISTORIQUE</button></section></div>');
+ return page("BUSAF RESELLER",'<div class="busaf-stock-page"><header class="busaf-stock-intro"><span>ESPACE REVENDEUR</span><h2>BUSAF RESELLER</h2><p>Gère les produits numériques achetés et confirmés, tes reventes et tes bénéfices.</p><div class="busaf-stock-total"><small>Unités disponibles</small><strong>'+Number(state.marketStock||0)+'</strong></div></header><div class="busaf-stock-note">🔒 Seuls les achats confirmés sont ajoutés au dépôt. Une revente reste en attente jusqu’à sa validation par le fondateur.</div><section class="busaf-stock-items"><div class="busaf-stock-section-title"><h3>Mes produits disponibles</h3><span>'+items.length+' produit(s)</span></div>'+content+'</section><section class="rule busaf-stock-history"><div class="busaf-stock-section-title"><h3>📋 Historique de mes reventes</h3></div><div id="memberResalesList">Chargement de tes reventes…</div><button class="btn alt" onclick="loadMemberResales()">↻ ACTUALISER L’HISTORIQUE</button></section></div>');
 }
 
 async function shareMarketProduct(productId){
@@ -3578,7 +3578,7 @@ function memberQuick(){
  const active=state.screen;
  const item=(screen,icon,label)=>`<button class="${active===screen?'active':''}" onclick="setScreen('${screen}')"><span>${icon}</span><small>${label}</small></button>`;
  const unread=unreadNotificationCount();
- return `<nav class="busaf-bottom-nav member-bottom-v2">${item('member','⌂','Accueil')}${item('market','▦','Marché')}${item('stockMarket','▤','Stock')}${item('invites','♧','Invités')}<button class="${active==='account'?'active':''}" onclick="setScreen('account')"><span>◉</span><small>Compte</small>${unread?`<i class="bottom-badge">${unread>99?'99+':unread}</i>`:""}</button></nav>`;
+ return `<nav class="busaf-bottom-nav member-bottom-v2">${item('member','⌂','Accueil')}${item('market','▦','MARKET')}${item('stockMarket','↗','RESELLER')}${item('invites','♧','Invités')}<button class="${active==='account'?'active':''}" onclick="setScreen('account')"><span>◉</span><small>Compte</small>${unread?`<i class="bottom-badge">${unread>99?'99+':unread}</i>`:""}</button></nav>`;
 }
 
 function founderQuick(){
