@@ -2354,7 +2354,7 @@ function openMarketProductForm(editId=''){
  if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
  const p=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))):null;
  const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
- openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix FCFA</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><div class="notice success"><strong>Produit numérique uniquement</strong><br>Le compte fondateur publie uniquement des produits numériques (PDF, vidéos, formations et documents). Les produits physiques sont réservés aux Boutiques des membres et Partners.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix de vente (FCFA)</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Bénéfice du membre par revente confirmée (FCFA)</label><input id="mpBenefit" type="number" min="0.01" step="0.01" required value="${p?.benefice_vendeur_fcfa??(p?.prix?Number(p.prix)*Number(state.benefitRate||40)/100:'')}" placeholder="Ex. 15 000"><small>Montant fixe défini par le Fondateur pour chaque unité revendue et confirmée.</small><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><div class="notice success"><strong>Produit numérique uniquement</strong><br>Le compte fondateur publie uniquement des produits numériques (PDF, vidéos, formations et documents). Les produits physiques sont réservés aux Boutiques des membres et Partners.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function saveMarketProduct(editId=''){
  if(!marketCanPublish()){
@@ -2366,7 +2366,7 @@ async function saveMarketProduct(editId=''){
    return;
  }
  let savedProduct=null;
- let name='',price=0;
+ let name='',price=0,benefit=0;
  let contentAdded=false,contentWarning='';
  const submitButton=document.querySelector('#modalbox button[onclick^="saveMarketProduct"]');
  if(submitButton){submitButton.disabled=true;submitButton.textContent='PUBLICATION EN COURS…';}
@@ -2378,9 +2378,11 @@ async function saveMarketProduct(editId=''){
    const f=document.getElementById('mpPhoto')?.files?.[0];
    name=document.getElementById('mpName')?.value.trim()||'';
    price=Number(document.getElementById('mpPrice')?.value||0);
+   benefit=Number(document.getElementById('mpBenefit')?.value||0);
    const desc=document.getElementById('mpDesc')?.value.trim()||'';
    const typeProduit='digital';
    if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
+   if(!Number.isFinite(benefit)||benefit<=0)throw new Error('Définis un bénéfice vendeur positif en FCFA pour ce produit.');
     if(editId){const existing=[...(state.marketCatalog||[]),...(state.boutiqueCatalog||[])].find(x=>String(x.id)===String(editId));if(existing&&String(existing.type_produit||'').toLowerCase()!=='digital')throw new Error('Le fondateur ne peut modifier que des produits numériques.');}
 
    let image_url=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))?.image_url||null):null;
@@ -2407,15 +2409,15 @@ async function saveMarketProduct(editId=''){
    }
 
    if(editId){
-     const body={Produits:name,nom:name,description:desc,prix:price,type_produit:typeProduit,image_url};
-     const rows=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(editId)}&select=id,nom,description,prix,type_produit,createur_id,created_at,image_url`,{
+     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,type_produit:typeProduit,image_url};
+     const rows=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(editId)}&select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url`,{
        method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
      });
      if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé la modification du produit.');
      savedProduct=rows[0];
    }else{
-     const body={Produits:name,nom:name,description:desc,prix:price,type_produit:typeProduit,createur_id:creatorId,image_url};
-     const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url',{
+     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,type_produit:typeProduit,createur_id:creatorId,image_url};
+     const rows=await api('/rest/v1/produits?select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url',{
        method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
      });
      savedProduct=Array.isArray(rows)?rows[0]:rows;
