@@ -197,10 +197,18 @@ function currentProducts(){
  return Array.isArray(state.marketCatalog)?state.marketCatalog:[];
 }
 
+let busafMarketTier=1;
+function busafTierForPrice(price){const n=Number(price||0);return n<=50000?1:(n<=500000?2:3);}
+function busafTierName(tier){return tier===1?'Accessible':tier===2?'Premium':'Prestige';}
+function busafTierRange(tier){return tier===1?'Jusqu’à 50 000 FCFA':tier===2?'50 001 à 500 000 FCFA':'Plus de 500 000 FCFA';}
+function setBusafMarketTier(tier){busafMarketTier=Math.max(1,Math.min(3,Number(tier)||1));render();}
+function busafMarketTierTabs(){return '<nav class="busaf-market-tabs" aria-label="Choisir un marché numérique">'+[1,2,3].map(t=>'<button type="button" class="'+(busafMarketTier===t?'active':'')+'" onclick="setBusafMarketTier('+t+')"><strong>Marché '+t+'</strong><small>'+busafTierName(t)+'</small></button>').join('')+'</nav>';}
 function publicProductView(p){
  const price=Number(p?.prix||0);
  const rate=Number(state.benefitRate||40);
- const gain=price*rate/100;
+ const fixedBenefit=p?.benefice_vendeur_fcfa!==null&&p?.benefice_vendeur_fcfa!==undefined&&p?.benefice_vendeur_fcfa!=='';
+ const gain=fixedBenefit?Number(p.benefice_vendeur_fcfa):price*rate/100;
+ const tier=busafTierForPrice(price);
  const image=p?.image_url||'';
  const img=image?'<img src="'+esc(image)+'" alt="'+esc(p?.nom||'Produit')+'" onclick="openPhotoLightbox(this.src,this.alt)" loading="lazy">':'<div class="market-v2-placeholder">📦</div>';
  return '<article class="public-product market-v3-card">'+
