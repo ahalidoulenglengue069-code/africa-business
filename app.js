@@ -212,12 +212,12 @@ function publicProductView(p){
  const image=p?.image_url||'';
  const img=image?'<img src="'+esc(image)+'" alt="'+esc(p?.nom||'Produit')+'" onclick="openPhotoLightbox(this.src,this.alt)" loading="lazy">':'<div class="market-v2-placeholder">📦</div>';
  return '<article class="public-product market-v3-card">'+
-  '<div class="market-v3-image">'+img+'<span>PRODUIT NUMÉRIQUE</span></div>'+
+  '<div class="market-v3-image">'+img+'<span>MARCHÉ '+tier+' • '+busafTierName(tier).toUpperCase()+'</span></div>'+
   '<div class="market-v3-info">'+
    '<div class="market-v3-heading"><h3>'+esc(p?.nom||'Produit BuSAF')+'</h3><div class="market-v3-price"><small>PRIX</small><strong>'+money(price)+'</strong></div></div>'+
    '<p class="market-v3-description">'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
    '<div class="market-v3-content">'+marketContentBadges(p?.id)+'</div>'+
-   '<div class="market-v3-benefit"><span>Votre bénéfice vendeur · '+rate+' %</span><strong>+ '+money(gain)+'</strong></div>'+
+   '<div class="market-v3-benefit"><span>Bénéfice vendeur par revente confirmée</span><strong>+ '+money(gain)+'</strong></div>'+
    (state.benefitPromoActive?'<small class="market-v3-promo">Promotion temporaire active</small>':'')+
    '<div class="market-v3-bottom"><span class="market-v3-reviews">'+(state.reviewStats?.[String(p?.id)]?('★ '+state.reviewStats[String(p.id)].moyenne+'/5 · '+state.reviewStats[String(p.id)].total+' avis'):'☆ Pas encore noté')+'</span>'+
    '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Consulter la fiche <span>→</span></button></div>'+
@@ -2156,7 +2156,7 @@ function loadMarketCatalog(force=false){
   try{
    // Cette requête fonctionne aussi pour un visiteur non connecté grâce à la policy anon SELECT.
    // Le Marché accepte les produits numériques et physiques ; les archives sont masquées.
-   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc');
+   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc');
    // Le catalogue ne dépend pas du délai de récupération du taux.
    loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e));
 
@@ -3383,11 +3383,11 @@ async function loadMarketDepot(){
  if(!state.profile?.id||!state.token)return;
  state.marketDepotError="";
  try{
-  const rows=await api('/rest/v1/busaf_depot_vente?select=produit_id,quantite,produits(nom,prix,image_url,type_produit)&proprietaire_id=eq.'+encodeURIComponent(state.profile.id)+'&order=updated_at.desc');
+  const rows=await api('/rest/v1/busaf_depot_vente?select=produit_id,quantite,produits(nom,prix,benefice_vendeur_fcfa,image_url,type_produit)&proprietaire_id=eq.'+encodeURIComponent(state.profile.id)+'&order=updated_at.desc');
   if(!Array.isArray(rows))throw new Error('Réponse du dépôt invalide.');
   state.marketStockItems=rows.map(row=>({
    productId:String(row.produit_id),name:row.produits?.nom||'Produit BuSAF',emoji:'📦',
-   price:Number(row.produits?.prix||0),qty:Number(row.quantite||0),
+   price:Number(row.produits?.prix||0),benefit:Number(row.produits?.benefice_vendeur_fcfa||0),qty:Number(row.quantite||0),
    image:row.produits?.image_url||'',type:row.produits?.type_produit||''
   })).filter(x=>x.qty>0);
   state.marketStock=state.marketStockItems.reduce((sum,x)=>sum+x.qty,0);
