@@ -403,6 +403,14 @@ function goBack(){
 }
 
 window.addEventListener("popstate",(event)=>{
+ // Priorité absolue à la visionneuse : le premier Retour ferme le zoom
+ // sans déclencher la navigation entre les écrans BuSAF.
+ const photoBox=document.getElementById("photoLightbox");
+ if(photoBox&&photoBox.classList.contains("open")){
+  busafPhotoHistoryEntry=false;
+  window.closePhotoLightbox(true);
+  return;
+ }
  const fromHistory=event.state?.busafScreen;
  const fromHash=location.hash.replace(/^#/,"");
  const screen=normalScreen(fromHistory||fromHash);
@@ -3966,10 +3974,4 @@ document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest(".photo-lightbox-close"))window.closePhotoLightbox(false);
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")window.closePhotoLightbox(false);});
-window.addEventListener("popstate",function(e){
-  const box=document.getElementById("photoLightbox");
-  if(box&&box.classList.contains("open")){
-    busafPhotoHistoryEntry=false;
-    window.closePhotoLightbox(true);
-  }
-});
+// Le retour photo est traité en priorité par le gestionnaire popstate principal.
