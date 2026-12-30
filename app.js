@@ -1829,10 +1829,10 @@ function publicProducts(){
 <div class="public-products">${products.map(publicProductView).join('')||`<div class="empty" style="grid-column:1/-1">${state.marketCatalogLoaded?"Aucun produit public n'est actuellement publié.":"Chargement des produits…"}</div>`}</div>`);
 }
 function publicBenefits(){return page("⭐ Avantages",`
-<div class="rule"><h3>🛒 Plusieurs produits différents</h3><p>Un membre peut acheter plusieurs produits du Marché BuSAF, mais un même produit ne peut être acheté qu'une seule fois par le même membre.</p></div>
-<div class="rule"><h3>🔄 Revente</h3><p>Après son achat, le membre peut revendre le produit directement ou l'ajouter à son Stock BuSAF.</p></div>
-<div class="rule"><h3>💰 Bénéfice vendeur</h3><p>Chaque revente validée donne au vendeur un bénéfice de <strong>${Number(state.benefitRate||40)} %</strong>.</p></div>
-<div class="rule"><h3>🤝 Commission du parrain direct</h3><p>Le parrain direct reçoit <strong>7 %</strong> après le premier achat confirmé de chaque invité direct, puis sur ses reventes validées. Aucun niveau indirect n'est commissionné.</p></div>
+<div class="rule"><h3>🛒 BUSAF MARKET</h3><p>Le catalogue numérique est organisé en trois marchés selon le prix : Accessible jusqu’à 50 000 FCFA, Premium de 50 001 à 500 000 FCFA et Prestige au-delà de 500 000 FCFA.</p></div>
+<div class="rule"><h3>🔄 BUSAF RESELLER</h3><p>Après confirmation de son achat, le membre retrouve le produit dans BUSAF RESELLER et peut le partager et demander une revente selon les règles BuSAF.</p></div>
+<div class="rule"><h3>💰 Bénéfice vendeur</h3><p>Chaque fiche produit indique le montant fixe en FCFA que le membre gagne pour chaque unité revendue et confirmée. Le montant est défini par le Fondateur.</p></div>
+<div class="rule"><h3>🤝 Commission du parrain direct</h3><p>Le parrain direct reçoit 7 % selon les règles existantes sur les achats et reventes confirmés. Aucun niveau indirect n'est commissionné.</p></div>
 <div class="rule"><h3>⭐ Partner</h3><p>10 ventes validées du Marché BuSAF dans le même mois donnent le statut Partner.</p></div>
 <div class="rule"><h3>🏆 100 ventes</h3><p>100 ventes validées donnent 25 000 FCFA par mois pendant 3 mois, selon la règle BuSAF définie.</p></div>`);}
 function publicProfits(){return page("💰 Bénéfices",`<div class="rule"><h3>💰 Revente du Marché</h3><p>Le vendeur reçoit <strong>${Number(state.benefitRate||40)} %</strong> de bénéfice sur chaque revente validée d’un produit du Marché BuSAF.</p></div><div class="rule"><h3>🤝 Parrain direct</h3><p>Le parrain direct reçoit <strong>7 %</strong> selon les règles BuSAF sur les achats et reventes confirmés de ses invités directs.</p></div><div class="notice">Aucun filleul indirect n’est commissionné.</div>`);}
