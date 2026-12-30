@@ -1208,12 +1208,19 @@ async function refreshFounderHomeStats(){
 
 function founderMarket(){
  if(!isFounder())return memberMarket();
- // Le fondateur ne gère que le Marché numérique : ne pas charger son catalogue physique.
- const founderId=String(state.profile?.id||'');
  const all=marketCatalogProducts().filter(p=>String(p.type_produit||'').toLowerCase()==='digital');
- const cards=all.map(p=>{const name=p.nom||'Produit';const price=Number(p.prix||0);const image=p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(name)}" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">`:`<div class="emoji">📦</div>`;return `<div class="founder-product">${image}<h3>${esc(name)}</h3>${marketContentBadges(p.id)}<div class="fprice">${money(price)}</div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm('${String(p.id)}')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct('${String(p.id)}')">🗑️ SUPPRIMER</button></div></div>`;}).join('');
- const status=state.benefitPromoActive?'<div class="notice warning"><strong>🎉 PROMOTION ACTIVE : '+Number(state.benefitRate)+' %</strong><br>Fin : '+esc(state.benefitPromoExpiresAt?new Date(state.benefitPromoExpiresAt).toLocaleString('fr-FR'):'à confirmer')+'</div>':'<div class="notice success"><strong>Bénéfice normal : 40 %</strong><br>Aucune promotion active.</div>';
- return page('👑 Gestion du Marché',`<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Ici, tu gères les produits. Il n'y a <strong>aucun bouton Acheter</strong>.</div>${status}<button class="btn" onclick="openBenefitPromoModal()">🎁 PROMOTION / BÉNÉFICE EXCEPTIONNEL</button><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen('myContents')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button><div class="founder-product-grid" style="margin-top:10px">${cards||`<div class="empty" style="grid-column:1/-1">Aucun produit publié.</div>`}</div>`);
+ const tiers=[1,2,3].map(t=>{
+  const group=all.filter(p=>busafTierForPrice(p.prix)===t);
+  const cards=group.map(p=>{
+   const name=p.nom||'Produit';
+   const price=Number(p.prix||0);
+   const benefit=p.benefice_vendeur_fcfa==null?price*Number(state.benefitRate||40)/100:Number(p.benefice_vendeur_fcfa);
+   const image=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(name)+'" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">':'<div class="emoji">📦</div>';
+   return '<div class="founder-product">'+image+'<h3>'+esc(name)+'</h3>'+marketContentBadges(p.id)+'<div class="fprice">'+money(price)+'</div><div class="notice">Bénéfice membre : <strong>'+money(benefit)+'</strong></div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm(\''+String(p.id)+'\')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct(\''+String(p.id)+'\')">🗑️ SUPPRIMER</button></div></div>';
+  }).join('');
+  return '<section class="busaf-founder-market-group"><header><div><strong>MARCHÉ '+t+' — '+busafTierName(t)+'</strong><small>'+busafTierRange(t)+'</small></div><b>'+group.length+' produit(s)</b></header><div class="founder-product-grid">'+(cards||'<div class="empty">Aucun produit dans ce marché.</div>')+'</div></section>';
+ }).join('');
+ return page('BUSAF MARKET • Gestion Fondateur','<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Seul le Fondateur publie et gère les produits numériques. Aucun achat dans cet espace.</div><div class="notice">Le bénéfice est défini individuellement sur chaque fiche produit. Le réglage promotionnel historique ne concerne que les anciens produits sans bénéfice individuel.</div><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen(\'myContents\')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button>'+tiers);
 }
 async function founderLoadStats(){
  if(!isFounder()||!state.token)return;
