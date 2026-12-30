@@ -1796,16 +1796,20 @@ function signupPage(){
    PAGES PUBLIQUES
    ========================= */
 function publicMarket(){
- const products=currentProducts();
+ const all=currentProducts();
+ const products=all.filter(p=>busafTierForPrice(p.prix)===busafMarketTier);
  const cards=products.map(publicProductView).join('');
- return `<div class="market-page-v2">
-  <section class="market-page-v2-head"><small>BuSAF • COMMERCE NUMÉRIQUE</small><h1>Le Marché</h1><p>Découvre les produits disponibles et consulte chaque fiche avant de commander.</p><div class="market-page-v2-search"><span>🔎</span><input id="marketSearchInput" type="search" placeholder="Rechercher un produit…" oninput="filterMarketCards(this.value)"></div></section>
-  <div class="market-page-v2-toolbar"><div><small>CATALOGUE BuSAF</small><b>${products.length} produit(s)</b></div><button onclick="loadMarketCatalog(true).then(()=>render())">↻ Actualiser</button></div>
-  <div class="public-v2-products" id="marketCardsGrid">${cards||`<div class="empty">${state.marketCatalogLoaded?"Aucun produit disponible pour le moment.":"Chargement du catalogue…"}</div>`}</div>
-  <div class="market-page-v2-foot">Les commandes et paiements sont traités selon les conditions BuSAF. Connecte-toi pour acheter.</div>
-  <button class="market-page-v2-join" onclick="setScreen('signup')">Créer mon compte pour commander →</button>
- </div>`;
+ return '<div class="market-page-v2 busaf-market-hub">'+
+  '<section class="market-page-v2-head"><small>BUSINESS AFRICAIN • CATALOGUE OFFICIEL</small><h1>BUSAF MARKET</h1><p>Trois marchés numériques. Les produits sont classés automatiquement selon leur prix.</p><div class="market-page-v2-search"><span>🔎</span><input id="marketSearchInput" type="search" placeholder="Rechercher un produit…" oninput="filterMarketCards(this.value)"></div></section>'+
+  '<div class="busaf-market-intro"><strong>Marché '+busafMarketTier+' — '+busafTierName(busafMarketTier)+'</strong><span>'+busafTierRange(busafMarketTier)+'</span></div>'+
+  busafMarketTierTabs()+
+  '<div class="market-page-v2-toolbar"><div><small>BUSAF MARKET • '+busafTierName(busafMarketTier).toUpperCase()+'</small><b>'+products.length+' produit(s)</b></div><button onclick="loadMarketCatalog(true).then(()=>render())">↻ Actualiser</button></div>'+
+  '<div class="public-v2-products" id="marketCardsGrid">'+(cards||'<div class="empty">'+(state.marketCatalogLoaded?'Aucun produit dans ce marché pour le moment.':'Chargement du catalogue…')+'</div>')+'</div>'+
+  '<div class="market-page-v2-foot">Les commandes et paiements sont traités selon les conditions BuSAF.</div>'+
+  '<button class="market-page-v2-join" onclick="setScreen(\'signup\')">Créer mon compte pour commander →</button>'+
+ '</div>';
 }
+
 function filterMarketCards(value){
  const q=String(value||'').toLocaleLowerCase();
  document.querySelectorAll('#marketCardsGrid .market-v3-card').forEach(card=>{card.style.display=card.innerText.toLocaleLowerCase().includes(q)?'':'none';});
@@ -2218,12 +2222,15 @@ async function syncConfirmedMarketPurchases(){
 }
 function memberMarket(){
  const all=marketCatalogProducts();
- const cards=all.map(publicProductView).join('');
- return `<div class="member-market-v2">
-  <section class="member-market-v2-head"><small>ESPACE MEMBRE • ACHATS ET REVENTE</small><h1>Marché BuSAF</h1><p>Choisis un produit, consulte sa fiche et effectue ton achat. Après confirmation, il sera disponible dans ton stock de revente.</p><div class="member-market-v2-actions"><button onclick="setScreen('stockMarket')">📦 Mon stock</button><button onclick="setScreen('orders')">🧾 Mes commandes</button></div></section>
-  <div class="market-page-v2-toolbar"><div><small>PRODUITS DISPONIBLES</small><b>${all.length} produit(s)</b></div><button onclick="refreshMarketCatalog()">↻ Actualiser</button></div>
-  <div class="public-v2-products" id="marketCardsGrid">${cards||`<div class="empty">${state.marketCatalogLoaded?"Aucun produit publié actuellement.":"Chargement des produits…"}</div>`}</div>
- </div>`;
+ const products=all.filter(p=>busafTierForPrice(p.prix)===busafMarketTier);
+ const cards=products.map(publicProductView).join('');
+ return '<div class="member-market-v2 busaf-market-hub">'+
+  '<section class="member-market-v2-head"><small>ESPACE MEMBRE • ACHAT DE PRODUITS NUMÉRIQUES</small><h1>BUSAF MARKET</h1><p>Choisis librement un marché selon ton budget. Les trois marchés sont accessibles sans classement préalable du membre.</p><div class="member-market-v2-actions"><button onclick="setScreen(\'stockMarket\')">BUSAF RESELLER →</button><button onclick="setScreen(\'orders\')">🧾 Mes commandes</button></div></section>'+
+  '<div class="busaf-market-intro"><strong>Marché '+busafMarketTier+' — '+busafTierName(busafMarketTier)+'</strong><span>'+busafTierRange(busafMarketTier)+'</span></div>'+
+  busafMarketTierTabs()+
+  '<div class="market-page-v2-toolbar"><div><small>BUSAF MARKET • '+busafTierName(busafMarketTier).toUpperCase()+'</small><b>'+products.length+' produit(s)</b></div><button onclick="refreshMarketCatalog()">↻ Actualiser</button></div>'+
+  '<div class="public-v2-products" id="marketCardsGrid">'+(cards||'<div class="empty">'+(state.marketCatalogLoaded?'Aucun produit dans ce marché pour le moment.':'Chargement des produits…')+'</div>')+'</div>'+
+ '</div>';
 }
 
 async function refreshMarketCatalog(){if(isFounder())await Promise.all([loadMarketCatalog(true),loadBoutiqueCatalog(true)]);else await loadMarketCatalog(true);render();}
