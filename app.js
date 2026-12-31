@@ -2244,7 +2244,7 @@ async function syncConfirmedMarketPurchases(){
 }
 function memberMarket(){
  const all=marketCatalogProducts();
- const products=all.filter(p=>busafTierForPrice(p.prix)===busafMarketTier);
+ const products=all.filter(p=>busafTierForPrice(busafProductPrice(p))===busafMarketTier);
  const cards=products.map(publicProductView).join('');
  return '<div class="member-market-v2 busaf-market-hub">'+
   '<section class="member-market-v2-head"><small>ESPACE MEMBRE • ACHAT DE PRODUITS NUMÉRIQUES</small><h1>BUSAF MARKET</h1><p>Choisis librement un marché selon ton budget. Les trois marchés sont accessibles sans classement préalable du membre.</p><div class="member-market-v2-actions"><button onclick="setScreen(\'stockMarket\')">BUSAF RESELLER →</button><button onclick="setScreen(\'orders\')">🧾 Mes commandes</button></div></section>'+
