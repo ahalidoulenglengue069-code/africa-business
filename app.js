@@ -4024,3 +4024,90 @@ document.addEventListener("click",function(e){
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")window.closePhotoLightbox(false);});
 // Le retour photo est traité en priorité par le gestionnaire popstate principal.
+
+
+/* Visionneuse universelle BuSAF — photos du profil et de toutes les rubriques.
+   Zoom tactile (pincement), déplacement, boutons +/- et fermeture par Retour Android. */
+(function initBusafUniversalPhotoViewer(){
+ if(window.__busafUniversalPhotoViewerReady)return;
+ window.__busafUniversalPhotoViewerReady=true;
+ let scale=1,panX=0,panY=0,lastTap=0;
+ const pointers=new Map();
+ let pinchStart=0,pinchScale=1,lastX=0,lastY=0,dragging=false;
+ const box=()=>document.getElementById('photoLightbox');
+ const photo=()=>document.getElementById('photoLightboxImage');
+ function paint(){
+  const img=photo();if(!img)return;
+  img.style.transform='translate3d('+panX+'px,'+panY+'px,0) scale('+scale+')';
+  const reset=document.getElementById('photoZoomReset');
+  if(reset)reset.textContent=Math.round(scale*100)+'%';
+ }
+ function reset(){scale=1;panX=0;panY=0;pointers.clear();dragging=false;paint();}
+ const baseOpen=window.openPhotoLightbox;
+ window.openPhotoLightbox=function(src,alt){
+  if(typeof baseOpen==='function')baseOpen(src,alt);
+  reset();
+ };
+ const baseClose=window.closePhotoLightbox;
+ window.closePhotoLightbox=function(fromBackButton){
+  if(typeof baseClose==='function')baseClose(fromBackButton);
+  reset();
+ };
+ function zoom(next){
+  const old=scale;scale=Math.max(1,Math.min(5,Number(next)||1));
+  if(scale===1){panX=0;panY=0;}
+  else if(scale!==old){panX*=scale/old;panY*=scale/old;}
+  paint();
+ }
+ document.addEventListener('click',function(e){
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  const img=target.closest('#app img');
+  if(!img||img.closest('#photoLightbox,.photo-stage,[data-no-photo-zoom],.no-photo-zoom'))return;
+  if(img.closest('button,a, input, label'))return;
+  const src=img.currentSrc||img.src;
+  if(!src||src.startsWith('data:image/svg'))return;
+  e.preventDefault();
+  window.openPhotoLightbox(src,img.alt||'Photo BuSAF');
+ },true);
+ document.addEventListener('click',function(e){
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  if(target.closest('#photoZoomIn')){e.preventDefault();zoom(scale+0.25);}
+  else if(target.closest('#photoZoomOut')){e.preventDefault();zoom(scale-0.25);}
+  else if(target.closest('#photoZoomReset')){e.preventDefault();reset();}
+ });
+ const img=photo();
+ if(img){
+  img.addEventListener('pointerdown',function(e){
+   if(!box()?.classList.contains('open'))return;
+   img.setPointerCapture?.(e.pointerId);
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pointers.size===2){
+    const p=[...pointers.values()];
+    pinchStart=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;pinchScale=scale;dragging=false;
+   }else if(pointers.size===1){lastX=e.clientX;lastY=e.clientY;dragging=true;}
+  });
+  img.addEventListener('pointermove',function(e){
+   if(!pointers.has(e.pointerId))return;
+   const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pointers.size===2){
+    const p=[...pointers.values()],dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    zoom(pinchScale*(dist/(pinchStart||dist||1)));
+   }else if(dragging&&scale>1){
+    panX+=e.clientX-lastX;panY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;paint();
+   }else{lastX=e.clientX;lastY=e.clientY;}
+  });
+  const endPointer=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchStart=0;if(!pointers.size)dragging=false;};
+  img.addEventListener('pointerup',endPointer);img.addEventListener('pointercancel',endPointer);
+  img.addEventListener('dblclick',function(e){e.preventDefault();zoom(scale>1?1:2);});
+  img.addEventListener('click',function(e){
+   const now=Date.now();if(now-lastTap<320){e.preventDefault();zoom(scale>1?1:2);lastTap=0;}else lastTap=now;
+  });
+ }
+ document.addEventListener('keydown',function(e){
+  if(!box()?.classList.contains('open'))return;
+  if(e.key==='+'||e.key==='='){e.preventDefault();zoom(scale+0.25);}
+  if(e.key==='-'||e.key==='_'){e.preventDefault();zoom(scale-0.25);}
+ });
+})();
