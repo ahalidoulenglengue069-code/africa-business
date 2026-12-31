@@ -222,7 +222,7 @@ function publicProductView(p){
  const price=promotion.price;
  const rate=Number(state.benefitRate||40);
  const fixedBenefit=p?.benefice_vendeur_fcfa!==null&&p?.benefice_vendeur_fcfa!==undefined&&p?.benefice_vendeur_fcfa!=='';
- const gain=fixedBenefit?Number(p.benefice_vendeur_fcfa):price*rate/100;
+ const gain=fixedBenefit?Number(p.benefice_vendeur_fcfa):promotion.original*rate/100;
  const tier=busafTierForPrice(price);
  const image=p?.image_url||'';
  const img=image?'<img src="'+esc(image)+'" alt="'+esc(p?.nom||'Produit')+'" onclick="openPhotoLightbox(this.src,this.alt)" loading="lazy">':'<div class="market-v2-placeholder">📦</div>';
@@ -1229,13 +1229,13 @@ function founderMarket(){
    const name=p.nom||'Produit';
    const promotion=busafProductPromotion(p);
    const price=promotion.price;
-   const benefit=p.benefice_vendeur_fcfa==null?price*Number(state.benefitRate||40)/100:Number(p.benefice_vendeur_fcfa);
+   const benefit=p.benefice_vendeur_fcfa==null?Number(p.prix||0)*Number(state.benefitRate||40)/100:Number(p.benefice_vendeur_fcfa);
    const image=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(name)+'" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">':'<div class="emoji">📦</div>';
    return '<div class="founder-product">'+image+'<h3>'+esc(name)+'</h3>'+marketContentBadges(p.id)+'<div class="fprice">'+(promotion.active?'<del>'+money(promotion.original)+'</del> ':'')+money(price)+'</div>'+(promotion.active?'<div class="notice success">Promotion individuelle active</div>':'')+'<div class="notice">Bénéfice membre : <strong>'+money(benefit)+'</strong></div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm(\''+String(p.id)+'\')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct(\''+String(p.id)+'\')">🗑️ SUPPRIMER</button></div></div>';
   }).join('');
   return '<section class="busaf-founder-market-group"><header><div><strong>MARCHÉ '+t+' — '+busafTierName(t)+'</strong><small>'+busafTierRange(t)+'</small></div><b>'+group.length+' produit(s)</b></header><div class="founder-product-grid">'+(cards||'<div class="empty">Aucun produit dans ce marché.</div>')+'</div></section>';
  }).join('');
- return page('BUSAF MARKET • Gestion Fondateur','<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Seul le Fondateur publie et gère les produits numériques. Aucun achat dans cet espace.</div><div class="notice">Le bénéfice est défini individuellement sur chaque fiche produit. Le réglage promotionnel historique ne concerne que les anciens produits sans bénéfice individuel.</div><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen(\'myContents\')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button>'+tiers);
+ return page('BUSAF MARKET • Gestion Fondateur','<div class="notice success founder-market-note"><strong>ESPACE FONDATEUR</strong><br>Seul le Fondateur publie et gère les produits numériques. Aucun achat dans cet espace.</div><div class="notice">Le bénéfice vendeur est conservé indépendamment du prix promotionnel. Chaque réduction de prix est configurée sur une fiche produit, sans modifier les autres produits.</div><button class="btn" onclick="openMarketProductForm()">➕ AJOUTER UN PRODUIT</button><button class="btn alt" onclick="setScreen(\'myContents\')">🎬 GÉRER LES VIDÉOS ET PDF</button><button class="btn alt small" onclick="refreshMarketCatalog()">🔄 ACTUALISER</button>'+tiers);
 }
 async function founderLoadStats(){
  if(!isFounder()||!state.token)return;
