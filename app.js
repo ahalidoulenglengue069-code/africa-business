@@ -2056,7 +2056,7 @@ function memberCertificates(){
  return page('Mes attestations','<div class="busaf-cert-page"><section class="busaf-cert-intro"><small>RECONNAISSANCE BUSAF</small><h2>Mes attestations officielles</h2><p>Formation et distinctions commerciales conservées dans ton espace.</p></section><h3>Formation initiale</h3>'+f+'<h3>Réalisations commerciales</h3>'+goal10+goal100+(list?'<h3>Mes attestations obtenues</h3>'+list:'')+'<div class="notice">Les compteurs prennent en compte uniquement les ventes numériques confirmées. Ouvre une attestation obtenue pour l’imprimer ou l’enregistrer en PDF.</div><button class="btn alt" onclick="loadMemberCertificates(true)">ACTUALISER</button></div>');
 }
 async function loadMemberCertificates(force=false){
- if(!state.userId||!state.token||!state.profile?.id||state.busafCertificatesLoading)return;
+ if(!state.userId||!state.token||state.busafCertificatesLoading)return;
  if(state.busafCertificatesUserId!==state.userId){state.busafCertificates=[];state.busafCertificatesLoaded=false;state.busafAttestationStats=null;state.busafCertificatesUserId=state.userId;}
  state.busafCertificatesLoading=true;
  try{
