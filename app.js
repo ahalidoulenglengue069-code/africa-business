@@ -199,12 +199,27 @@ function currentProducts(){
 
 let busafMarketTier=1;
 function busafTierForPrice(price){const n=Number(price||0);return n<=50000?1:(n<=500000?2:3);}
+function busafProductPromotion(p,now=Date.now()){
+ const original=Number(p?.prix||0),promo=Number(p?.prix_promotionnel||0);
+ const start=p?.promotion_debut?new Date(p.promotion_debut).getTime():NaN;
+ const end=p?.promotion_fin?new Date(p.promotion_fin).getTime():NaN;
+ const active=p?.promotion_active===true&&Number.isFinite(promo)&&promo>0&&promo<original&&Number.isFinite(start)&&Number.isFinite(end)&&start<end&&now>=start&&now<=end;
+ return {active,original,price:active?promo:original,start,end,saving:active?original-promo:0};
+}
+function busafProductPrice(p){return busafProductPromotion(p).price;}
+function busafDateInput(value){
+ if(!value)return '';
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+ const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+ return local.toISOString().slice(0,16);
+}
 function busafTierName(tier){return tier===1?'Accessible':tier===2?'Premium':'Prestige';}
 function busafTierRange(tier){return tier===1?'Jusqu’à 50 000 FCFA':tier===2?'50 001 à 500 000 FCFA':'Plus de 500 000 FCFA';}
 function setBusafMarketTier(tier){busafMarketTier=Math.max(1,Math.min(3,Number(tier)||1));render();}
 function busafMarketTierTabs(){return '<nav class="busaf-market-tabs" aria-label="Choisir un marché numérique">'+[1,2,3].map(t=>'<button type="button" class="'+(busafMarketTier===t?'active':'')+'" onclick="setBusafMarketTier('+t+')"><strong>Marché '+t+'</strong><small>'+busafTierName(t)+'</small></button>').join('')+'</nav>';}
 function publicProductView(p){
- const price=Number(p?.prix||0);
+ const promotion=busafProductPromotion(p);
+ const price=promotion.price;
  const rate=Number(state.benefitRate||40);
  const fixedBenefit=p?.benefice_vendeur_fcfa!==null&&p?.benefice_vendeur_fcfa!==undefined&&p?.benefice_vendeur_fcfa!=='';
  const gain=fixedBenefit?Number(p.benefice_vendeur_fcfa):price*rate/100;
@@ -214,11 +229,10 @@ function publicProductView(p){
  return '<article class="public-product market-v3-card">'+
   '<div class="market-v3-image">'+img+'<span>MARCHÉ '+tier+' • '+busafTierName(tier).toUpperCase()+'</span></div>'+
   '<div class="market-v3-info">'+
-   '<div class="market-v3-heading"><h3>'+esc(p?.nom||'Produit BuSAF')+'</h3><div class="market-v3-price"><small>PRIX</small><strong>'+money(price)+'</strong></div></div>'+
+   '<div class="market-v3-heading"><h3>'+esc(p?.nom||'Produit BuSAF')+'</h3><div class="market-v3-price"><small>PRIX</small>'+(promotion.active?'<del>'+money(promotion.original)+'</del> ':'')+'<strong>'+money(price)+'</strong></div></div>'+(promotion.active?'<small class="market-v3-promo">PROMOTION INDIVIDUELLE · ÉCONOMISE '+money(promotion.saving)+'</small>':'')+
    '<p class="market-v3-description">'+esc(p?.description||'Découvrez ce produit du Marché BuSAF.')+'</p>'+
    '<div class="market-v3-content">'+marketContentBadges(p?.id)+'</div>'+
    '<div class="market-v3-benefit"><span>Bénéfice vendeur par revente confirmée</span><strong>+ '+money(gain)+'</strong></div>'+
-   (state.benefitPromoActive?'<small class="market-v3-promo">Promotion temporaire active</small>':'')+
    '<div class="market-v3-bottom"><span class="market-v3-reviews">'+(state.reviewStats?.[String(p?.id)]?('★ '+state.reviewStats[String(p.id)].moyenne+'/5 · '+state.reviewStats[String(p.id)].total+' avis'):'☆ Pas encore noté')+'</span>'+
    '<button data-product-id="'+esc(String(p?.id||''))+'" onclick="viewMarketProduct(this.dataset.productId)">Consulter la fiche <span>→</span></button></div>'+
    (state.userId&&!isFounder()?'<button class="market-v3-favorite" data-favorite-id="'+esc(String(p?.id||''))+'" onclick="toggleFavoriteProduct(this.dataset.favoriteId)">'+((state.favoriteProductIds||[]).includes(String(p?.id))?'♥ Dans mes favoris':'♡ Ajouter aux favoris')+'</button>':'')+
@@ -1210,13 +1224,14 @@ function founderMarket(){
  if(!isFounder())return memberMarket();
  const all=marketCatalogProducts().filter(p=>String(p.type_produit||'').toLowerCase()==='digital');
  const tiers=[1,2,3].map(t=>{
-  const group=all.filter(p=>busafTierForPrice(p.prix)===t);
+  const group=all.filter(p=>busafTierForPrice(busafProductPrice(p))===t);
   const cards=group.map(p=>{
    const name=p.nom||'Produit';
-   const price=Number(p.prix||0);
+   const promotion=busafProductPromotion(p);
+   const price=promotion.price;
    const benefit=p.benefice_vendeur_fcfa==null?price*Number(state.benefitRate||40)/100:Number(p.benefice_vendeur_fcfa);
    const image=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(name)+'" onclick="openPhotoLightbox(this.src,this.alt)" style="cursor:zoom-in">':'<div class="emoji">📦</div>';
-   return '<div class="founder-product">'+image+'<h3>'+esc(name)+'</h3>'+marketContentBadges(p.id)+'<div class="fprice">'+money(price)+'</div><div class="notice">Bénéfice membre : <strong>'+money(benefit)+'</strong></div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm(\''+String(p.id)+'\')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct(\''+String(p.id)+'\')">🗑️ SUPPRIMER</button></div></div>';
+   return '<div class="founder-product">'+image+'<h3>'+esc(name)+'</h3>'+marketContentBadges(p.id)+'<div class="fprice">'+(promotion.active?'<del>'+money(promotion.original)+'</del> ':'')+money(price)+'</div>'+(promotion.active?'<div class="notice success">Promotion individuelle active</div>':'')+'<div class="notice">Bénéfice membre : <strong>'+money(benefit)+'</strong></div><div class="founder-actions"><button class="btn" onclick="openMarketProductForm(\''+String(p.id)+'\')">✏️ MODIFIER</button><button class="btn red" onclick="deleteMarketProduct(\''+String(p.id)+'\')">🗑️ SUPPRIMER</button></div></div>';
   }).join('');
   return '<section class="busaf-founder-market-group"><header><div><strong>MARCHÉ '+t+' — '+busafTierName(t)+'</strong><small>'+busafTierRange(t)+'</small></div><b>'+group.length+' produit(s)</b></header><div class="founder-product-grid">'+(cards||'<div class="empty">Aucun produit dans ce marché.</div>')+'</div></section>';
  }).join('');
@@ -1804,7 +1819,7 @@ function signupPage(){
    ========================= */
 function publicMarket(){
  const all=currentProducts();
- const products=all.filter(p=>busafTierForPrice(p.prix)===busafMarketTier);
+ const products=all.filter(p=>busafTierForPrice(busafProductPrice(p))===busafMarketTier);
  const cards=products.map(publicProductView).join('');
  return '<div class="market-page-v2 busaf-market-hub">'+
   '<section class="market-page-v2-head"><small>BUSINESS AFRICAIN • CATALOGUE OFFICIEL</small><h1>BUSAF MARKET</h1><p>Trois marchés numériques. Les produits sont classés automatiquement selon leur prix.</p><div class="market-page-v2-search"><span>🔎</span><input id="marketSearchInput" type="search" placeholder="Rechercher un produit…" oninput="filterMarketCards(this.value)"></div></section>'+
@@ -2167,7 +2182,7 @@ function loadMarketCatalog(force=false){
   try{
    // Cette requête fonctionne aussi pour un visiteur non connecté grâce à la policy anon SELECT.
    // Le Marché accepte les produits numériques et physiques ; les archives sont masquées.
-   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc');
+   const rows=await api('/rest/v1/produits?select=id,nom,description,prix,benefice_vendeur_fcfa,prix_promotionnel,promotion_active,promotion_debut,promotion_fin,type_produit,createur_id,created_at,image_url,archived_at&archived_at=is.null&order=created_at.desc');
    // Le catalogue ne dépend pas du délai de récupération du taux.
    loadCurrentBenefit().catch(e=>console.warn('Taux de bénéfice BuSAF:',e));
 
@@ -2245,9 +2260,10 @@ async function viewMarketProduct(id){
  if(isFounder()){setScreen('founderMarket');return;}
  const p=[...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(id));
  if(!p)return;
- const price=Number(p.prix||0);
+ const promotion=busafProductPromotion(p);
+ const price=promotion.price;
  const shareButton=state.userId&&state.profile?'<button class="btn alt" onclick="shareMarketProduct(\''+encodeURIComponent(String(id))+'\')">📲 PARTAGER CE PRODUIT</button>':'';
- openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p>${marketContentBadges(p.id)}<strong>Prix : ${money(price)}</strong><br><strong>Bénéfice vendeur par revente confirmée : + ${money(p.benefice_vendeur_fcfa??(price*Number(state.benefitRate||40)/100))}</strong><p class="small">Les fichiers inclus sont accessibles après confirmation de l’achat.</p></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}${state.userId&&state.token?'<button class="btn" onclick="closeModal();startMarketPurchase(\''+encodeURIComponent(String(id))+'\')">💳 ACHETER AVEC YENGAPAY</button>':'<button class="btn" onclick="closeModal();setScreen(\'signup\')">🔐 CRÉER UN COMPTE POUR ACHETER</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">DÉJÀ MEMBRE ? SE CONNECTER</button>'}<button class="btn alt" onclick="closeModal()">FERMER</button>`);
+ openModal('📦 Produit du Marché',`<div class="rule market-product-detail"><h3>${esc(p.nom||'Produit')}</h3><p>${esc(p.description||'')}</p>${marketContentBadges(p.id)}<strong>Prix : ${promotion.active?`<del>${money(promotion.original)}</del> `:''}${money(price)}</strong>${promotion.active?`<p class="market-v3-promo">Promotion individuelle active · économie de ${money(promotion.saving)}</p>`:''}<br><strong>Bénéfice vendeur par revente confirmée : + ${money(p.benefice_vendeur_fcfa??(Number(p.prix||0)*Number(state.benefitRate||40)/100))}</strong><p class="small">Les fichiers inclus sont accessibles après confirmation de l’achat.</p></div><div id="busafProductReviews"><div class="notice">Chargement des avis vérifiés…</div></div><div class="notice market-product-note">Tu peux partager ce produit sans l'acheter : cela sert au parrainage. Pour le revendre et obtenir le bénéfice vendeur, ton achat doit être confirmé et le produit ajouté à ton dépôt.</div>${shareButton}${state.userId&&state.token?'<button class="btn" onclick="closeModal();startMarketPurchase(\''+encodeURIComponent(String(id))+'\')">💳 ACHETER AVEC YENGAPAY</button>':'<button class="btn" onclick="closeModal();setScreen(\'signup\')">🔐 CRÉER UN COMPTE POUR ACHETER</button><button class="btn alt" onclick="closeModal();setScreen(\'login\')">DÉJÀ MEMBRE ? SE CONNECTER</button>'}<button class="btn alt" onclick="closeModal()">FERMER</button>`);
  try{
   const reviews=await loadProductReviews(id);
   let reviewHtml='<section class="rule"><h3>Avis des acheteurs</h3>';
@@ -2368,7 +2384,7 @@ function openMarketProductForm(editId=''){
  if(!marketCanPublish()){openModal('🔒 Marché BuSAF',`<div class="notice warning">Seul le fondateur peut gérer les produits du Marché BuSAF.</div><button class="btn" onclick="closeModal()">OK</button>`);return;}
  const p=editId?([...((state.marketCatalog||[])),...((state.boutiqueCatalog||[]))].find(x=>String(x.id)===String(editId))):null;
  const title=p?'✏️ Modifier le produit':'➕ Ajouter un produit au Marché BuSAF';
- openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix de vente (FCFA)</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Bénéfice du membre par revente confirmée (FCFA)</label><input id="mpBenefit" type="number" min="0.01" step="0.01" required value="${p?.benefice_vendeur_fcfa??(p?.prix?Number(p.prix)*Number(state.benefitRate||40)/100:'')}" placeholder="Ex. 15 000"><small>Montant fixe défini par le Fondateur pour chaque unité revendue et confirmée.</small><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><div class="notice success"><strong>Produit numérique uniquement</strong><br>Le compte fondateur publie uniquement des produits numériques (PDF, vidéos, formations et documents). Les produits physiques sont réservés aux Boutiques des membres et Partners.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
+ openModal(title,`<label>Photo du produit ${p?'(laisser vide pour conserver la photo)':'(facultative)'}</label><input id="mpPhoto" type="file" accept="image/*"><label>Nom du produit</label><input id="mpName" value="${esc(p?.nom||'')}" placeholder="Nom"><label>Prix de vente (FCFA)</label><input id="mpPrice" type="number" min="1" value="${p?.prix??''}" placeholder="Prix"><label>Bénéfice du membre par revente confirmée (FCFA)</label><input id="mpBenefit" type="number" min="0.01" step="0.01" required value="${p?.benefice_vendeur_fcfa??(p?.prix?Number(p.prix)*Number(state.benefitRate||40)/100:'')}" placeholder="Ex. 15 000"><small>Montant fixe défini par le Fondateur pour chaque unité revendue et confirmée.</small><div class="rule"><strong>🏷️ Promotion individuelle de ce produit</strong><p>Cette promotion concerne uniquement cette fiche. Les autres produits et le bénéfice vendeur restent inchangés.</p><label style="display:flex;gap:8px;align-items:center"><input id="mpPromoEnabled" type="checkbox" ${p?.promotion_active?'checked':''}> Activer la promotion</label><label>Prix promotionnel (FCFA)</label><input id="mpPromoPrice" type="number" min="1" step="1" value="${p?.prix_promotionnel??''}" placeholder="Ex. 12 500"><label>Début de la promotion</label><input id="mpPromoStart" type="datetime-local" value="${busafDateInput(p?.promotion_debut)}"><label>Fin de la promotion</label><input id="mpPromoEnd" type="datetime-local" value="${busafDateInput(p?.promotion_fin)}"><small>Le prix normal sera automatiquement rétabli à la fin de la période.</small></div><label>Description</label><textarea id="mpDesc" placeholder="Description du produit">${esc(p?.description||'')}</textarea><div class="rule"><strong>🎬 Fichier du produit (facultatif)</strong><p>Ajoute directement une vidéo ou un PDF pendant la création. Formats : PDF, MP4, WebM, MOV — maximum 500 Mo.</p><label>Titre du fichier</label><input id="mpContentTitle" type="text" maxlength="140" placeholder="Titre de la vidéo ou du PDF"><label>Vidéo ou PDF</label><input id="mpContentFile" type="file" accept="application/pdf,video/mp4,video/webm,video/quicktime"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="mpContentDownload" type="checkbox"> Autoriser le téléchargement si c'est un PDF</label></div><div class="notice success"><strong>Produit numérique uniquement</strong><br>Le compte fondateur publie uniquement des produits numériques (PDF, vidéos, formations et documents). Les produits physiques sont réservés aux Boutiques des membres et Partners.</div><div class="notice">${p?'Les modifications seront enregistrées directement dans public.produits.':'La publication sera enregistrée directement dans public.produits.'} Aucun achat n'est disponible dans l'espace Fondateur.</div><button class="btn" onclick="saveMarketProduct('${String(editId||'')}')">${p?'💾 ENREGISTRER LES MODIFICATIONS':'VALIDER ET PUBLIER'}</button><button class="btn alt" onclick="closeModal()">ANNULER</button>`);
 }
 async function saveMarketProduct(editId=''){
  if(!marketCanPublish()){
@@ -2394,6 +2410,15 @@ async function saveMarketProduct(editId=''){
    price=Number(document.getElementById('mpPrice')?.value||0);
    benefit=Number(document.getElementById('mpBenefit')?.value||0);
    const desc=document.getElementById('mpDesc')?.value.trim()||'';
+   const promotionActive=!!document.getElementById('mpPromoEnabled')?.checked;
+   const promoPriceRaw=document.getElementById('mpPromoPrice')?.value.trim()||'';
+   const promoPrice=promoPriceRaw===''?null:Number(promoPriceRaw);
+   const promoStartRaw=document.getElementById('mpPromoStart')?.value||'';
+   const promoEndRaw=document.getElementById('mpPromoEnd')?.value||'';
+   const promoStart=promoStartRaw?new Date(promoStartRaw).toISOString():null;
+   const promoEnd=promoEndRaw?new Date(promoEndRaw).toISOString():null;
+   if(promotionActive&&(!Number.isFinite(promoPrice)||promoPrice<=0||promoPrice>=price))throw new Error('Le prix promotionnel doit être positif et inférieur au prix normal.');
+   if(promotionActive&&(!promoStart||!promoEnd||new Date(promoStart).getTime()>=new Date(promoEnd).getTime()))throw new Error('Renseigne une date de début et une date de fin valides pour la promotion.');
    const typeProduit='digital';
    if(!name||!Number.isFinite(price)||price<=0)throw new Error('Nom et prix valides obligatoires.');
    if(!Number.isFinite(benefit)||benefit<=0)throw new Error('Définis un bénéfice vendeur positif en FCFA pour ce produit.');
@@ -2423,14 +2448,14 @@ async function saveMarketProduct(editId=''){
    }
 
    if(editId){
-     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,type_produit:typeProduit,image_url};
-     const rows=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(editId)}&select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url`,{
+     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,prix_promotionnel:promoPrice,promotion_active:promotionActive,promotion_debut:promoStart,promotion_fin:promoEnd,type_produit:typeProduit,image_url};
+     const rows=await api(`/rest/v1/produits?id=eq.${encodeURIComponent(editId)}&select=id,nom,description,prix,benefice_vendeur_fcfa,prix_promotionnel,promotion_active,promotion_debut,promotion_fin,type_produit,createur_id,created_at,image_url`,{
        method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
      });
      if(!Array.isArray(rows)||!rows[0]?.id)throw new Error('Supabase n’a pas confirmé la modification du produit.');
      savedProduct=rows[0];
    }else{
-     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,type_produit:typeProduit,createur_id:creatorId,image_url};
+     const body={Produits:name,nom:name,description:desc,prix:price,benefice_vendeur_fcfa:benefit,prix_promotionnel:promoPrice,promotion_active:promotionActive,promotion_debut:promoStart,promotion_fin:promoEnd,type_produit:typeProduit,createur_id:creatorId,image_url};
      const rows=await api('/rest/v1/produits?select=id,nom,description,prix,benefice_vendeur_fcfa,type_produit,createur_id,created_at,image_url',{
        method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(body)
      });
