@@ -70,6 +70,29 @@ Deno.serve(async (req: Request) => {
       updated_at: new Date().toISOString()
     }).eq("id", row.id);
 
+    if (status === "FAILED" || status === "EXPIRED") {
+      const nextStatus = status === "EXPIRED" ? "expiree" : "echec";
+      if (row.type_operation === "vente") {
+        const { data: sale } = await db.from("ventes").select("id, statut").eq("reference", row.reference_interne).maybeSingle();
+        if (sale && !["confirmee","confirmée","confirme","confirmé","completed","paid"].includes(clean(sale.statut).toLowerCase())) {
+          const { error } = await db.from("ventes").update({ statut: nextStatus }).eq("id", sale.id).eq("statut", sale.statut);
+          if (error) return reply(500, { error: "Impossible d'enregistrer l'échec de la vente." });
+        }
+      } else if (row.type_operation === "depot") {
+        const { data: dep } = await db.from("busaf_depots").select("id, statut").eq("reference", row.reference_interne).maybeSingle();
+        if (dep && clean(dep.statut).toLowerCase() === "en_attente") {
+          const { error } = await db.from("busaf_depots").update({ statut: nextStatus }).eq("id", dep.id).eq("statut", "en_attente");
+          if (error) return reply(500, { error: "Impossible d'enregistrer l'échec du dépôt." });
+        }
+      } else if (row.type_operation === "publication") {
+        const { data: pub } = await db.from("busaf_boutique_publications").select("id, statut").eq("reference", row.reference_interne).maybeSingle();
+        if (pub && ["configuration_requise","en_attente"].includes(clean(pub.statut).toLowerCase())) {
+          const { error } = await db.from("busaf_boutique_publications").update({ statut: nextStatus, updated_at: new Date().toISOString() }).eq("id", pub.id);
+          if (error) return reply(500, { error: "Impossible d'enregistrer l'échec des frais de publication." });
+        }
+      }
+    }
+
     if (status === "COMPLETED") {
       if (row.type_operation === "vente") {
         const { data: sale, error } = await db.from("ventes").select("id, statut, montant").eq("reference", row.reference_interne).maybeSingle();
