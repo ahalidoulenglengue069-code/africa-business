@@ -2749,9 +2749,28 @@ async function saveBoutiqueProduct(productId){
    openModal('Modifications enregistrées','<div class="notice success">'+esc(name)+' : tes modifications sont enregistrées'+(contentFile?' avec le PDF/vidéo privé associé.':'')+'. Aucun nouveau frais de publication n’est appliqué.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');
   }else{
    const publication=state.boutiqueLastPublication||{};
-   openModal('Brouillon enregistré — non publié','<div class="notice warning">'+esc(name)+' est enregistré comme brouillon privé'+(contentFile?' avec son PDF/vidéo privé associé.':'')+'. Il reste invisible dans le catalogue public.</div><div class="rule"><strong>Prix du produit :</strong> '+money(price)+'<br><strong>Frais obligatoires (5 %) :</strong> '+money(publication.frais_publication||Math.ceil(price*0.05))+'<br><strong>Référence :</strong> '+esc(publication.reference||'Enregistrée')+'<br><strong>État :</strong> Paiement indisponible — E-PAY non configuré.</div><p>La publication sera possible uniquement après confirmation réelle du paiement. Aucun paiement n’a été effectué.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+   openModal('Brouillon enregistré — non publié','<div class="notice warning">'+esc(name)+' est enregistré comme brouillon privé'+(contentFile?' avec son PDF/vidéo privé associé.':'')+'. Il reste invisible dans le catalogue public.</div><div class="rule"><strong>Prix du produit :</strong> '+money(price)+'<br><strong>Frais obligatoires (5 %) :</strong> '+money(publication.frais_publication||Math.ceil(price*0.05))+'<br><strong>Référence :</strong> '+esc(publication.reference||'Enregistrée')+'<br><strong>État :</strong> Brouillon privé — frais non réglés.</div><p>Le produit restera invisible jusqu’à la confirmation du paiement de 5 % par E-PAY.</p><button class="btn" onclick="startBoutiquePublicationPayment()">PAYER LES FRAIS AVEC E-PAY</button><button class="btn alt" onclick="closeModal()">FERMER</button>');
   }
  }catch(e){console.error('Publication Boutique:',e);alert('Publication impossible : '+(e.message||'erreur inconnue'));}
+}
+async function startBoutiquePublicationPayment(){
+ const publication=state.boutiqueLastPublication||{};
+ const reference=String(publication.reference||'').trim();
+ if(!reference){openModal('Paiement impossible','<div class="notice error">Référence de publication introuvable. Le brouillon reste privé.</div><button class="btn alt" onclick="closeModal()">FERMER</button>');return;}
+ if(!state.token||!state.profile?.id){openModal('Connexion requise','<div class="notice warning">Reconnecte-toi pour régler les frais de publication.</div>');return;}
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/epay-creer-checkout',{
+   method:'POST',
+   headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+state.token},
+   body:JSON.stringify({type:'publication',reference})
+  });
+  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch(_){}
+  if(!response.ok)throw new Error(data.error||'E-PAY ne peut pas préparer le paiement.');
+  if(!data.checkout_url||!/^https:\/\/app\.epaybf\.com\//i.test(data.checkout_url))throw new Error('Lien de paiement E-PAY invalide. Le produit reste privé.');
+  window.location.href=data.checkout_url;
+ }catch(e){
+  openModal('Paiement E-PAY indisponible','<div class="notice error">'+esc(e.message||'Erreur inconnue')+'</div><p>Aucun paiement n’a été confirmé. Ton brouillon reste privé.</p><button class="btn alt" onclick="closeModal()">FERMER</button>');
+ }
 }
 function openBoutiqueContact(productId){
  if(!state.userId||!state.token){
